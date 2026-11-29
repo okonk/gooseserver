@@ -17,6 +17,8 @@ namespace Goose.Scripting
         void OnPlayerDroppedItem(Map map, Player player, ItemTile tile, GameWorld world);
         /// <summary>Return a refusal message to block the pickup, or null to allow.</summary>
         string? CanPlayerPickupItem(Map map, Player player, ItemTile tile, GameWorld world);
+        /// <summary>Return a refusal message to block the cast, or null to allow. Runs before any cost or cooldown.</summary>
+        string? CanPlayerCastSpell(Map map, Player player, Spell spell, GameWorld world);
         void OnPlayerLeft(Map map, Player player, GameWorld world);
         void OnPlayerMove(Map map, Player player, GameWorld world);
         void OnPlayerTurn(Map map, Player player, GameWorld world);

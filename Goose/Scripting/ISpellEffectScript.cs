@@ -6,6 +6,9 @@ namespace Goose.Scripting
     {
         bool Cast(SpellEffect thisEffect, ICharacter caster, ICharacter target, GameWorld world, SpellCast? cast = null);
 
+        /// <summary>Return a refusal message to block a player's cast, or null to allow. Runs before any cost or cooldown.</summary>
+        string? CanCast(SpellEffect thisEffect, Player caster, ICharacter target, GameWorld world);
+
         void OnCastCompleted(SpellEffect thisEffect, SpellCast cast, GameWorld world);
 
         void OnBuffAdded(Buff buff, GameWorld world);

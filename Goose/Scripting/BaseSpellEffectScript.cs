@@ -11,6 +11,11 @@ namespace Goose.Scripting
             return true;
         }
 
+        public virtual string? CanCast(SpellEffect thisEffect, Player caster, ICharacter target, GameWorld world)
+        {
+            return null;
+        }
+
         public virtual void OnCastCompleted(SpellEffect thisEffect, SpellCast cast, GameWorld world)
         {
 

@@ -78,6 +78,11 @@ namespace Goose.Scripting
             return null;
         }
 
+        public virtual string? CanPlayerCastSpell(Map map, Player player, Spell spell, GameWorld world)
+        {
+            return null;
+        }
+
         public virtual string? CanPlayerDropItem(Map map, Player player, Item item, long stack, GameWorld world)
         {
             return null;

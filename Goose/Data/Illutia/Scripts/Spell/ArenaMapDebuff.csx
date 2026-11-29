@@ -8,8 +8,9 @@ public class ArenaMapDebuff : BaseSpellEffectScript
 	{
 		var player = (Player)buff.Target;
 
-		player.TemporaryMaxHP = 100000;
-		player.TemporaryMaxMP = 100000;
+		player.AddStats(new AttributeSet { Dexterity = -(player.MaxStats.Dexterity + 1000) }, world);
+		player.TemporaryMaxHP = Param(buff.SpellEffect, "hp", 100000);
+		player.TemporaryMaxMP = Param(buff.SpellEffect, "mp", 100000);
 
 		player.CurrentHP = player.MaxHP;
 		player.CurrentMP = player.MaxMP;
@@ -20,6 +21,9 @@ public class ArenaMapDebuff : BaseSpellEffectScript
 	public override void OnBuffRemoved(Buff buff, GameWorld world)
 	{
 		var player = (Player)buff.Target;
+		player.TemporaryMaxHP = null;
+		player.TemporaryMaxMP = null;
+
 		player.MaxStats = new AttributeSet();
 		player.MaxStats.Haste = world.Settings.BaseHaste;
 		player.MaxStats.SpellDamage = world.Settings.BaseSpellDamage;
@@ -32,7 +36,7 @@ public class ArenaMapDebuff : BaseSpellEffectScript
 		player.MaxStats.MPPercentRegen = world.Settings.BaseMPPercentRegen;
 		player.MaxStats.MPStaticRegen = world.Settings.BaseMPStaticRegen;
 
-		player.AddStats(player.Class.GetLevel(player.Level).BaseStats, world);
+		player.AddStats(player.Class.GetLevel(player.Level)?.BaseStats ?? new AttributeSet(), world);
 		player.AddStats(player.BaseStats, world);
 
 		foreach (Inventory.EquipSlots slot in Enum.GetValues(typeof(Inventory.EquipSlots)))
@@ -50,13 +54,20 @@ public class ArenaMapDebuff : BaseSpellEffectScript
 			player.AddStats(otherBuff.SpellEffect.Stats, world);
 		}
 
-		player.TemporaryMaxHP = null;
-		player.TemporaryMaxMP = null;
-
 		player.CurrentHP = player.MaxHP;
 		player.CurrentMP = player.MaxMP;
 
 		world.Send(player, P.StatusInfo(player));
+	}
+
+	private static long Param(SpellEffect effect, string key, long fallback)
+	{
+		foreach (var part in (effect.ScriptParams ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+		{
+			var kv = part.Split('=', 2);
+			if (kv.Length == 2 && kv[0] == key && long.TryParse(kv[1], out long value)) return value;
+		}
+		return fallback;
 	}
 }
 

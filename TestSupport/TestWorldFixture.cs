@@ -46,6 +46,14 @@ public class TestWorldFixture : IDisposable
         return World.ScriptHandler.GetScript<ISpellEffectScript>(relativePath);
     }
 
+    public Script<IMapScript> CompileMapScript(string body, string fileName)
+    {
+        Directory.CreateDirectory(Path.Combine(DataDirectory, "Scripts", "Map"));
+        var relativePath = "Scripts/Map/" + fileName;
+        File.WriteAllText(Path.Combine(DataDirectory, relativePath), body);
+        return World.ScriptHandler.GetScript<IMapScript>(relativePath);
+    }
+
     public Script<IItemScript> CompileItemScript(string body, string fileName)
     {
         Directory.CreateDirectory(Path.Combine(DataDirectory, "Scripts", "Item"));

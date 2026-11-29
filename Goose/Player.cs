@@ -2411,6 +2411,22 @@ namespace Goose
             return true;
         }
 
+        private string? CastRefusal(Spell spell, ICharacter target, GameWorld world)
+        {
+            try
+            {
+                string? refusal = this.HasPrivilege(AccessPrivilege.IgnoreMapRequirements)
+                    ? null
+                    : this.Map?.Script?.Object.CanPlayerCastSpell(this.Map, this, spell, world);
+                return refusal ?? spell.SpellEffect.Script?.Object.CanCast(spell.SpellEffect, this, target, world);
+            }
+            catch (Exception e)
+            {
+                log.Error(e, "CanCast spell {0} ({1}) player {2} ({3}) Exception", spell.Name, spell.ID, this.Name, this.LoginID);
+                return "You can't cast that right now.";
+            }
+        }
+
         private void CastSpell(int spellslot, ICharacter target, (int X, int Y)? tile, GameWorld world)
         {
             Spell? spell = this.Spellbook.GetSlot(spellslot);
@@ -2438,6 +2454,12 @@ namespace Goose
             if (!this.Class.CanUse(spell.ClassRestrictions) && !this.HasPrivilege(AccessPrivilege.IgnoreItemRequirements))
             {
                 world.Send(this, P.Notice(NoticeType.Info, "You are the wrong class to use this spell."));
+                return;
+            }
+
+            if (this.CastRefusal(spell, target, world) is string refusal)
+            {
+                world.Send(this, P.Notice(NoticeType.Info, refusal));
                 return;
             }
 
