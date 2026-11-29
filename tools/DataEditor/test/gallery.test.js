@@ -83,7 +83,7 @@ test('a part tile shows the clip Sprites.clipCandidates would pick', () => {
 
 test('the effect index is one tile per id, at frame 0', { ...skipWithoutBundles }, () => {
   const entries = Gallery.effectEntries(real.effects);
-  assert.equal(entries.length, 430);
+  assert.equal(entries.length, 433);
   entries.forEach((e) => {
     assert.deepEqual(e.rect, real.effects.rects[e.id + ':0']);
   });

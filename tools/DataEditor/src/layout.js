@@ -26,7 +26,7 @@ var Layout = (function () {
     Spells: [
       { title: 'Identity', columns: ['spell_id', 'spell_name', 'spell_description'] },
       { title: 'Graphics', columns: ['spellbook_graphic', 'spellbook_graphic_file'] },
-      { title: 'Target', columns: ['spell_target', 'spell_aether'] },
+      { title: 'Target', columns: ['spell_target', 'ground_targetable', 'spell_aether'] },
       { title: 'Restrictions', columns: ['class_restrictions'] },
       { title: 'Costs', columns: ['hp_static_cost', 'hp_percent_cost', 'mp_static_cost',
           'mp_percent_cost', 'sp_static_cost', 'sp_percent_cost'] },
@@ -73,6 +73,8 @@ var Layout = (function () {
       { title: 'Buff', columns: ['buff_removable', 'buff_doesnt_stack_over', 'buff_stacks_over',
           'oneffect_text', 'offeffect_text', 'taunt_aggro', 'works_in_pvp', 'works_not_in_pvp',
           'random_join_chance'] },
+      { title: 'Ground zone', columns: ['zone_tick_ms', 'zone_buff_effect_id', 'zone_overlaps',
+          'zone_style'] },
       { title: 'Teleport', columns: ['teleport_map', 'teleport_x', 'teleport_y'] },
       { title: 'Chained effects', columns: ['on_hit_spell_effect_id', 'on_hit_spell_chance',
           'on_attack_spell_effect_id', 'on_attack_spell_chance'] },

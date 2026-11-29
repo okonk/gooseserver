@@ -137,7 +137,7 @@ test('each wide sheet keeps its own designed groups', () => {
     ['Identity', 'Appearance', 'Combat', 'Behaviour', 'Regen', 'Links', 'Scripting']);
   assert.deepEqual(Layout.groupsFor('Spell Effects', []).map((g) => g.title),
     ['Identity', 'Graphics', 'Targeting', 'Damage', 'Stat modifiers', 'Regen modifiers',
-      'Combat modifiers', 'Appearance override', 'Buff', 'Teleport', 'Chained effects',
+      'Combat modifiers', 'Appearance override', 'Buff', 'Ground zone', 'Teleport', 'Chained effects',
       'Scripting']);
 });
 
