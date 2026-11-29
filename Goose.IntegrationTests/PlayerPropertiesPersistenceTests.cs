@@ -88,6 +88,33 @@ public class PlayerPropertiesPersistenceTests : IDisposable
         Assert.Equal(7, ReloadProperties(conn, 1).GetProperty<int>(Player.PetSlotsBonusKey));
     }
 
+    [Fact]
+    public void Permanent_combat_stats_round_trip_through_the_real_save_path()
+    {
+        using var conn = OpenWithPlayersTable();
+
+        var player = MakeMinimalPlayer(playerId: 1);
+        player.BaseStats.SpellDamage = 0.01;
+        RunInsert(player, conn);
+
+        Assert.Equal((0.01, 0.0, 0.0), ReloadCombatStats(conn, 1));
+
+        player.BaseStats.SpellCrit = 0.02;
+        player.BaseStats.DamageReduction = 0.03;
+        RunUpdate(player, conn);
+
+        Assert.Equal((0.01, 0.02, 0.03), ReloadCombatStats(conn, 1));
+    }
+
+    private static (double, double, double) ReloadCombatStats(SQLiteConnection conn, int playerId)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT spell_damage, spell_crit, damage_reduce FROM players WHERE player_id=" + playerId;
+        using var reader = cmd.ExecuteReader();
+        Assert.True(reader.Read());
+        return (reader.GetDouble(0), reader.GetDouble(1), reader.GetDouble(2));
+    }
+
     private static PropertiesDictionary ReloadProperties(SQLiteConnection conn, int playerId)
     {
         using var cmd = conn.CreateCommand();

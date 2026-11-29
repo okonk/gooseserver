@@ -866,7 +866,10 @@ namespace Goose
 
             List<Player> range = target.Map.GetPlayersInRange(target);
 
-            target.BaseStats += this.Stats;
+            var targetPlayer = (Player)target;
+            targetPlayer.RemoveStats(targetPlayer.BaseStats, world, changeCurrentHPMP: false);
+            targetPlayer.BaseStats += this.Stats;
+            targetPlayer.AddStats(targetPlayer.BaseStats, world);
 
             if (this.HairID != 0) target.HairID = this.HairID;
             // an alpha value of 0 means don't dye hair.

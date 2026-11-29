@@ -881,15 +881,18 @@ namespace Goose
             this.BaseStats.SpiritResist = reader.GetInt32("res_spirit");
             this.BaseStats.WaterResist = reader.GetInt32("res_water");
             this.BaseStats.MoveSpeed = reader.GetInt32("move_speed");
+            this.BaseStats.SpellDamage = reader.GetDouble("spell_damage");
+            this.BaseStats.SpellCrit = reader.GetDouble("spell_crit");
+            this.BaseStats.DamageReduction = reader.GetDouble("damage_reduce");
 
             this.MaxStats = new AttributeSet();
             this.MaxStats += this.BaseStats;
             this.MaxStats.Haste = world.Settings.BaseHaste;
-            this.MaxStats.SpellDamage = world.Settings.BaseSpellDamage;
-            this.MaxStats.SpellCrit = world.Settings.BaseSpellCrit;
+            this.MaxStats.SpellDamage += world.Settings.BaseSpellDamage;
+            this.MaxStats.SpellCrit += world.Settings.BaseSpellCrit;
             this.MaxStats.MeleeDamage = world.Settings.BaseMeleeDamage;
             this.MaxStats.MeleeCrit = world.Settings.BaseMeleeCrit;
-            this.MaxStats.DamageReduction = world.Settings.BaseDamageReduction;
+            this.MaxStats.DamageReduction += world.Settings.BaseDamageReduction;
             this.MaxStats.HPPercentRegen = world.Settings.BaseHPPercentRegen;
             this.MaxStats.HPStaticRegen = world.Settings.BaseHPStaticRegen;
             this.MaxStats.MPPercentRegen = world.Settings.BaseMPPercentRegen;
@@ -1131,7 +1134,8 @@ namespace Goose
                 "player_hp, player_mp, player_sp, class_id, guild_id, stat_ac, stat_str, stat_sta, " +
                 "stat_dex, stat_int, res_fire, res_water, res_spirit, res_air, res_earth, body_id, body_r, body_g, body_b, body_a, " +
                 "face_id, hair_id, hair_r, hair_g, hair_b, hair_a, aether_threshold, toggle_settings, " +
-                "donation_credits, total_playtime, total_afktime, move_speed, bank_pages, unban_date, macrocheck_failures, player_properties) VALUES" +
+                "donation_credits, total_playtime, total_afktime, move_speed, spell_damage, spell_crit, damage_reduce, " +
+                "bank_pages, unban_date, macrocheck_failures, player_properties) VALUES" +
                 "(" +
                 this.PlayerID + "," +
                 " @playerName, @playerTitle, @playerSurname, " +
@@ -1181,6 +1185,9 @@ namespace Goose
                 this.TotalPlayTime + ", " +
                 this.TotalAfkTime + ", " +
                 this.BaseStats.MoveSpeed + ", " +
+                this.BaseStats.SpellDamage + ", " +
+                this.BaseStats.SpellCrit + ", " +
+                this.BaseStats.DamageReduction + ", " +
                 this.NumberOfBankPages + ", " +
                 "@unbanDate, " +
                 this.MacroCheckFailures + ", " +
@@ -1264,6 +1271,9 @@ namespace Goose
                 "total_playtime=" + this.TotalPlayTime + ", " +
                 "total_afktime=" + this.TotalAfkTime + ", " +
                 "move_speed=" + this.BaseStats.MoveSpeed + ", " +
+                "spell_damage=" + this.BaseStats.SpellDamage + ", " +
+                "spell_crit=" + this.BaseStats.SpellCrit + ", " +
+                "damage_reduce=" + this.BaseStats.DamageReduction + ", " +
                 "bank_pages=" + this.NumberOfBankPages + ", " +
                 "unban_date=@unbanDate, " +
                 "macrocheck_failures=" + this.MacroCheckFailures + ", " +
