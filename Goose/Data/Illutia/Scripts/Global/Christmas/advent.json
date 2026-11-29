@@ -1,0 +1,33 @@
+{
+  "year": 2026,
+  // Days roll over at midnight EST.
+  "utcOffsetHours": -5,
+  "nowUtc": null,
+  "days": {
+    "1":  [{ "item": 931 }],                // Santa Hat
+    "2":  [{ "item": 934, "count": 10 }],   // Apple Pie
+    "3":  [{ "item": 697 }],                // Ripped Ticket Piece
+    "4":  [{ "item": 628, "count": 10 }],   // HP Regen Potion
+    "5":  [{ "item": 660 }],                // Bank Pages Ticket 1
+    "6":  [{ "item": 935, "count": 3 }],    // XP Potion
+    "7":  [{ "item": 59 }],                 // Scroll: Snowman Illusion
+    "8":  [{ "item": 928 }],                // Chocolate Cake
+    "9":  [{ "item": 629, "count": 10 }],   // MP Regen Potion
+    "10": [{ "item": 643 }],                // Custom Ticket
+    "11": [{ "item": 933, "count": 10 }],   // Christmas Cookies
+    "12": [{ "item": 920 }],                // Pet Name Tag
+    "13": [{ "item": 631, "count": 10 }],   // Spell Damage Potion
+    "14": [{ "item": 935, "count": 3 }],    // XP Potion
+    "15": [{ "item": 919 }],                // Pet Slot Ticket
+    "16": [{ "item": 929 }],                // Cherry Pie
+    "17": [{ "item": 632, "count": 10 }],   // Spell Critical Potion
+    "18": [{ "item": 697 }],                // Ripped Ticket Piece
+    "19": [{ "item": 933, "count": 10 }],   // Christmas Cookies
+    "20": [{ "item": 930 }],                // Roast Turkey
+    "21": [{ "item": 935, "count": 3 }],    // XP Potion
+    "22": [{ "item": 934, "count": 10 }],   // Apple Pie
+    "23": [{ "item": 631, "count": 10 }],   // Spell Damage Potion
+    "24": [{ "item": 632, "count": 10 }],   // Spell Critical Potion
+    "25": [{ "item": 932 }]                 // Reindeer Mount
+  }
+}

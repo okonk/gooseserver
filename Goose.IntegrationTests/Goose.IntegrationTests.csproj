@@ -70,6 +70,12 @@
           Link="ItemScripts/PetSlotItem.csx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Goose/Data/Illutia/Scripts/Item/PetNameTag.csx"
           Link="ItemScripts/PetNameTag.csx" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Goose/Data/Illutia/Scripts/Item/AdventCalendar.csx"
+          Link="ItemScripts/AdventCalendar.csx" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Goose/Data/Illutia/Scripts/Global/Christmas/advent.json"
+          Link="ItemScripts/advent.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Goose/Data/Illutia/Scripts/Spell/ExperienceBonusBuff.csx"
+          Link="SpellScripts/ExperienceBonusBuff.csx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Goose/Data/Illutia/Scripts/Arena/ArenaConfig.csx"
           Link="ArenaScripts/ArenaConfig.csx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Goose/Data/Illutia/Scripts/Arena/ArenaMath.csx"
