@@ -115,6 +115,28 @@ public sealed class PvpArenaScriptTests
     }
 
     [Fact]
+    public void Leaving_the_arena_mounted_does_not_keep_the_mount_speed_after_unmounting()
+    {
+        using var kit = new Kit();
+        kit.Player.AddStats(new AttributeSet { MoveSpeed = 320 }, kit.Fixture.World);
+        var mount = new Buff
+        {
+            Caster = kit.Player,
+            Target = kit.Player,
+            ItemBuff = true,
+            SpellEffect = new SpellEffect { ID = 288, Name = "Mount Speed", EffectType = SpellEffect.EffectTypes.Buff, Stats = new AttributeSet { MoveSpeed = 100 } },
+        };
+        kit.Player.AddBuff(mount, kit.Fixture.World);
+        kit.Enter();
+
+        kit.Leave();
+        Assert.Equal(100, kit.Player.CalculateMoveSpeed());
+
+        kit.Player.RemoveBuff(mount, kit.Fixture.World);
+        Assert.Equal(320, kit.Player.CalculateMoveSpeed());
+    }
+
+    [Fact]
     public void Only_the_listed_spells_can_be_cast()
     {
         using var kit = new Kit();

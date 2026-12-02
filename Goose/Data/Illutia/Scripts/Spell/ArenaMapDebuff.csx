@@ -36,28 +36,36 @@ public class ArenaMapDebuff : BaseSpellEffectScript
 		player.MaxStats.MPPercentRegen = world.Settings.BaseMPPercentRegen;
 		player.MaxStats.MPStaticRegen = world.Settings.BaseMPStaticRegen;
 
-		player.AddStats(player.Class.GetLevel(player.Level)?.BaseStats ?? new AttributeSet(), world);
-		player.AddStats(player.BaseStats, world);
+		ReAdd(player, player.Class.GetLevel(player.Level)?.BaseStats ?? new AttributeSet(), world);
+		ReAdd(player, player.BaseStats, world);
 
 		foreach (Inventory.EquipSlots slot in Enum.GetValues(typeof(Inventory.EquipSlots)))
 		{
 			var equipSlot = player.Inventory.GetEquippedSlot(slot);
 			if (equipSlot == null) continue;
 
-			player.AddStats(equipSlot.Item.TotalStats, world);
+			ReAdd(player, equipSlot.Item.TotalStats, world);
 		}
 
 		foreach (var otherBuff in player.Buffs)
 		{
 			if (otherBuff == buff) continue;
 
-			player.AddStats(otherBuff.SpellEffect.Stats, world);
+			ReAdd(player, otherBuff.SpellEffect.Stats, world);
 		}
 
 		player.CurrentHP = player.MaxHP;
 		player.CurrentMP = player.MaxMP;
 
 		world.Send(player, P.StatusInfo(player));
+	}
+
+	// Resetting MaxStats leaves the move speed queue intact, so re-adding speeds would duplicate them.
+	private static void ReAdd(Player player, AttributeSet stats, GameWorld world)
+	{
+		var withoutSpeed = stats + new AttributeSet();
+		withoutSpeed.MoveSpeed = 0;
+		player.AddStats(withoutSpeed, world);
 	}
 
 	private static long Param(SpellEffect effect, string key, long fallback)
