@@ -74,6 +74,7 @@ namespace Goose
                 {
                     item.ItemProperties[ItemProperty.EnchantMaxLoss] =
                         item.GetProperty<int>(ItemProperty.EnchantMaxLoss) + 1;
+                    item.IsBound = true;
                     return EnchantOutcome.ProtectedFailure;
                 }
                 return EnchantOutcome.Destroyed;
@@ -82,6 +83,7 @@ namespace Goose
             item.Name = StripSuffix(item);
             item.ItemProperties[ToProperty(element)] = Count(item, element) + 1;
             ApplySuffix(item);
+            item.IsBound = true;
             return EnchantOutcome.Success;
         }
 

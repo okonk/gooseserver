@@ -142,6 +142,7 @@ public class EnchantingAttemptTests
         Assert.Equal(EnchantOutcome.Success, outcome);
         Assert.Equal(currentLevel + 1, Enchanting.Count(item, EnchantElement.Earth));
         Assert.Equal($"Sword +{currentLevel + 1}", item.Name);
+        Assert.True(item.IsBound);
         Assert.False(random.IsEmpty);
     }
 
@@ -185,6 +186,7 @@ public class EnchantingAttemptTests
         Assert.Equal(9, Enchanting.Max(item, settings));
         Assert.Equal(5, Enchanting.Count(item, EnchantElement.Earth));
         Assert.Equal("Sword +5", item.Name);
+        Assert.True(item.IsBound);
     }
 
     [Fact]
@@ -198,6 +200,7 @@ public class EnchantingAttemptTests
         var outcome = Enchanting.Resolve(item, EnchantElement.Water, false, settings, new SequenceRandom(5));
 
         Assert.Equal(EnchantOutcome.Destroyed, outcome);
+        Assert.False(item.IsBound);
         Assert.Equal(5, Enchanting.Count(item, EnchantElement.Earth));
         Assert.Equal(2, Enchanting.Count(item, EnchantElement.Fire));
         Assert.Equal(0, Enchanting.Count(item, EnchantElement.Water));
