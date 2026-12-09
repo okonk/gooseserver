@@ -582,9 +582,12 @@ namespace Goose
                     // since an item override wins wherever it is traded (CurrencyHandler.cs:41).
                     world.CurrencyHandler.Resolve(item.Template, null).Name + "|" +
                     ExtraStatsPayload(item.TotalStats) + "|" +
-                    // Appended at the end so clients predating it keep parsing. The gate it feeds
-                    // is Experience + ExperienceSold >= MinExperience (Player.cs:1586).
-                    item.MinExperience;
+                    // Both trailing fields are appended so clients predating them keep parsing.
+                    // MinExperience gates on Experience + ExperienceSold >= MinExperience
+                    // (Player.cs:1586); the bound flag feeds the client's tooltip and the
+                    // confirm before enchanting an unbound item.
+                    item.MinExperience + "|" +
+                    (item.IsBound ? 1 : 0);
         };
 
         /// <summary>The vendor is threaded in only to name the currency: a credit dealer's

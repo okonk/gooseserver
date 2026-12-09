@@ -31,9 +31,13 @@ public class PacketCurrencyTests
         };
     }
 
-    /// <summary>The extra-stats payload and the minimum experience are appended after the
-    /// currency name, so the name is the third-from-last field of an item slot packet.</summary>
-    private static string CurrencyName(string packet) => packet.Split('|')[^3];
+    /// <summary>The extra-stats payload, the minimum experience, and the bound flag are
+    /// appended after the currency name, so the name is the fourth-from-last field of an
+    /// item slot packet. Vendor stock carries no bound flag, so a vendor name stays
+    /// third from the end.</summary>
+    private static string CurrencyName(string packet) => packet.Split('|')[^4];
+
+    private static string VendorCurrencyName(string packet) => packet.Split('|')[^3];
 
     [Fact]
     public void ItemSlot_NamesGoldForAnOrdinaryItem()
@@ -68,7 +72,7 @@ public class PacketCurrencyTests
 
         var packet = P.VendorItemSlot(Template(), fixture.World, fixture.Vendor, 1, 1);
 
-        Assert.Equal("credits", CurrencyName(packet));
+        Assert.Equal("credits", VendorCurrencyName(packet));
     }
 
     /// <summary>Resolve gives the item override precedence, so a spirit-priced item reads as
@@ -82,7 +86,7 @@ public class PacketCurrencyTests
 
         var packet = P.VendorItemSlot(Template("spirit"), fixture.World, fixture.Vendor, 1, 1);
 
-        Assert.Equal("spirit", CurrencyName(packet));
+        Assert.Equal("spirit", VendorCurrencyName(packet));
     }
 
     [Fact]
@@ -94,7 +98,7 @@ public class PacketCurrencyTests
 
         var packet = P.VendorSlot(window!, Template(), fixture.World, 1, 1);
 
-        Assert.Equal("credits", CurrencyName(packet));
+        Assert.Equal("credits", VendorCurrencyName(packet));
     }
 
     /// <summary>The name is appended, not inserted: everything the client already parses has
@@ -109,7 +113,7 @@ public class PacketCurrencyTests
 
         var fields = P.ItemSlot(item, fixture.World, 1, 1).Split('|');
 
-        Assert.Equal("123", fields[^4]);
-        Assert.Equal("gold", fields[^3]);
+        Assert.Equal("123", fields[^5]);
+        Assert.Equal("gold", fields[^4]);
     }
 }

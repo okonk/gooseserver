@@ -292,4 +292,15 @@ public class ItemFamilyInventoryTests
         Assert.Contains(player.Sent, s => s.StartsWith("CIS1"));
         Assert.Contains(player.Sent, s => s.StartsWith("SIS"));
     }
+
+    [Fact]
+    public void Give_sends_the_slot_unbound()
+    {
+        var (world, player) = Setup();
+        player.Sent.Clear();
+        Give(player, world.World, T(world, BaseId), 1);
+
+        var sis = Assert.Single(player.Sent, s => s.StartsWith("SIS"));
+        Assert.EndsWith("|0\x01", sis);
+    }
 }

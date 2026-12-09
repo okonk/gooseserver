@@ -27,7 +27,7 @@ public class PacketMinExperienceTests
         using var fixture = new VendorFixture();
         var item = fixture.Carry(Template(20_000_000));
 
-        Assert.Equal("20000000", LastField(P.ItemSlot(item, fixture.World, 1, 1)));
+        Assert.Equal("20000000", P.ItemSlot(item, fixture.World, 1, 1).Split('|')[^2]);
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class PacketMinExperienceTests
         using var fixture = new VendorFixture();
         var item = fixture.Carry(Template());
 
-        Assert.Equal("0", LastField(P.ItemSlot(item, fixture.World, 1, 1)));
+        Assert.Equal("0", P.ItemSlot(item, fixture.World, 1, 1).Split('|')[^2]);
     }
 
     [Fact]
@@ -64,6 +64,7 @@ public class PacketMinExperienceTests
 
         Assert.Equal("50", fields[27]);
         Assert.Equal("60", fields[28]);
-        Assert.Equal("20000000", fields[^1]);
+        Assert.Equal("20000000", fields[^2]);
+        Assert.Equal("0", fields[^1]);
     }
 }
