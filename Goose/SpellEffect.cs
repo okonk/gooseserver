@@ -742,11 +742,13 @@ namespace Goose
             if (animate && this.Animation != 0) packets.Add(P.SpellPlayer(target.LoginID, this.Animation, this.AnimationFile));
             if (animate && this.DoCastAnimation) packets.Add(P.Cast(caster));
 
-            if (target is NPC && this.TauntAggro > 0)
+            if (target is NPC npc && this.TauntAggro > 0)
             {
-                ((NPC)target).AddAggro((Player)caster, this.TauntAggro, true, world);
+                var taunter = (Player)caster;
+                npc.AddAggro(taunter, this.TauntAggro, true, world);
 
-                packets.Add(P.BattleTextYellow(target, "Taunted"));
+                if (npc.AggroTargetToValue.TryGetValue(taunter, out var aggro))
+                    packets.Add(P.BattleTextYellow(target, $"Taunted ({Utils.FormatNumber(aggro.Taunt + aggro.Damage)})"));
             }
 
             if (packets.Count == 0)
