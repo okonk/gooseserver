@@ -152,6 +152,7 @@
     "ActivePetLimit": 3,
     "IdleTimeout": 600,
     "PetIdleTimeout": 300,
+    "PetKillRewardWindow": 120,
     "PlayerCountExperienceModifierInterval": 1000,
     "PlayerCountExperienceModifier": 1,
     "PlayerCountExperienceModifierEnabled": false,

@@ -453,6 +453,13 @@ namespace Goose
         public long LastActive { get; set; }
         bool isIdle;
 
+        public long LastKill { get; set; } = long.MinValue;
+
+        public bool HasRecentKill(GameWorld world)
+        {
+            return this.LastKill + (world.Settings.PetKillRewardWindow * world.TimerFrequency) > world.TimeNow;
+        }
+
         /// <summary>
         /// Amount of Donation credits
         /// </summary>

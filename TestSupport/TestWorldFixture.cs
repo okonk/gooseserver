@@ -137,6 +137,7 @@ public class TestWorldFixture : IDisposable
             BaseStats = new AttributeSet(),
             MaxStats = new AttributeSet(),
             Class = World.ClassHandler.GetClass(0)!,
+            LastActive = World.TimeNow,
         };
     }
 
@@ -157,6 +158,7 @@ public class TestWorldFixture : IDisposable
             BaseStats = new AttributeSet(),
             MaxStats = new AttributeSet(),
             Class = World.ClassHandler.GetClass(0)!,
+            LastActive = World.TimeNow,
         };
         player.Inventory = new Inventory(player, this.Settings);
         return player;

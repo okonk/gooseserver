@@ -1304,6 +1304,7 @@ namespace Goose
                     }
 
                     Object? highest = null;
+                    bool rewarded = true;
                     long highestdamage = 0;
                     foreach (KeyValuePair<Object, long> p in damages)
                     {
@@ -1336,12 +1337,17 @@ namespace Goose
                             if (highest is Pet pet)
                             {
                                 pet.Owner.Killed(this, world);
-                                pet.Owner.AddExperience(experience, world, expMessage);
-                                ((Player)highest).AddExperience(experience, world, expMessage);
+                                rewarded = pet.Owner.HasRecentKill(world);
+                                if (rewarded)
+                                {
+                                    pet.Owner.AddExperience(experience, world, expMessage);
+                                    ((Player)highest).AddExperience(experience, world, expMessage);
+                                }
                                 credited = pet.Owner;
                             }
                             else
                             {
+                                ((Player)highest).LastKill = world.TimeNow;
                                 ((Player)highest).Killed(this, world);
                                 ((Player)highest).AddExperience(experience, world, expMessage);
                                 credited = (Player)highest;
@@ -1366,7 +1372,7 @@ namespace Goose
                         this.RemoveBuff(b, world);
                     }
 
-                    if (highest is not null)
+                    if (highest is not null && rewarded)
                     {
                         if (highest is Group)
                             this.DropItems(((Group)highest).Players[0], world);
