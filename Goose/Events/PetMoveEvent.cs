@@ -11,7 +11,7 @@ namespace Goose.Events
 
             if (pet.IsAlive)
             {
-                if (pet.Owner.Map != pet.Map)
+                if (pet.Owner.Map != pet.Map || pet.IsOwnerIdle(world))
                 {
                     pet.Destroy(world);
                     return;

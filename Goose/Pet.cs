@@ -794,6 +794,11 @@ namespace Goose
             }
         }
 
+        public bool IsOwnerIdle(GameWorld world)
+        {
+            return this.Owner.LastActive + (world.Settings.PetIdleTimeout * world.TimerFrequency) <= world.TimeNow;
+        }
+
         public void AddAttackEvent(GameWorld world)
         {
             if (this.AttackEvent is null)

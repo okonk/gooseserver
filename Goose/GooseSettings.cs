@@ -143,6 +143,7 @@ namespace Goose
         public int PetSlotsMax { get; set; } = 30;
         public int ActivePetLimit { get; set; } = 3;
         public int IdleTimeout { get; set; }
+        public int PetIdleTimeout { get; set; } = 300;
         public int PlayerCountExperienceModifierInterval { get; set; }
         public double PlayerCountExperienceModifier { get; set; }
         public bool PlayerCountExperienceModifierEnabled { get; set; } = true;

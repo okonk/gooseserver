@@ -44,7 +44,7 @@ namespace Goose.Events
                 }
             }
 
-            if (pet.Owner.IsIdle(world))
+            if (pet.IsOwnerIdle(world))
             {
                 pet.Destroy(world);
                 return;
