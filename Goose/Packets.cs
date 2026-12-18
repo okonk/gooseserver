@@ -135,7 +135,7 @@ namespace Goose
 
             bool layered = BodyClassification.IsLayered(body);
 
-            return "MKC" + player.LoginID + "," +
+            return WithLight(player, "MKC" + player.LoginID + "," +
                            "1," +
                           player.Name + "," +
                           player.Title + "," +
@@ -160,7 +160,7 @@ namespace Goose
                           player.CalculateMoveSpeed() + "," + // Move Speed
                           (player.Access > Player.AccessStatus.Normal ? "1" : "0") + "," + // Is GM
                           (layered ? player.Inventory.MountDisplay() + "," : "") + // Mount
-                          player.RespawnSeconds; // Respawn seconds, 0 = alive
+                          player.RespawnSeconds); // Respawn seconds, 0 = alive
         };
 
         public static Func<Player, string> UpdateCharacter = (player) =>
@@ -227,7 +227,7 @@ namespace Goose
         {
             bool layered = BodyClassification.IsLayered(npc.CurrentBodyID);
 
-            return "MKC" + npc.LoginID + "," +
+            return WithLight(npc, "MKC" + npc.LoginID + "," +
                         (int)npc.NPCType + "," +
                         npc.Name + "," +
                         npc.Title + "," +
@@ -251,14 +251,28 @@ namespace Goose
                         (layered ? npc.FaceID + "," : "") +
                         "320," + // Move Speed
                         "0" + "," + // Player Name Color
-                        (layered ? "0,0,0,0,0" : ""); // Mount
+                        (layered ? "0,0,0,0,0" : "")); // Mount
         };
+
+        // Wire format: LGT<loginId>,<radius>,<intensity‰>,<rgba>,<flicker‰> — radius 0 means no light (client: LightPacket)
+        public static Func<ICharacter, string> Light = (c) =>
+        {
+            var light = c.Lights.Current;
+            return "LGT" + c.LoginID + "," +
+                (light?.Radius ?? 0) + "," +
+                (int)Math.Round((light?.Intensity ?? 0) * 1000) + "," +
+                (light?.Color ?? 0).ToString(CultureInfo.InvariantCulture) + "," +
+                (int)Math.Round((light?.Flicker ?? 0) * 1000);
+        };
+
+        static string WithLight(ICharacter c, string makeCharacter)
+            => c.Lights.Current is null ? makeCharacter : makeCharacter + "\x1" + Light(c);
 
         public static Func<Pet, string> MakePetCharacter = (npc) =>
         {
             bool layered = BodyClassification.IsLayered(npc.CurrentBodyID);
 
-            return "MKC" + npc.LoginID + "," +
+            return WithLight(npc, "MKC" + npc.LoginID + "," +
                         "13" + "," +
                         npc.Name + "," +
                         npc.Title + "," +
@@ -282,7 +296,7 @@ namespace Goose
                         (layered ? npc.FaceID + "," : "") +
                         "320," + // Move Speed
                         "0" + "," + // Player Name Color
-                        (layered ? "0,0,0,0,0" : ""); // Mount
+                        (layered ? "0,0,0,0,0" : "")); // Mount
         };
 
         public static Func<Pet, string> UpdatePet = (pet) =>
@@ -484,6 +498,9 @@ namespace Goose
                 elapsedMs.ToString(CultureInfo.InvariantCulture),
                 durationMs.ToString(CultureInfo.InvariantCulture),
                 ((int)weather).ToString(CultureInfo.InvariantCulture));
+
+        // Wire format: MLG<group>,<0|1> (client: LightGroupPacket)
+        public static Func<string, bool, string> LightGroup = (group, on) => "MLG" + group + "," + (on ? "1" : "0");
 
         public static Func<Class, string> ClassUpdate = (@class) =>
         {

@@ -15,6 +15,8 @@ namespace Goose
     {
         private static NLog.Logger log = NLog.LogManager.GetCurrentClassLogger();
 
+        public Goose.Lighting.LightResolver Lights { get; } = new();
+
         public enum States
         {
             Alive = 0,
@@ -639,7 +641,12 @@ namespace Goose
             }
 
             this.ShouldRespawn = shouldRespawn;
-            this.Properties = properties ?? new PropertiesDictionary();
+            this.Properties = template.Properties.Clone();
+            if (properties is not null)
+            {
+                foreach (var (key, value) in properties)
+                    this.Properties[key] = value;
+            }
 
             this.Map = world.MapHandler.GetMap(map_id)!;
             if (this.Map is null) return false;
@@ -668,6 +675,16 @@ namespace Goose
             if (template.SeeInvisible) this.SeeInvisibleBuffCount++;
             this.CanMove = this.Properties.GetProperty("canMove", template.CanMove);
             this.HideName = this.Properties.GetProperty("hideName", template.HideName);
+            var lightKey = new Goose.Lighting.LightSourceKey(Goose.Lighting.LightSourceType.Template, 0);
+            Goose.Lighting.LightState? light = null;
+            if (this.Properties.TryGetValue("light", out object? lightValue))
+            {
+                if (Goose.Lighting.LightState.TryParse(lightValue, Goose.Lighting.LightState.TemplatePriority, out var parsed))
+                    light = parsed;
+                else
+                    log.Error("npc {0} on map {1} at {2},{3}: unreadable light property", template.NPCTemplateID, map_id, map_x, map_y);
+            }
+            CharacterLights.Apply(this, lightKey, light, null);
             this.ClassID = template.ClassID;
             this.EquippedItems = template.EquippedItems;
             this.Experience = template.Experience;

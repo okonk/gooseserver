@@ -91,6 +91,7 @@ namespace CsvToSql
             Col.Text("aggro_message", def: "''").HeaderText("aggro message"),
             Col.Text("stuck_message", def: "''").HeaderText("stuck message"),
             Col.Bool("hide_name", def: false).HeaderText("hide name (0)"),
+            Col.Text("properties", SqlType.Text, "''").HeaderText("properties"),
         };
 
         public override Composite[] GetComposites() => new[]

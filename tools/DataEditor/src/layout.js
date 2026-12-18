@@ -48,7 +48,7 @@ var Layout = (function () {
           'mp_static_regen'] },
       // experience is the XP reward for killing this NPC, not a combat stat of its own.
       { title: 'Links', columns: ['class_id', 'quest_ids', 'currency_id', 'experience'] },
-      { title: 'Scripting', columns: ['script_path', 'script_params'] },
+      { title: 'Scripting', columns: ['properties', 'script_path', 'script_params'] },
     ],
     'Spell Effects': [
       { title: 'Identity', columns: ['spell_effect_id', 'spell_effect_name', 'effect_type',

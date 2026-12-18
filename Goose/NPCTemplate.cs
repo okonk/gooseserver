@@ -207,6 +207,8 @@ namespace Goose
 
         public int ArmorPierce { get; set; }
 
+        public PropertiesDictionary Properties { get; set; } = new PropertiesDictionary();
+
         public NPCTemplate()
         {
             this.Quests = [];
@@ -257,6 +259,7 @@ namespace Goose
             this.Script = other.Script;
             this.ScriptParams = other.ScriptParams;
             this.ArmorPierce = other.ArmorPierce;
+            this.Properties = other.Properties.Clone();
             this.VendorItems = other.VendorItems;
             this.VendorSections = other.VendorSections;
             this.Allies = other.Allies is null ? null : [.. other.Allies];

@@ -22,6 +22,8 @@ namespace Goose
     {
         private static NLog.Logger log = NLog.LogManager.GetCurrentClassLogger();
 
+        public Goose.Lighting.LightResolver Lights { get; } = new();
+
         /**
          * Networking stuff
          *

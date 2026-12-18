@@ -46,6 +46,8 @@ namespace Goose.Events
                 foreach (var warp in map.GetWarpTiles())
                     world.Send(this.Player, P.MapWarp(warp.X, warp.Y));
                 world.Send(this.Player, map.Ambience.BuildPacket(world.TimeNow));
+                foreach (var (group, on) in map.LightGroupStates)
+                    world.Send(this.Player, P.LightGroup(group, on));
                 world.Send(this.Player, P.MakeCharacter(this.Player));
                 world.Send(this.Player, P.SeeInvisible(this.Player.CanSeeInvisible));
                 world.Send(this.Player, P.SetYourCharacter(this.Player.LoginID));

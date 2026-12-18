@@ -69,6 +69,8 @@ namespace Goose
         public LightingConfig Lighting { get; set; } = LightingConfig.None;
         public WeatherDistribution Weather { get; set; } = new();
         public MapAmbience Ambience { get; internal set; } = new(LightingConfig.None, new WeatherDistribution(), Random.Shared, Stopwatch.GetTimestamp());
+        public IReadOnlyList<string> LightGroups { get; set; } = [];
+        readonly Dictionary<string, bool> lightGroupStates = new();
         List<Player> players;
         List<int> requiredItems;
         List<NPC> npcs;
@@ -146,6 +148,7 @@ namespace Goose
                 Lighting = this.Lighting,
                 Weather = this.Weather,
                 Ambience = this.Ambience.CloneForNewMap(Stopwatch.GetTimestamp()),
+                LightGroups = this.LightGroups,
                 Script = this.Script,
                 ScriptParams = this.ScriptParams,
                 tiles = (ITile?[])this.tiles.Clone(),
@@ -665,7 +668,31 @@ namespace Goose
                     }
                 }
             }
+
+            var stream = mapReader.BaseStream;
+            byte[] trailer = mapReader.ReadBytes((int)Math.Max(0, stream.Length - stream.Position));
+            try
+            {
+                map.LightGroups = Goose.Lighting.MapSectionReader.ReadLightGroups(trailer);
+            }
+            catch (InvalidDataException e)
+            {
+                log.Error(e, "Map {0} ({1}): bad map sections; light groups ignored", map.Name, map.ID);
+            }
         };
+
+        public IReadOnlyDictionary<string, bool> LightGroupStates => this.lightGroupStates;
+
+        public void SetLightGroup(string name, bool on, GameWorld world)
+        {
+            if (!this.LightGroups.Contains(name))
+            {
+                log.Warn("Map {0} ({1}): SetLightGroup on unknown group '{2}'", this.Name, this.ID, name);
+            }
+
+            this.lightGroupStates[name] = on;
+            world.SendToMap(this, P.LightGroup(name, on));
+        }
 
         public static Action<BinaryReader, Map, GameWorld> AsperetaMapLoader = (mapReader, map, world) =>
         {

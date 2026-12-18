@@ -13,6 +13,8 @@ namespace Goose
 
         int LoginID { get; set; }
 
+        Goose.Lighting.LightResolver Lights { get; }
+
         string Name { get; set; }
 
         /**

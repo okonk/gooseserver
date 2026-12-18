@@ -824,6 +824,7 @@ namespace Goose
         {
             if (this.pendingEquipEvents.Count == 0) return;
 
+            CharacterLights.RefreshEquipment(this.player, world);
             var pending = this.pendingEquipEvents;
             this.pendingEquipEvents = new();
 
@@ -1397,6 +1398,8 @@ namespace Goose
                         this.player.AddBuff(buff, world, false);
                     }
                 }
+
+                CharacterLights.RefreshEquipment(this.player, null);
 
                 string? backpackRaw = null;
                 using (var backpackQuery = conn.CreateCommand())

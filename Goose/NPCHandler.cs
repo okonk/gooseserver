@@ -97,6 +97,7 @@ namespace Goose
                         npc.MoveSpeed = reader.GetDouble("move_speed");
                         npc.CanMove = reader.GetString("stationary") != "1";
                         npc.HideName = reader.GetString("hide_name") == "1";
+                        npc.Properties = ParseTemplateProperties(reader.GetString("properties"), npc.NPCTemplateID);
                         npc.CanBeStunned = reader.GetString("stunnable") != "0";
                         npc.SeeInvisible = "1".Equals(reader.GetString("see_invisible"));
                         npc.CanBeRooted = reader.GetString("rootable") != "0";
@@ -353,6 +354,21 @@ namespace Goose
                     }
                 }
             });
+        }
+
+        internal static PropertiesDictionary ParseTemplateProperties(string json, int npcId)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return new PropertiesDictionary();
+
+            try
+            {
+                return JsonHelper.Deserialize<PropertiesDictionary>(json) ?? new PropertiesDictionary();
+            }
+            catch (Exception e)
+            {
+                log.Error(e, "npc_templates: npc {0} has unreadable properties: {1}", npcId, json);
+                return new PropertiesDictionary();
+            }
         }
 
         internal static PropertiesDictionary ParseSpawnProperties(string json,

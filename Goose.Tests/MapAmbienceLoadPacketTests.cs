@@ -128,4 +128,44 @@ public class MapAmbienceLoadPacketTests : IDisposable
         Assert.Single(ambs);
         Assert.Equal("AMB0,0,151587327,1321471,0,0,0", ambs[0]);
     }
+
+    [Fact]
+    public void SetLightGroup_SendsMlgToPlayersOnTheMap()
+    {
+        map.LightGroups = ["camp"];
+        var p = NewLoadingPlayer();
+        DriveMapLoad(world, p);
+        p.SendBuffer.Clear();
+
+        map.SetLightGroup("camp", false, world);
+
+        Assert.Contains("MLGcamp,0", Packets(p));
+    }
+
+    [Fact]
+    public void MapLoad_SendsSwitchedLightGroupsAfterAmb()
+    {
+        map.LightGroups = ["camp", "house1"];
+        map.SetLightGroup("house1", false, world);
+        map.SetLightGroup("camp", true, world);
+
+        var p = NewLoadingPlayer();
+        DriveMapLoad(world, p);
+
+        var packets = Packets(p).ToList();
+        int amb = packets.FindIndex(x => x.StartsWith("AMB"));
+        int house = packets.IndexOf("MLGhouse1,0");
+        int camp = packets.IndexOf("MLGcamp,1");
+        Assert.True(house > amb && camp > amb);
+    }
+
+    [Fact]
+    public void MapLoad_SendsNoMlgWhenNothingWasSwitched()
+    {
+        map.LightGroups = ["camp"];
+        var p = NewLoadingPlayer();
+        DriveMapLoad(world, p);
+
+        Assert.DoesNotContain(Packets(p), x => x.StartsWith("MLG"));
+    }
 }
