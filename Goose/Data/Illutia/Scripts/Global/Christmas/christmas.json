@@ -1,0 +1,51 @@
+{
+  // Stays off until the raid NPC templates, spells and map positions are final.
+  "raid": {
+    "enabled": false,
+    "map": 10058,
+    "duskWarningHour": 19,
+    "nextWaveDelaySeconds": 60,
+    "waveTimeoutSeconds": 240,
+    "lastWaveStartHour": 5,
+    "captainAfterHour": 2,
+    "forcedCaptainWave": 3,
+    "housesPerWave": { "perPlayers": 3, "min": 1, "max": 6 },
+    "groups": [
+      { "fromWave": 1, "raiders": [2, 2], "torchbearers": [1, 1], "shamans": [0, 0] },
+      { "fromWave": 2, "raiders": [2, 3], "torchbearers": [1, 1], "shamans": [0, 1] },
+      { "fromWave": 4, "raiders": [3, 3], "torchbearers": [1, 1], "shamans": [1, 1] }
+    ],
+    "mobs": {
+      "raider":      { "template": 533, "capPerHit": 20000, "hits": 12, "hitPercent": 0.04 },
+      "torchbearer": { "template": 532, "capPerHit": 20000, "hits": 8, "hitPercent": 0.08 },
+      "shaman":      { "template": 534, "capPerHit": 20000, "hits": 6, "hitPercent": 0 },
+      "snatcher":    { "template": 535, "capPerHit": 20000, "hits": 10, "hitPercent": 0 },
+      "captain":     { "template": 536, "capPerHit": 20000, "hits": 150, "hitPercent": 0.1 }
+    },
+    "snatcher": { "range": 4, "attackSeconds": 1, "fleeMoveSeconds": 0.35, "blinkStuckSeconds": 2, "blinkCooldownSeconds": 5, "blinkTiles": 4, "blinkAnimation": [] },
+    "escort": { "leashTiles": 3, "treeGuardTiles": 3, "catchUpSeconds": 4, "catchUpCooldownSeconds": 10, "boltAnimation": [], "burnEffect": 0, "blinkAnimation": [] },
+    "reach": { "tiles": 4, "fleeingTiles": 6 },
+    "shaman": { "healHits": 3, "healSeconds": 8, "healAnimation": [] },
+    "tree": { "template": 537, "seconds": 30, "stageBodies": [20006, 20007, 20008] },
+    "presents": {
+      "item": 952,
+      "kill": { "raider": [0, 1], "torchbearer": [0, 1], "shaman": [0, 1], "snatcher": [1, 2], "captain": [5, 5] },
+      "caughtSnatcher": 3,
+      "savedHouseEach": 6,
+      "townHeldBonus": 5,
+      "partyAssistTiles": 10
+    },
+    // Doors are from the first build of Map10058; tree tiles are a guess just inside each door.
+    "houses": [
+      { "name": "the Hollies' house", "door": [15, 27], "tree": [15, 24], "lightGroup": "h1" },
+      { "name": "the Baker's house", "door": [27, 27], "tree": [27, 24], "lightGroup": "h2" },
+      { "name": "the Tinker's shop", "door": [70, 29], "tree": [70, 26], "lightGroup": "h3" },
+      { "name": "the Woodcutter's house", "door": [90, 39], "tree": [90, 36], "lightGroup": "h4" },
+      { "name": "the Weaver's house", "door": [67, 82], "tree": [67, 79], "lightGroup": "h5" },
+      { "name": "the Candlemaker's shop", "door": [80, 82], "tree": [80, 79], "lightGroup": "h6" },
+      { "name": "the Shepherd's house", "door": [43, 84], "tree": [43, 81], "lightGroup": "h7" }
+    ],
+    "entries": [[83, 2], [2, 52]],
+    "exits": [[83, 1], [1, 52]]
+  }
+}

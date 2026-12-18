@@ -1,0 +1,394 @@
+using System.Text.Json.Nodes;
+
+namespace Goose.Tests.Christmas;
+
+[Collection("NLog")]
+public class ChristmasRaidTests
+{
+    private static NPC Snatcher(ChristmasRaidKit kit) => Assert.Single(kit.Npcs(ChristmasRaidKit.SnatcherId));
+
+    private static (ChristmasRaidKit Kit, Player Player) NightWithWave(Action<JsonObject>? configure = null)
+    {
+        var kit = new ChristmasRaidKit(configure);
+        Player player = kit.PlayerAt(10, 10);
+        kit.Tick();
+        kit.SetHour(20);
+        kit.Tick();
+        return (kit, player);
+    }
+
+
+    private static int HouseUnderAttack(ChristmasRaidKit kit)
+    {
+        var wave = kit.Get<object>("Current");
+        var houses = (System.Collections.IEnumerable)wave.GetType().GetProperty("Houses")!.GetValue(wave)!;
+        var house = houses.Cast<object>().Single();
+        return (int)house.GetType().GetProperty("Index")!.GetValue(house)!;
+    }
+
+    private static void WalkSnatcherToTree(ChristmasRaidKit kit, int house)
+    {
+        var tree = kit.Tree(house);
+        kit.Teleport(Snatcher(kit), tree.MapX, tree.MapY + 2);
+        kit.MoveAll();
+    }
+
+    [Fact]
+    public void Shipped_config_is_valid_once_enabled()
+    {
+        using var kit = new ChristmasRaidKit();
+        var shipped = File.ReadAllText(Path.Combine(ChristmasRaidKit.ShippedDataDirectory, "Scripts", "Global", "Christmas", "christmas.json"));
+        File.WriteAllText(kit.ConfigPath, shipped.Replace("\"enabled\": false", "\"enabled\": true"));
+        File.SetLastWriteTimeUtc(kit.ConfigPath, DateTime.UtcNow.AddMinutes(1));
+
+        var raid = kit.Call("Config", kit.World)!;
+
+        Assert.True((bool)raid.GetType().GetProperty("Enabled")!.GetValue(raid)!);
+        Assert.Equal(10058, (int)raid.GetType().GetProperty("Map")!.GetValue(raid)!);
+    }
+
+    [Fact]
+    public void Disabled_config_spawns_nothing_and_status_says_so()
+    {
+        using var kit = new ChristmasRaidKit(raid => raid["enabled"] = false);
+        var gm = kit.PlayerAt(5, 5, "Gm");
+        gm.Access = Player.AccessStatus.GameMaster;
+
+        kit.Tick();
+
+        Assert.Empty(kit.Npcs(ChristmasRaidKit.TreeId));
+        Assert.True(kit.Fixture.RunCommand(gm, "/raid status"));
+        Assert.Contains(((Testing.TestWorldFixture.CapturingPlayer)gm).Sent, s => s.Contains("disabled"));
+    }
+
+    [Fact]
+    public void Every_house_gets_a_full_tree()
+    {
+        using var kit = new ChristmasRaidKit();
+
+        kit.Tick();
+
+        var trees = kit.Npcs(ChristmasRaidKit.TreeId);
+        Assert.Equal(2, trees.Count);
+        Assert.Contains(trees, t => t.MapX == 20 && t.MapY == 17);
+        Assert.All(trees, t => Assert.Equal(3000, t.MaxHP));
+        Assert.All(trees, t => Assert.Equal(501, t.CurrentBodyID));
+    }
+
+    [Fact]
+    public void Nightfall_starts_a_wave_with_capped_goblins()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+
+        Assert.True(kit.Get<bool>("Active"));
+        Assert.Equal(1, kit.Get<int>("WaveCount"));
+        Assert.Equal(300, Snatcher(kit).MaxHP);
+        Assert.Equal(500, Assert.Single(kit.Npcs(ChristmasRaidKit.RaiderId)).MaxHP);
+    }
+
+    [Fact]
+    public void No_wave_starts_without_players_in_town()
+    {
+        using var kit = new ChristmasRaidKit();
+        kit.SetHour(21);
+
+        kit.Tick();
+
+        Assert.True(kit.Get<bool>("Active"));
+        Assert.Equal(0, kit.Get<int>("WaveCount"));
+    }
+
+    [Fact]
+    public void No_new_wave_after_the_last_wave_hour()
+    {
+        using var kit = new ChristmasRaidKit();
+        kit.PlayerAt(10, 10);
+        kit.SetHour(5);
+
+        kit.Tick();
+
+        Assert.True(kit.Get<bool>("Active"));
+        Assert.Equal(0, kit.Get<int>("WaveCount"));
+    }
+
+    [Fact]
+    public void Snatcher_in_range_hits_the_tree_and_the_tree_changes_look()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+
+        kit.Tick();
+        kit.Tick();
+
+        var tree = kit.Tree(house);
+        Assert.Equal(1000, tree.CurrentHP);
+        Assert.Equal(503, tree.CurrentBodyID);
+    }
+
+    [Fact]
+    public void Tree_dying_loots_the_house_and_the_snatcher_flees()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+
+        for (int i = 0; i < 4; i++) kit.Tick();
+
+        Assert.Contains(house, kit.Get<IReadOnlyCollection<int>>("Looted"));
+        Assert.False(kit.Get<IReadOnlyDictionary<int, NPC>>("Trees").ContainsKey(house));
+        Assert.Equal(0.2, Snatcher(kit).MoveSpeed);
+        Assert.False(kit.Map.LightGroupStates["h" + (house + 1)]);
+    }
+
+    [Fact]
+    public void Killing_the_snatcher_in_time_saves_the_house_and_pays_defenders()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        kit.Tick();
+        var snatcher = Snatcher(kit);
+        var player = tp;
+        kit.Map.SetCharacter(null, player.MapX, player.MapY);
+        player.MapX = snatcher.MapX + 1;
+        player.MapY = snatcher.MapY;
+        kit.Map.SetCharacter(player, player.MapX, player.MapY);
+
+        for (int i = 0; i < 3; i++) kit.Hit(snatcher, player, 1_000_000);
+
+        Assert.Equal(NPC.States.Dead, snatcher.State);
+        Assert.Equal(6, kit.Presents(player));
+        Assert.Equal(kit.Tree(house).MaxHP, kit.Tree(house).CurrentHP);
+        Assert.DoesNotContain(house, kit.Get<IReadOnlyCollection<int>>("Looted"));
+    }
+
+    [Fact]
+    public void Damage_from_beyond_reach_does_nothing()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        var snatcher = Snatcher(kit);
+
+        kit.Hit(snatcher, tp, 50);
+
+        Assert.Equal(snatcher.MaxHP, snatcher.CurrentHP);
+    }
+
+    [Fact]
+    public void Damage_in_reach_is_capped_per_hit()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        var snatcher = Snatcher(kit);
+        var player = tp;
+        kit.Map.SetCharacter(null, player.MapX, player.MapY);
+        player.MapX = snatcher.MapX + 2;
+        player.MapY = snatcher.MapY;
+
+        kit.Hit(snatcher, player, 1_000_000);
+
+        Assert.Equal(snatcher.MaxHP - ChristmasRaidKit.Cap, snatcher.CurrentHP);
+    }
+
+    [Fact]
+    public void Players_cannot_damage_a_house_tree()
+    {
+        using var kit = new ChristmasRaidKit();
+        kit.Tick();
+        var tree = kit.Tree(0);
+        var player = kit.PlayerAt(tree.MapX + 1, tree.MapY);
+
+        kit.Hit(tree, player, 1_000_000);
+
+        Assert.Equal(tree.MaxHP, tree.CurrentHP);
+    }
+
+    [Fact]
+    public void Catching_a_fleeing_snatcher_pays_less_than_a_save()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        var snatcher = Snatcher(kit);
+        var player = tp;
+        kit.Map.SetCharacter(null, player.MapX, player.MapY);
+        player.MapX = snatcher.MapX + 1;
+        player.MapY = snatcher.MapY;
+
+        for (int i = 0; i < 3; i++) kit.Hit(snatcher, player, 1_000_000);
+
+        Assert.Equal(3, kit.Presents(player));
+    }
+
+    [Fact]
+    public void A_snatcher_reaching_the_exit_escapes()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        var snatcher = Snatcher(kit);
+
+        kit.Teleport(snatcher, 20, 37);
+        kit.MoveAll();
+
+        Assert.Equal(NPC.States.Dead, snatcher.State);
+        kit.Tick();
+        Assert.Null(kit.Get<object?>("Current"));
+    }
+
+    [Fact]
+    public void Next_wave_only_raids_unlooted_houses_and_the_night_ends_when_all_are_looted()
+    {
+        var (kit, _) = NightWithWave(raid => raid["nextWaveDelaySeconds"] = 0);
+        using var _k = kit;
+        for (int wave = 0; wave < 2; wave++)
+        {
+            int house = HouseUnderAttack(kit);
+            WalkSnatcherToTree(kit, house);
+            for (int i = 0; i < 4; i++) kit.Tick();
+            kit.Teleport(Snatcher(kit), 20, 37);
+            kit.MoveAll();
+            kit.Tick();
+            kit.Tick();
+        }
+
+        Assert.Equal(2, kit.Get<IReadOnlyCollection<int>>("Looted").Count);
+        Assert.Equal(2, kit.Get<int>("WaveCount"));
+        Assert.True(kit.Get<bool>("NightOver"));
+    }
+
+    [Fact]
+    public void Blocked_snatcher_blinks_into_range_of_the_tree()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        var tree = kit.Tree(house);
+        var snatcher = Snatcher(kit);
+        kit.Teleport(snatcher, tree.MapX, tree.MapY + 5);
+        kit.PlayerAt(tree.MapX, tree.MapY + 4, "Blocker");
+        kit.PlayerAt(tree.MapX - 1, tree.MapY + 5, "Blocker2");
+        kit.PlayerAt(tree.MapX + 1, tree.MapY + 5, "Blocker3");
+
+        kit.MoveAll();
+        kit.MoveAll();
+
+        Assert.True(Tiles.Walk(kit.Map, snatcher, tree) <= 2);
+    }
+
+    [Fact]
+    public void Raiders_go_for_players_next_to_the_tree()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        var tree = kit.Tree(house);
+        var hider = kit.PlayerAt(tree.MapX + 1, tree.MapY, "Hider");
+
+        kit.MoveAll();
+
+        Assert.Same(hider, Assert.Single(kit.Npcs(ChristmasRaidKit.RaiderId)).AggroTarget);
+    }
+
+    [Fact]
+    public void Raider_hits_take_a_share_of_max_hp_whatever_the_armour()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        var raider = Assert.Single(kit.Npcs(ChristmasRaidKit.RaiderId));
+        var tank = kit.PlayerAt(raider.MapX + 1, raider.MapY, "Tank");
+        tank.MaxStats.AC = 100000;
+        raider.AggroTarget = tank;
+
+        raider.OnAttackEvent(kit.World);
+
+        Assert.Equal(100000 - 4000, tank.CurrentHP);
+    }
+
+    [Fact]
+    public void Torchbearer_hits_from_range_for_its_own_share()
+    {
+        var (kit, _) = NightWithWave(raid => raid["groups"]![0]!["torchbearers"] = new JsonArray(1, 1));
+        using var _k = kit;
+        var torch = Assert.Single(kit.Npcs(ChristmasRaidKit.TorchbearerId));
+        var target = kit.PlayerAt(torch.MapX + 3, torch.MapY, "Archer");
+        torch.AggroTarget = target;
+
+        torch.OnAttackEvent(kit.World);
+
+        Assert.Equal(100000 - 8000, target.CurrentHP);
+    }
+
+    [Fact]
+    public void Dawn_pays_the_town_held_bonus_and_replants_trees()
+    {
+        var (kit, tp) = NightWithWave(raid => raid["nextWaveDelaySeconds"] = 0);
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        kit.Tick();
+        var snatcher = Snatcher(kit);
+        var player = tp;
+        kit.Map.SetCharacter(null, player.MapX, player.MapY);
+        player.MapX = snatcher.MapX + 1;
+        player.MapY = snatcher.MapY;
+        for (int i = 0; i < 3; i++) kit.Hit(snatcher, player, 1_000_000);
+
+        kit.SetHour(6);
+
+        Assert.False(kit.Get<bool>("Active"));
+        Assert.Equal(6 + 5, kit.Presents(player));
+        Assert.Empty(kit.Npcs(ChristmasRaidKit.RaiderId));
+        Assert.Equal(2, kit.Npcs(ChristmasRaidKit.TreeId).Count);
+    }
+
+    [Fact]
+    public void Raid_commands_start_a_wave_and_end_the_night()
+    {
+        using var kit = new ChristmasRaidKit();
+        var gm = kit.PlayerAt(5, 5, "Gm");
+        gm.Access = Player.AccessStatus.GameMaster;
+        kit.Tick();
+
+        Assert.True(kit.Fixture.RunCommand(gm, "/raid wave"));
+        Assert.True(kit.Get<bool>("Forced"));
+        Assert.Single(kit.Npcs(ChristmasRaidKit.SnatcherId));
+
+        kit.SetHour(12);
+        Assert.True(kit.Get<bool>("Active"));
+
+        Assert.True(kit.Fixture.RunCommand(gm, "/raid end"));
+        Assert.False(kit.Get<bool>("Active"));
+        Assert.Empty(kit.Npcs(ChristmasRaidKit.SnatcherId));
+    }
+}
+
+internal static class Tiles
+{
+    public static int Walk(Map map, ICharacter a, ICharacter b)
+    {
+        var seen = new HashSet<(int, int)> { (a.MapX, a.MapY) };
+        var frontier = new List<(int X, int Y)> { (a.MapX, a.MapY) };
+        for (int step = 0; step < 50; step++)
+        {
+            if (frontier.Any(t => t.X == b.MapX && t.Y == b.MapY)) return step;
+            var next = new List<(int X, int Y)>();
+            foreach (var (x, y) in frontier)
+                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                    if (!map.IsTileStaticBlocked(x + dx, y + dy) && seen.Add((x + dx, y + dy)))
+                        next.Add((x + dx, y + dy));
+            frontier = next;
+        }
+        return int.MaxValue;
+    }
+}
