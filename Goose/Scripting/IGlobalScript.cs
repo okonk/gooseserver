@@ -7,5 +7,9 @@ namespace Goose.Scripting
         void OnLoaded(GameWorld world);
         void OnNPCKilled(NPC npc, ICharacter killer, IReadOnlyList<Player> credited, GameWorld world);
         void OnPlayerDied(Player player, ICharacter killer, GameWorld world);
+
+        /// <summary>Runs on every map with a day cycle at each in-game hour, and after /settime on that map.
+        /// Hour 20 starts the night and hour 6 ends it.</summary>
+        void OnHourChanged(Map map, int hour, GameWorld world);
     }
 }

@@ -31,5 +31,6 @@ namespace Goose.Scripting
         bool AllowsRevive(Map map, Player player, ICharacter killer, GameWorld world);
         void OnNPCSpawnEvent(Map map, NPC npc, GameWorld world);
         void OnPetMove(Map map, Pet pet, GameWorld world);
+        void OnHourChanged(Map map, int hour, GameWorld world);
     }
 }

@@ -20,5 +20,10 @@ namespace Goose.Scripting
         {
 
         }
+
+        public virtual void OnHourChanged(Map map, int hour, GameWorld world)
+        {
+
+        }
     }
 }

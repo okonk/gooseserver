@@ -35,6 +35,8 @@ namespace Goose.Commands
 
             map.Ambience.SetTimeOfDay(hours.Value, ctx.World.TimeNow);
             map.Ambience.Broadcast(map, ctx.World);
+            map.Ambience.ScheduleHourTick(map, ctx.World);
+            map.OnHourChanged(map.Ambience.WholeHour(ctx.World.TimeNow)!.Value, ctx.World);
             int h = (int)hours.Value;
             int m = (int)Math.Round((hours.Value - h) * 60);
             ctx.Send($"Set time to {h}:{m:D2}.");

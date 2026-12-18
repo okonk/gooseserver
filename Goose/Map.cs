@@ -694,6 +694,37 @@ namespace Goose
             world.SendToMap(this, P.LightGroup(name, on));
         }
 
+        public bool IsNight(GameWorld world) => this.Ambience.IsNight(world.TimeNow);
+
+        public double? HourOfDay(GameWorld world) => this.Ambience.HourOfDay(world.TimeNow);
+
+        public void OnHourChanged(int hour, GameWorld world)
+        {
+            foreach (var npc in this.npcs.ToList())
+                npc.UpdateActiveTime(world);
+
+            try
+            {
+                this.Script?.Object.OnHourChanged(this, hour, world);
+            }
+            catch (Exception e)
+            {
+                log.Error(e, "Map OnHourChanged {0} ({1}) Exception", this.Name, this.ID);
+            }
+
+            foreach (var script in world.ScriptHandler.GetGlobalScripts())
+            {
+                try
+                {
+                    script.Object.OnHourChanged(this, hour, world);
+                }
+                catch (Exception e)
+                {
+                    log.Error(e, "Global OnHourChanged {0} map {1} ({2}) Exception", script.FilePath, this.Name, this.ID);
+                }
+            }
+        }
+
         public static Action<BinaryReader, Map, GameWorld> AsperetaMapLoader = (mapReader, map, world) =>
         {
             var version = mapReader.ReadInt16();

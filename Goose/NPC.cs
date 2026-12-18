@@ -55,6 +55,17 @@ namespace Goose
 
         public bool ShouldRespawn { get; set; }
 
+        public enum ActiveTimes
+        {
+            Always,
+            Day,
+            Night,
+        }
+
+        public ActiveTimes ActiveAt { get; set; }
+
+        public bool AwaitingActiveTime { get; private set; }
+
         public PropertiesDictionary Properties { get; set; } = new PropertiesDictionary();
 
         /**
@@ -685,6 +696,9 @@ namespace Goose
                     log.Error("npc {0} on map {1} at {2},{3}: unreadable light property", template.NPCTemplateID, map_id, map_x, map_y);
             }
             CharacterLights.Apply(this, lightKey, light, null);
+            this.ActiveAt = ParseActiveAt(this.Properties, template.NPCTemplateID, map_id, map_x, map_y);
+            if (this.ActiveAt != ActiveTimes.Always && !this.Map.Ambience.HasDayCycle)
+                log.Warn("npc {0} on map {1} at {2},{3}: activeAt is set but the map has no day cycle", template.NPCTemplateID, map_id, map_x, map_y);
             this.ClassID = template.ClassID;
             this.EquippedItems = template.EquippedItems;
             this.Experience = template.Experience;
@@ -726,9 +740,76 @@ namespace Goose
 
             this.Map.AddNPC(this);
 
-            this.Spawn(world);
+            this.SpawnIfActive(world);
 
             return true;
+        }
+
+        private static ActiveTimes ParseActiveAt(PropertiesDictionary properties, int templateId, int mapId, int x, int y)
+        {
+            if (!properties.TryGetValue("activeAt", out object? value) || value is null) return ActiveTimes.Always;
+
+            switch (value.ToString()?.Trim().ToLowerInvariant())
+            {
+                case "" or "always": return ActiveTimes.Always;
+                case "day": return ActiveTimes.Day;
+                case "night": return ActiveTimes.Night;
+                default:
+                    log.Error("npc {0} on map {1} at {2},{3}: unknown activeAt '{4}'", templateId, mapId, x, y, value);
+                    return ActiveTimes.Always;
+            }
+        }
+
+        public bool IsActiveTime(GameWorld world)
+        {
+            if (this.ActiveAt == ActiveTimes.Always || !this.Map.Ambience.HasDayCycle) return true;
+
+            return this.Map.IsNight(world) == (this.ActiveAt == ActiveTimes.Night);
+        }
+
+        public void SpawnIfActive(GameWorld world)
+        {
+            if (this.IsActiveTime(world))
+                this.Spawn(world);
+            else
+                this.AwaitingActiveTime = true;
+        }
+
+        public void UpdateActiveTime(GameWorld world)
+        {
+            if (this.ActiveAt == ActiveTimes.Always) return;
+
+            bool active = this.IsActiveTime(world);
+            if (active && this.AwaitingActiveTime && this.State == States.Dead)
+            {
+                this.Spawn(world);
+            }
+            else if (!active && this.State == States.Alive)
+            {
+                if (this.ShouldRespawn)
+                    this.Withdraw(world);
+                else
+                    this.Despawn(world);
+            }
+        }
+
+        public void Withdraw(GameWorld world)
+        {
+            if (this.State != States.Alive) return;
+
+            string packet = P.EraseCharacter(this.LoginID);
+            foreach (var player in this.Map.GetPlayersInRange(this))
+                world.Send(player, packet);
+
+            this.LeaveTile();
+            this.State = States.Dead;
+            this.MoveEvent = null;
+            this.CurrentHP = 0;
+            foreach (var b in this.Buffs.ToList())
+                this.RemoveBuff(b, world);
+            this.AggroTarget = null;
+            this.AggroTargetToValue = [];
+            this.AwaitingActiveTime = true;
         }
 
         /**
@@ -739,6 +820,7 @@ namespace Goose
          */
         public void Spawn(GameWorld world)
         {
+            this.AwaitingActiveTime = false;
             world.NPCHandler.AssignNewId(world, this);
 
             try

@@ -6,7 +6,7 @@ namespace Goose.Events
     {
         public override void Ready(GameWorld world)
         {
-            if (this.NPC.State == NPC.States.Dead) this.NPC.Spawn(world);
+            if (this.NPC.State == NPC.States.Dead) this.NPC.SpawnIfActive(world);
         }
     }
 }

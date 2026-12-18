@@ -97,6 +97,7 @@ namespace Goose
                 world.EventHandler.AddEvent(ev);
 
                 map.Ambience.ScheduleWeatherRoll(map, world);
+                map.Ambience.ScheduleHourTick(map, world);
             }
         }
 

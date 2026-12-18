@@ -7,6 +7,8 @@ namespace Goose
     {
         public const int WeatherRollSeconds = 600;
         public const double StartHour = 9.0;
+        public const int NightStartHour = 20;
+        public const int NightEndHour = 6;
 
         private readonly LightingConfig lighting;
         private readonly WeatherDistribution weather;
@@ -27,8 +29,59 @@ namespace Goose
         public bool HasDayCycle => this.lighting.CycleDurationSeconds > 0;
         public WeatherType CurrentWeather { get; private set; }
         internal Event? PendingRoll { get; set; }
+        internal Event? PendingHour { get; set; }
 
         private static long SecondsToTicks(double seconds) => (long)(seconds * Stopwatch.Frequency);
+
+        private long CycleTicks => SecondsToTicks(this.lighting.CycleDurationSeconds);
+
+        private long ElapsedTicks(long nowTicks)
+        {
+            long cycle = this.CycleTicks;
+            long elapsed = (nowTicks - this.cycleStartTicks) % cycle;
+            return elapsed < 0 ? elapsed + cycle : elapsed;
+        }
+
+        public double? HourOfDay(long nowTicks)
+        {
+            if (!this.HasDayCycle) return null;
+
+            return (double)this.ElapsedTicks(nowTicks) * 24.0 / this.CycleTicks;
+        }
+
+        public int? WholeHour(long nowTicks)
+        {
+            if (!this.HasDayCycle) return null;
+
+            return (int)((Int128)this.ElapsedTicks(nowTicks) * 24 / this.CycleTicks);
+        }
+
+        public static bool IsNightHour(double hour) => hour >= NightStartHour || hour < NightEndHour;
+
+        public bool IsNight(long nowTicks) => this.HourOfDay(nowTicks) is double hour && IsNightHour(hour);
+
+        public long TicksUntilNextHour(long nowTicks)
+        {
+            if (!this.HasDayCycle) throw new InvalidOperationException();
+
+            long cycle = this.CycleTicks;
+            long elapsed = this.ElapsedTicks(nowTicks);
+            Int128 hour = (Int128)elapsed * 24 / cycle;
+            long boundary = (long)(((hour + 1) * cycle + 23) / 24);
+            return Math.Max(1, boundary - elapsed);
+        }
+
+        public long TicksUntilHour(double hour, long nowTicks)
+        {
+            if (!this.HasDayCycle) throw new InvalidOperationException();
+            if (!double.IsFinite(hour)) throw new ArgumentOutOfRangeException(nameof(hour));
+
+            long cycle = this.CycleTicks;
+            double target = (hour % 24 + 24) % 24 / 24.0 * cycle;
+            double until = target - this.ElapsedTicks(nowTicks);
+            if (until <= 0) until += cycle;
+            return (long)Math.Ceiling(until);
+        }
 
         public long ElapsedMs(long nowTicks)
         {
@@ -117,6 +170,25 @@ namespace Goose
             };
             world.EventHandler.AddEvent(ev);
             this.PendingRoll = ev;
+        }
+
+        public void ScheduleHourTick(Map map, GameWorld world)
+        {
+            if (this.PendingHour is not null)
+            {
+                world.EventHandler.RemoveEvent(this.PendingHour);
+                this.PendingHour = null;
+            }
+
+            if (!this.HasDayCycle) return;
+
+            HourTickEvent ev = new()
+            {
+                Ticks = world.TimeNow + this.TicksUntilNextHour(world.TimeNow),
+                Data = map,
+            };
+            world.EventHandler.AddEvent(ev);
+            this.PendingHour = ev;
         }
 
         public MapAmbience CloneForNewMap(long nowTicks)
