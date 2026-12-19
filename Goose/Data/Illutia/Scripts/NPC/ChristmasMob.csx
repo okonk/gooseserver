@@ -11,6 +11,8 @@ public sealed class ChristmasMobParams
     public int[] Spell { get; set; } = [];
     public int OnHitEffect { get; set; }
     public int SplashRadius { get; set; }
+    public long CapPerHit { get; set; }
+    public int Hits { get; set; }
     public double HealPercent { get; set; }
     public double HealSeconds { get; set; } = 8;
     public int HealRange { get; set; } = 5;
@@ -35,6 +37,20 @@ public class ChristmasMob : BaseNPCScript
         {
             return new();
         }
+    }
+
+    public override void OnSpawnEvent(NPC npc, GameWorld world)
+    {
+        var p = Params(npc);
+        if (p.CapPerHit <= 0 || p.Hits <= 0) return;
+        npc.TemporaryMaxHP = p.CapPerHit * p.Hits;
+        npc.CurrentHP = npc.MaxHP;
+    }
+
+    public override long InterceptDamageTaken(NPC npc, ICharacter attacker, long damage, GameWorld world)
+    {
+        var p = Params(npc);
+        return p.CapPerHit > 0 ? Math.Min(damage, p.CapPerHit) : damage;
     }
 
     public override void OnAttackEvent(NPC npc, GameWorld world)

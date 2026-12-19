@@ -91,4 +91,14 @@ public class ChristmasMobTests : IDisposable
         Assert.Equal(90000, scratched.CurrentHP);
         Assert.Equal(10000, far.CurrentHP);
     }
+
+    [Fact]
+    public void Capped_mob_takes_a_set_number_of_hits()
+    {
+        var brute = Spawn(95007, 20, 20, "{\"capPerHit\": 200000, \"hits\": 5}");
+
+        Assert.Equal(1_000_000, brute.MaxHP);
+        Assert.Equal(200000, brute.Script!.Object.InterceptDamageTaken(brute, brute, 15_000_000, fixture.World));
+    }
 }
+

@@ -1,17 +1,19 @@
 #load "../Global/Christmas/RaidTiles.csx"
+#load "../Global/Christmas/ChristmasBoss.csx"
 using System;
 using System.Linq;
 using System.Text.Json;
 using Goose;
 using Goose.Scripting;
 
-public sealed class WarchiefParams
+public sealed class WarchiefParams : BossSettings
 {
     public int[] Guards { get; set; } = [];
     public int[] Reinforcements { get; set; } = [];
     public double ReinforceAt { get; set; } = 0.5;
     public double EnrageAt { get; set; } = 0.25;
     public double EnrageAttackSpeed { get; set; } = 1.0;
+    public double EnragedHitPercent { get; set; } = 0.12;
 }
 
 public class GoblinWarchief : BaseNPCScript
@@ -35,10 +37,35 @@ public class GoblinWarchief : BaseNPCScript
 
     public override void OnSpawnEvent(NPC npc, GameWorld world)
     {
+        var p = Params(npc);
+        ChristmasBoss.Rescale(npc, p, world, reset: true);
+        Reset(npc, p, world);
+        ChristmasBoss.StartTimer(npc, world);
+    }
+
+    public void BossTick(NPC npc, GameWorld world)
+    {
+        var p = Params(npc);
+        if (ChristmasBoss.Tick(npc, p, world))
+            Reset(npc, p, world);
+    }
+
+    public override long InterceptDamageTaken(NPC npc, ICharacter attacker, long damage, GameWorld world) =>
+        ChristmasBoss.Cap(Params(npc), damage);
+
+    public override void OnAttackEvent(NPC npc, GameWorld world)
+    {
+        var p = Params(npc);
+        bool enraged = npc.Properties.TryGetProperty<int>(PhaseTag, out var phase) && phase >= 2;
+        ChristmasBoss.Attack(npc, enraged ? p.EnragedHitPercent : p.HitPercent, world);
+    }
+
+    private static void Reset(NPC npc, WarchiefParams p, GameWorld world)
+    {
         DespawnGuards(npc, world);
         npc.Properties[PhaseTag] = 0;
         npc.AttackSpeed = npc.NPCTemplate.AttackSpeed;
-        Summon(npc, Params(npc).Guards, world, aggro: false);
+        Summon(npc, p.Guards, world, aggro: false);
     }
 
     public override void OnAttackedEvent(NPC npc, ICharacter attacker, long damage, GameWorld world)
