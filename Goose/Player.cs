@@ -1779,7 +1779,23 @@ namespace Goose
         public int CalculateMoveSpeed()
         {
             this.moveSpeed.TryPeek(out int speed, out int _);
-            return speed;
+            double snare = this.SnarePercent;
+            return snare > 0 ? (int)Math.Round(speed * (1 + snare / 100.0)) : speed;
+        }
+
+        // Only the strongest snare applies; stacking several would otherwise compound into a crawl.
+        public double SnarePercent =>
+            this.Buffs.Where(b => b.SpellEffect.EffectType == SpellEffect.EffectTypes.Snare)
+                      .Select(b => b.SpellEffect.SnarePercent)
+                      .DefaultIfEmpty(0)
+                      .Max();
+
+        private void SendSpeedUpdate(GameWorld world)
+        {
+            string packet = P.UpdateCharacter(this);
+            world.Send(this, packet);
+            foreach (var p in this.Map.GetPlayersInRange(this))
+                world.Send(p, packet);
         }
 
         /**
@@ -2675,6 +2691,8 @@ namespace Goose
 
             // Add/remove stats
             this.AddStats(buff.SpellEffect.Stats, world, updateCharacter: updateCharacter);
+            if (updateCharacter && buff.SpellEffect.EffectType == SpellEffect.EffectTypes.Snare)
+                this.SendSpeedUpdate(world);
 
             try
             {
@@ -2904,6 +2922,8 @@ namespace Goose
 
             // Add/remove stats
             this.RemoveStats(buff.SpellEffect.Stats, world, updateCharacter: updateCharacter);
+            if (removed && updateCharacter && buff.SpellEffect.EffectType == SpellEffect.EffectTypes.Snare)
+                this.SendSpeedUpdate(world);
 
             try
             {

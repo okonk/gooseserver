@@ -943,6 +943,13 @@ namespace Goose
             world.NPCHandler.Release(this);
         }
 
+        // Only the strongest snare applies, matching players.
+        public double SnarePercent =>
+            this.Buffs.Where(b => b.SpellEffect.EffectType == SpellEffect.EffectTypes.Snare)
+                      .Select(b => b.SpellEffect.SnarePercent)
+                      .DefaultIfEmpty(0)
+                      .Max();
+
         /**
          * AddMoveEvent, adds move event to event handler
          *
@@ -951,16 +958,7 @@ namespace Goose
         {
             if (this.MoveEvent is null && this.MoveSpeed > 0)
             {
-                double snared = 0;
-
-                foreach (var buff in this.Buffs)
-                {
-                    if (buff.SpellEffect.EffectType == SpellEffect.EffectTypes.Snare)
-                    {
-                        if (snared == 0) snared = (buff.SpellEffect.SnarePercent / 100.0);
-                        else snared *= (buff.SpellEffect.SnarePercent / 100.0);
-                    }
-                }
+                double snared = this.SnarePercent / 100.0;
 
                 NPCMoveEvent ev = new NPCMoveEvent();
                 ev.Ticks += (long)((this.MoveSpeed * (1 + snared)) * world.TimerFrequency);
@@ -1685,16 +1683,7 @@ namespace Goose
             if (this.AggroTarget is null) return;
             if (this.AttackSpeed <= 0 || this.AttackRange <= 0) return;
 
-            double snared = 0;
-
-            foreach (var buff in this.Buffs)
-            {
-                if (buff.SpellEffect.EffectType == SpellEffect.EffectTypes.Snare)
-                {
-                    if (snared == 0) snared = (buff.SpellEffect.SnarePercent / 100.0);
-                    else snared *= (buff.SpellEffect.SnarePercent / 100.0);
-                }
-            }
+            double snared = this.SnarePercent / 100.0;
 
             NPCAttackEvent ev = new NPCAttackEvent();
             ev.Ticks += (long)((this.AttackSpeed * (1 + snared)) * world.TimerFrequency);

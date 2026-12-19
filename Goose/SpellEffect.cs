@@ -1222,7 +1222,6 @@ namespace Goose
 
                 // All buff variants (buff, tick, tickbuff, stun, root, invisible,
                 // seeinvisible, onmeleehit, onattack) share the same implementation.
-                // Snare is buff-based but NPC-only.
                 EffectTypes.Buff or
                 EffectTypes.Tick or
                 EffectTypes.TickBuff or
@@ -1231,9 +1230,8 @@ namespace Goose
                 EffectTypes.Invisible or
                 EffectTypes.SeeInvisible or
                 EffectTypes.OnMeleeHit or
-                EffectTypes.OnAttack => this.CastBuffSpell(caster, target, world),
-
-                EffectTypes.Snare when target is NPC => this.CastBuffSpell(caster, target, world),
+                EffectTypes.OnAttack or
+                EffectTypes.Snare => this.CastBuffSpell(caster, target, world),
 
                 // Pet management spells.
                 EffectTypes.PetTame when target is NPC => this.CastTameSpell(caster, target, world),
