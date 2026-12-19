@@ -51,13 +51,13 @@
     },
     // Doors are from the first build of Map10058; tree tiles are a guess just inside each door.
     "houses": [
-      { "name": "the Hollies' house", "door": [15, 27], "tree": [15, 24], "lightGroup": "h1" },
-      { "name": "the Baker's house", "door": [27, 27], "tree": [27, 24], "lightGroup": "h2" },
-      { "name": "the Tinker's shop", "door": [70, 29], "tree": [70, 26], "lightGroup": "h3" },
-      { "name": "the Woodcutter's house", "door": [90, 39], "tree": [90, 36], "lightGroup": "h4" },
-      { "name": "the Weaver's house", "door": [67, 82], "tree": [67, 79], "lightGroup": "h5" },
-      { "name": "the Candlemaker's shop", "door": [80, 82], "tree": [80, 79], "lightGroup": "h6" },
-      { "name": "the Shepherd's house", "door": [43, 84], "tree": [43, 81], "lightGroup": "h7" }
+      { "name": "the Hollies' house", "door": [15, 27], "tree": [15, 24], "lightGroup": "house1" },
+      { "name": "the Baker's house", "door": [29, 26], "tree": [27, 24], "lightGroup": "house2" },
+      { "name": "the Tinker's shop", "door": [70, 29], "tree": [70, 26], "lightGroup": "house3" },
+      { "name": "the Woodcutter's house", "door": [90, 39], "tree": [90, 36], "lightGroup": "house4" },
+      { "name": "the Weaver's house", "door": [67, 82], "tree": [67, 79], "lightGroup": "house6" },
+      { "name": "the Candlemaker's shop", "door": [80, 82], "tree": [80, 79], "lightGroup": "house7" },
+      { "name": "the Shepherd's house", "door": [43, 83], "tree": [43, 81], "lightGroup": "house5" }
     ],
     "entries": [[83, 2], [2, 52]],
     "exits": [[83, 1], [1, 52]]
