@@ -664,6 +664,11 @@ public class ChristmasRaidController : BaseGlobalScript
             anchorY = house.Snatcher.Npc.MapY;
             target = Nearest(players, npc, p => RaidTiles.Chebyshev(p, npc) <= Math.Max(1, npc.AttackRange));
         }
+        else if (mob.Role == RaidRole.Torchbearer)
+        {
+            anchorX = house.House.Door[0];
+            anchorY = house.House.Door[1];
+        }
         else
         {
             anchorX = house.House.Door[0];
@@ -683,6 +688,7 @@ public class ChristmasRaidController : BaseGlobalScript
         }
 
         if (mob.Role == RaidRole.Shaman) target = null;
+        if (mob.Role == RaidRole.Torchbearer) target = TorchTarget(cfg, players, npc);
         npc.AggroTarget = target;
         if (target is not null) npc.AddAttackEvent(world);
 
@@ -702,6 +708,16 @@ public class ChristmasRaidController : BaseGlobalScript
         {
             mob.StrayingSince = 0;
         }
+    }
+
+    private static Player? TorchTarget(ChristmasRaidConfig cfg, List<Player> players, NPC npc)
+    {
+        var classes = cfg.Escort.TorchTargetClasses;
+        return players
+            .Where(p => !p.IsDead && RaidTiles.Chebyshev(p, npc) <= Math.Max(1, npc.AttackRange))
+            .OrderBy(p => Array.IndexOf(classes, p.ClassID) is var rank and >= 0 ? rank : classes.Length)
+            .ThenBy(p => RaidTiles.Chebyshev(p, npc))
+            .FirstOrDefault();
     }
 
     private static Player? Nearest(List<Player> players, NPC npc, Func<Player, bool> filter) =>
@@ -724,7 +740,7 @@ public class ChristmasRaidController : BaseGlobalScript
             double percent = cfg.Mob(Key(mob.Role)).HitPercent;
             if (percent > 0)
                 PercentHit(world, cfg, mob, target, percent);
-            else
+            else if (mob.Role != RaidRole.Torchbearer)
                 npc.Attack(target, world);
         }
         npc.AddAttackEvent(world);
@@ -735,11 +751,12 @@ public class ChristmasRaidController : BaseGlobalScript
     private static void PercentHit(GameWorld world, ChristmasRaidConfig cfg, RaidMob mob, Player target, double percent)
     {
         var npc = mob.Npc;
-        string packet = P.Attack(npc);
+        string packet = mob.Role == RaidRole.Torchbearer ? "" : P.Attack(npc);
         if (mob.Role == RaidRole.Torchbearer && cfg.Escort.BoltAnimation is [var anim, var file])
-            packet += "\x1" + P.SpellPlayer(target.LoginID, anim, file);
-        foreach (var player in npc.Map.GetPlayersInRange(npc))
-            world.Send(player, packet);
+            packet = P.SpellPlayer(target.LoginID, anim, file);
+        if (packet.Length > 0)
+            foreach (var player in npc.Map.GetPlayersInRange(mob.Role == RaidRole.Torchbearer ? target : npc))
+                world.Send(player, packet);
 
         target.Attacked(npc, (long)Math.Ceiling(target.MaxHP * percent), world);
 

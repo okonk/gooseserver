@@ -1,8 +1,22 @@
 {
+  "goal": {
+    "goal": 3,
+    "key": "presents",
+    "template": 538,
+    "stageBodies": [20001, 20002, 20003, 20004, 20005],
+    // Tier amounts after the first and their rewards are placeholders until agreed.
+    "tiers": [
+      { "at": 15000, "xpBonus": 0.5, "message": "The tree glows and everyone earns +50% experience!" },
+      { "at": 30000, "xpBonus": 0, "message": "The tree grows taller!" },
+      { "at": 60000, "xpBonus": 0.5, "message": "The tree sparkles with lights and everyone earns another +50% experience!" },
+      { "at": 100000, "xpBonus": 0, "message": "The tree is complete! Fireworks light up the sky!" }
+    ],
+    "fireworksAnimation": []
+  },
   // Stays off until the raid NPC templates, spells and map positions are final.
   "raid": {
     "enabled": false,
-    "map": 10058,
+    "map": 65,
     "duskWarningHour": 19,
     "nextWaveDelaySeconds": 60,
     "waveTimeoutSeconds": 240,
@@ -16,14 +30,14 @@
       { "fromWave": 4, "raiders": [3, 3], "torchbearers": [1, 1], "shamans": [1, 1] }
     ],
     "mobs": {
-      "raider":      { "template": 533, "capPerHit": 20000, "hits": 12, "hitPercent": 0.04 },
-      "torchbearer": { "template": 532, "capPerHit": 20000, "hits": 8, "hitPercent": 0.08 },
-      "shaman":      { "template": 534, "capPerHit": 20000, "hits": 6, "hitPercent": 0 },
-      "snatcher":    { "template": 535, "capPerHit": 20000, "hits": 10, "hitPercent": 0 },
-      "captain":     { "template": 536, "capPerHit": 20000, "hits": 150, "hitPercent": 0.1 }
+      "raider":      { "template": 533, "capPerHit": 200000, "hits": 12, "hitPercent": 0.05 },
+      "torchbearer": { "template": 532, "capPerHit": 200000, "hits": 8, "hitPercent": 0.08 },
+      "shaman":      { "template": 534, "capPerHit": 200000, "hits": 6, "hitPercent": 0 },
+      "snatcher":    { "template": 535, "capPerHit": 200000, "hits": 15, "hitPercent": 0 },
+      "captain":     { "template": 536, "capPerHit": 200000, "hits": 200, "hitPercent": 0.1 }
     },
     "snatcher": { "range": 4, "attackSeconds": 1, "fleeMoveSeconds": 0.35, "blinkStuckSeconds": 2, "blinkCooldownSeconds": 5, "blinkTiles": 4, "blinkAnimation": [] },
-    "escort": { "leashTiles": 3, "treeGuardTiles": 3, "catchUpSeconds": 4, "catchUpCooldownSeconds": 10, "boltAnimation": [], "burnEffect": 0, "blinkAnimation": [] },
+    "escort": { "leashTiles": 3, "treeGuardTiles": 3, "catchUpSeconds": 4, "catchUpCooldownSeconds": 10, "boltAnimation": [65025, 0], "torchTargetClasses": [5, 4, 2, 3], "burnEffect": 0, "blinkAnimation": [] },
     "reach": { "tiles": 4, "fleeingTiles": 6 },
     "shaman": { "healHits": 3, "healSeconds": 8, "healAnimation": [] },
     "tree": { "template": 537, "seconds": 30, "stageBodies": [20006, 20007, 20008] },

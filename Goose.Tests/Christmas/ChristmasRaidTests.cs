@@ -44,7 +44,7 @@ public class ChristmasRaidTests
         var raid = kit.Call("Config", kit.World)!;
 
         Assert.True((bool)raid.GetType().GetProperty("Enabled")!.GetValue(raid)!);
-        Assert.Equal(10058, (int)raid.GetType().GetProperty("Map")!.GetValue(raid)!);
+        Assert.Equal(65, (int)raid.GetType().GetProperty("Map")!.GetValue(raid)!);
     }
 
     [Fact]
@@ -327,6 +327,47 @@ public class ChristmasRaidTests
         torch.OnAttackEvent(kit.World);
 
         Assert.Equal(100000 - 8000, target.CurrentHP);
+    }
+
+    [Fact]
+    public void Torchbearer_picks_priests_before_closer_warriors()
+    {
+        var (kit, tp) = NightWithWave(raid =>
+        {
+            raid["groups"]![0]!["torchbearers"] = new JsonArray(1, 1);
+            raid["escort"]!["torchTargetClasses"] = new JsonArray(5, 4, 2, 3);
+        });
+        using var _k = kit;
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = 1;
+        tp.MapY = 1;
+        var torch = Assert.Single(kit.Npcs(ChristmasRaidKit.TorchbearerId));
+        var warrior = kit.PlayerAt(torch.MapX + 1, torch.MapY, "Warrior");
+        warrior.ClassID = 3;
+        var priest = kit.PlayerAt(torch.MapX + 3, torch.MapY + 1, "Priest");
+        priest.ClassID = 5;
+
+        kit.MoveAll();
+
+        Assert.Same(priest, torch.AggroTarget);
+    }
+
+    [Fact]
+    public void Torchbearer_never_melees_without_a_hit_share()
+    {
+        var (kit, _) = NightWithWave(raid =>
+        {
+            raid["groups"]![0]!["torchbearers"] = new JsonArray(1, 1);
+            raid["mobs"]!["torchbearer"]!["hitPercent"] = 0;
+        });
+        using var _k = kit;
+        var torch = Assert.Single(kit.Npcs(ChristmasRaidKit.TorchbearerId));
+        var target = kit.PlayerAt(torch.MapX + 1, torch.MapY, "Adjacent");
+        torch.AggroTarget = target;
+
+        torch.OnAttackEvent(kit.World);
+
+        Assert.Equal(100000, target.CurrentHP);
     }
 
     [Fact]

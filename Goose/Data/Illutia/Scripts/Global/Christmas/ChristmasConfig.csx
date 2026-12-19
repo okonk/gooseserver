@@ -54,6 +54,7 @@ public sealed class RaidEscortConfig
     public double CatchUpSeconds { get; set; } = 4;
     public double CatchUpCooldownSeconds { get; set; } = 10;
     public int[] BoltAnimation { get; set; } = [];
+    public int[] TorchTargetClasses { get; set; } = [];
     public int BurnEffect { get; set; }
     public int[] BlinkAnimation { get; set; } = [];
 }
@@ -116,9 +117,27 @@ public sealed class ChristmasRaidConfig
     public RaidMobConfig Mob(string role) => this.Mobs[role];
 }
 
+public sealed class TreeTier
+{
+    public long At { get; set; }
+    public double XpBonus { get; set; }
+    public string Message { get; set; } = "";
+}
+
+public sealed class ChristmasGoalConfig
+{
+    public int Goal { get; set; }
+    public string Key { get; set; } = "presents";
+    public int Template { get; set; }
+    public int[] StageBodies { get; set; } = [];
+    public TreeTier[] Tiers { get; set; } = [];
+    public int[] FireworksAnimation { get; set; } = [];
+}
+
 public sealed class ChristmasConfig
 {
     public ChristmasRaidConfig Raid { get; set; } = new();
+    public ChristmasGoalConfig Goal { get; set; } = new();
 
     public static readonly ChristmasConfig Disabled = new();
 
@@ -147,6 +166,7 @@ public sealed class ChristmasConfig
             };
             var config = JsonSerializer.Deserialize<ChristmasConfig>(File.ReadAllText(path), options) ?? new ChristmasConfig();
             Validate(config.Raid);
+            Validate(config.Goal);
             cached = config;
             return config;
         }
@@ -212,6 +232,18 @@ public sealed class ChristmasConfig
             throw new JsonException("Christmas raid.shaman healSeconds must be > 0");
         if (raid.NextWaveDelaySeconds < 0 || raid.WaveTimeoutSeconds <= 0)
             throw new JsonException("Christmas raid.nextWaveDelaySeconds must be >= 0 and waveTimeoutSeconds > 0");
+    }
+
+    private static void Validate(ChristmasGoalConfig goal)
+    {
+        if (goal is null) throw new JsonException("Christmas goal must not be null");
+        if (goal.Tiers is null || goal.StageBodies is null)
+            throw new JsonException("Christmas goal tiers and stageBodies must not be null");
+        for (int i = 0; i < goal.Tiers.Length; i++)
+            if (goal.Tiers[i] is null || goal.Tiers[i].At <= 0 || (i > 0 && goal.Tiers[i].At <= goal.Tiers[i - 1].At))
+                throw new JsonException("Christmas goal.tiers must be positive and strictly ascending");
+        if (goal.StageBodies.Length != 0 && goal.StageBodies.Length != goal.Tiers.Length + 1)
+            throw new JsonException("Christmas goal.stageBodies needs one body per tier plus the starting stage");
     }
 
     private static bool IsTile(int[] tile) => tile is { Length: 2 };
