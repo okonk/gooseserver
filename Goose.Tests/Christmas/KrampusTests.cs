@@ -41,7 +41,7 @@ public class KrampusTests : IDisposable
         krampusTemplate = fixture.AddNpcTemplate(KrampusId, "Krampus", t =>
         {
             t.Script = script;
-            t.ScriptParams = $"{{\"capPerHit\": 200000, \"hitsPerPlayer\": 80, \"range\": 15, \"hitPercent\": 0.1, \"spawnerTemplate\": {SpawnerId}, \"spawnerTiles\": [[10, 10], [10, 10]], \"spawnerAt\": 0.5, \"enrageAt\": 0.33, \"enrageAttackSpeed\": 1.0, \"lashTargets\": 2, \"lashRange\": 6, \"lashPercent\": 0.08, \"pillars\": [[25, 25]], \"coverReduction\": 0.5}}";
+            t.ScriptParams = $"{{\"capPerHit\": 200000, \"hitsPerPlayer\": 80, \"range\": 15, \"hitPercent\": 0.1, \"spawnerTemplate\": {SpawnerId}, \"spawnerTiles\": [[10, 10], [10, 10]], \"spawnerAt\": 0.5, \"enrageAt\": 0.33, \"enrageAttackSpeed\": 1.0, \"lashTargets\": 2, \"lashRange\": 6, \"lashPercent\": 0.08, \"pillars\": [[25, 25]], \"coverReduction\": 0.5, \"throneTile\": [20, 15], \"shieldSeconds\": 8, \"reflectPercent\": 0.1, \"shieldAnimation\": [900002, 30023]}}";
             t.AggroRange = 0;
             t.AttackSpeed = 1.5;
             t.AttackRange = 1;
@@ -110,18 +110,56 @@ public class KrampusTests : IDisposable
         Assert.Equal(200000, boss.Script.Object.InterceptDamageTaken(boss, player, 15_000_000, fixture.World));
     }
 
+    private void Tick(NPC boss) =>
+        boss.Script!.Object.GetType().GetMethod("BossTick")!.Invoke(boss.Script.Object, new object[] { boss, fixture.World });
+
+    private NPC ShieldedKrampus(Player player)
+    {
+        var boss = SpawnKrampus();
+        HitTo(boss, 0.5, player);
+        Spawner()!.Despawn(fixture.World);
+        HitTo(boss, 0.3, player);
+        return boss;
+    }
+
     [Fact]
-    public void Enrages_below_a_third_only_after_the_spawner_phase()
+    public void Below_a_third_he_sits_on_his_throne_behind_a_shield_after_the_spawner_phase()
     {
         var player = Fighter(21, 21, "One");
         var boss = SpawnKrampus();
 
         HitTo(boss, 0.3, player);
-        Assert.Equal(1.5, boss.AttackSpeed);
+        Assert.Equal((20, 20), (boss.MapX, boss.MapY));
 
         Spawner()!.Despawn(fixture.World);
         HitTo(boss, 0.3, player);
+
+        Assert.Equal((20, 15), (boss.MapX, boss.MapY));
+        Assert.Equal(1.5, boss.AttackSpeed);
+    }
+
+    [Fact]
+    public void Shield_takes_no_damage_and_reflects_a_tenth_of_the_attackers_health()
+    {
+        var player = Fighter(21, 21, "One");
+        var boss = ShieldedKrampus(player);
+
+        Assert.Equal(0, boss.Script!.Object.InterceptDamageTaken(boss, player, 15_000_000, fixture.World));
+        Assert.Equal(100000 - 10000, player.CurrentHP);
+    }
+
+    [Fact]
+    public void Shield_ends_in_a_rage()
+    {
+        var player = Fighter(21, 21, "One");
+        var boss = ShieldedKrampus(player);
+        boss.Properties["krampusShieldUntil"] = fixture.World.TimeNow - 1;
+
+        Tick(boss);
+
         Assert.Equal(1.0, boss.AttackSpeed);
+        Assert.Equal(200000, boss.Script!.Object.InterceptDamageTaken(boss, player, 15_000_000, fixture.World));
+        Assert.Equal(100000, player.CurrentHP);
     }
 
     [Fact]
@@ -341,6 +379,18 @@ public class KrampusTests : IDisposable
         boss.Script.Object.OnAttackEvent(boss, fixture.World);
 
         Assert.Equal(b, boss.AggroTarget);
+    }
+
+    [Fact]
+    public void Shows_the_shield_while_the_spawner_lives()
+    {
+        var player = (TestWorldFixture.CapturingPlayer)Fighter(21, 21, "One");
+        var boss = SpawnKrampus();
+        player.Sent.Clear();
+
+        HitTo(boss, 0.5, player);
+
+        Assert.Contains(player.Sent, s => s.Contains(P.SpellPlayer(boss.LoginID, 900002, 30023)));
     }
 }
 

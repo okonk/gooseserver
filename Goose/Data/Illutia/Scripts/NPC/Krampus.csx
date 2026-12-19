@@ -26,6 +26,11 @@ public sealed class KrampusParams : BossSettings
     public int[][] Pillars { get; set; } = [];
     public double CoverReduction { get; set; } = 0.5;
     public double SwitchTargetSeconds { get; set; } = 6;
+    public int[] ThroneTile { get; set; } = [];
+    public double ShieldSeconds { get; set; } = 8;
+    public double ReflectPercent { get; set; } = 0.1;
+    public int[] ShieldAnimation { get; set; } = [];
+    public int[] ReflectAnimation { get; set; } = [];
 }
 
 public class Krampus : BaseNPCScript
@@ -34,6 +39,9 @@ public class Krampus : BaseNPCScript
     public const string MinionTag = "krampusMinion";
     private const string PhaseTag = "krampusPhase";
     private const string LashTag = "krampusNextLash";
+    private const string ShieldTag = "krampusShieldUntil";
+    private const string PulseTag = "krampusPulse";
+    private const int SpawnerPhase = 1, ShieldPhase = 2, RagePhase = 3;
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
 
     private static KrampusParams Params(NPC npc)
@@ -67,7 +75,8 @@ public class Krampus : BaseNPCScript
             Reset(npc, world);
             return;
         }
-        if (ChristmasBoss.PlayersNear(npc, p.Range) == 0) return;
+        EndShieldIfDue(npc, p, world);
+        if (Phase(npc) == ShieldPhase || ChristmasBoss.PlayersNear(npc, p.Range) == 0) return;
 
         long now = world.TimeNow;
         long next = npc.Properties.TryGetProperty<long>(LashTag, out var at) ? at : 0;
@@ -84,12 +93,30 @@ public class Krampus : BaseNPCScript
     public static bool SpawnerAlive(NPC boss) =>
         boss.Map.NPCs.Any(n => n.State == NPC.States.Alive && n.Properties.TryGetProperty<int>(SpawnerTag, out var owner) && owner == boss.LoginID);
 
-    public override long InterceptDamageTaken(NPC npc, ICharacter attacker, long damage, GameWorld world) =>
-        SpawnerAlive(npc) ? 0 : ChristmasBoss.Cap(Params(npc), damage);
+    public override long InterceptDamageTaken(NPC npc, ICharacter attacker, long damage, GameWorld world)
+    {
+        var p = Params(npc);
+        if (Phase(npc) == ShieldPhase)
+        {
+            if (attacker is Player player && !player.IsDead)
+            {
+                GoblinMagic.ShowSpell(world, player, p.ReflectAnimation);
+                player.Attacked(npc, (long)Math.Ceiling(player.MaxHP * p.ReflectPercent), world);
+            }
+            return 0;
+        }
+        return SpawnerAlive(npc) ? 0 : ChristmasBoss.Cap(p, damage);
+    }
 
     public override void OnMoveEvent(NPC npc, GameWorld world)
     {
         var p = Params(npc);
+        EndShieldIfDue(npc, p, world);
+        if (Phase(npc) == ShieldPhase)
+        {
+            npc.AddMoveEvent(world);
+            return;
+        }
         ChristmasBoss.HoldRandomTarget(npc, p.Range, p.SwitchTargetSeconds, world);
         npc.HandleMoveEvent(world);
     }
@@ -97,8 +124,14 @@ public class Krampus : BaseNPCScript
     public override void OnAttackEvent(NPC npc, GameWorld world)
     {
         var p = Params(npc);
+        EndShieldIfDue(npc, p, world);
+        if (Phase(npc) == ShieldPhase)
+        {
+            npc.AddAttackEvent(world);
+            return;
+        }
         ChristmasBoss.HoldRandomTarget(npc, p.Range, p.SwitchTargetSeconds, world);
-        ChristmasBoss.Attack(npc, Phase(npc) >= 2 ? p.EnragedHitPercent : p.HitPercent, world);
+        ChristmasBoss.Attack(npc, Phase(npc) == RagePhase ? p.EnragedHitPercent : p.HitPercent, world);
     }
 
     public override void OnAttackedEvent(NPC npc, ICharacter attacker, long damage, GameWorld world)
@@ -108,21 +141,58 @@ public class Krampus : BaseNPCScript
         double fraction = (double)npc.CurrentHP / npc.MaxHP;
         int phase = Phase(npc);
 
-        if (phase < 1 && fraction <= p.SpawnerAt)
+        if (phase < SpawnerPhase && fraction <= p.SpawnerAt)
         {
-            npc.Properties[PhaseTag] = 1;
+            npc.Properties[PhaseTag] = SpawnerPhase;
             Say(npc, world, "Krampus casts Ancients Blessing! His wounds close, and a Goblin Spawner bursts from the ice!");
             GoblinMagic.Heal(world, npc, npc.MaxHP - npc.CurrentHP, p.BlessingAnimation);
             SpawnSpawner(npc, p, world);
+            ShieldPulse(npc, world);
             return;
         }
 
-        if (phase == 1 && !SpawnerAlive(npc) && fraction <= p.EnrageAt)
-        {
-            npc.Properties[PhaseTag] = 2;
-            npc.AttackSpeed = p.EnrageAttackSpeed;
-            Say(npc, world, "Krampus roars with frozen rage!");
-        }
+        if (phase == SpawnerPhase && !SpawnerAlive(npc) && fraction <= p.EnrageAt)
+            StartShield(npc, p, world);
+    }
+
+    private static void StartShield(NPC npc, KrampusParams p, GameWorld world)
+    {
+        npc.Properties[PhaseTag] = ShieldPhase;
+        npc.Properties[ShieldTag] = world.TimeNow + (long)(p.ShieldSeconds * world.TimerFrequency);
+        if (p.ThroneTile is [var x, var y] && (npc.MapX != x || npc.MapY != y) && RaidTiles.IsFree(npc.Map, x, y))
+            npc.MoveTo(world, x, y);
+        Say(npc, world, "Krampus retreats to his throne behind a wall of stolen gifts! Every blow is turned back on its striker!");
+        ShieldPulse(npc, world);
+    }
+
+    private static bool Shielded(NPC npc) => Phase(npc) == ShieldPhase || SpawnerAlive(npc);
+
+    private static void ShieldPulse(NPC npc, GameWorld world)
+    {
+        int loop = npc.Properties.GetProperty(PulseTag, 0) + 1;
+        npc.Properties[PulseTag] = loop;
+        Pulse(npc, world, loop);
+    }
+
+    private static void Pulse(NPC npc, GameWorld world, int loop)
+    {
+        if (npc.State != NPC.States.Alive || npc.Properties.GetProperty(PulseTag, 0) != loop) return;
+        var p = Params(npc);
+        EndShieldIfDue(npc, p, world);
+        if (!Shielded(npc)) return;
+        GoblinMagic.ShowSpell(world, npc, p.ShieldAnimation);
+        ScriptTimerEvent.Create(() => Pulse(npc, world, loop), TimeSpan.FromSeconds(1), world);
+    }
+
+    private static void EndShieldIfDue(NPC npc, KrampusParams p, GameWorld world)
+    {
+        if (Phase(npc) != ShieldPhase) return;
+        long until = npc.Properties.TryGetProperty<long>(ShieldTag, out var at) ? at : 0;
+        if (world.TimeNow < until) return;
+        npc.Properties[PhaseTag] = RagePhase;
+        npc.AttackSpeed = p.EnrageAttackSpeed;
+        ScheduleLash(npc, p, world);
+        Say(npc, world, "Krampus leaps from his throne in a frozen rage!");
     }
 
     public override void OnKilledEvent(NPC npc, ICharacter killer, GameWorld world)
@@ -164,7 +234,7 @@ public class Krampus : BaseNPCScript
 
     private static void ScheduleLash(NPC npc, KrampusParams p, GameWorld world)
     {
-        double seconds = Phase(npc) >= 2 ? p.EnragedLashSeconds : p.LashSeconds;
+        double seconds = Phase(npc) == RagePhase ? p.EnragedLashSeconds : p.LashSeconds;
         npc.Properties[LashTag] = world.TimeNow + (long)(seconds * world.TimerFrequency);
     }
 
