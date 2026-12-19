@@ -37,7 +37,7 @@
       "captain":     { "template": 536, "capPerHit": 200000, "hits": 200, "hitPercent": 0.1 }
     },
     "snatcher": { "range": 4, "attackSeconds": 1, "fleeMoveSeconds": 0.35, "blinkStuckSeconds": 2, "blinkCooldownSeconds": 5, "blinkTiles": 4, "blinkAnimation": [] },
-    "escort": { "leashTiles": 3, "treeGuardTiles": 3, "catchUpSeconds": 4, "catchUpCooldownSeconds": 10, "boltAnimation": [65025, 0], "torchTargetClasses": [5, 4, 2, 3], "burnEffect": 0, "blinkAnimation": [] },
+    "escort": { "leashTiles": 3, "treeGuardTiles": 3, "catchUpSeconds": 4, "catchUpCooldownSeconds": 10, "boltAnimation": [65025, 0], "torchTargetClasses": [5, 4, 2, 3], "boltSplashRadius": 1, "burnEffect": 0, "blinkAnimation": [] },
     "reach": { "tiles": 4, "fleeingTiles": 6 },
     "shaman": { "healHits": 3, "healSeconds": 8, "healAnimation": [] },
     "tree": { "template": 537, "seconds": 30, "stageBodies": [20006, 20007, 20008] },

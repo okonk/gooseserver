@@ -371,6 +371,27 @@ public class ChristmasRaidTests
     }
 
     [Fact]
+    public void Torchbearer_bolt_splashes_players_next_to_its_target()
+    {
+        var (kit, tp) = NightWithWave(raid => raid["groups"]![0]!["torchbearers"] = new JsonArray(1, 1));
+        using var _k = kit;
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = 1;
+        tp.MapY = 1;
+        var torch = Assert.Single(kit.Npcs(ChristmasRaidKit.TorchbearerId));
+        var target = kit.PlayerAt(torch.MapX + 3, torch.MapY, "Target");
+        var beside = kit.PlayerAt(torch.MapX + 4, torch.MapY + 1, "Beside");
+        var apart = kit.PlayerAt(torch.MapX + 3, torch.MapY + 3, "Apart");
+        torch.AggroTarget = target;
+
+        torch.OnAttackEvent(kit.World);
+
+        Assert.Equal(100000 - 8000, target.CurrentHP);
+        Assert.Equal(100000 - 8000, beside.CurrentHP);
+        Assert.Equal(100000, apart.CurrentHP);
+    }
+
+    [Fact]
     public void Dawn_pays_the_town_held_bonus_and_replants_trees()
     {
         var (kit, tp) = NightWithWave(raid => raid["nextWaveDelaySeconds"] = 0);

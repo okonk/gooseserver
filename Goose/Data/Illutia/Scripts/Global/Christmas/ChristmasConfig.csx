@@ -55,6 +55,7 @@ public sealed class RaidEscortConfig
     public double CatchUpCooldownSeconds { get; set; } = 10;
     public int[] BoltAnimation { get; set; } = [];
     public int[] TorchTargetClasses { get; set; } = [];
+    public int BoltSplashRadius { get; set; } = 1;
     public int BurnEffect { get; set; }
     public int[] BlinkAnimation { get; set; } = [];
 }

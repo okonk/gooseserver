@@ -1,5 +1,6 @@
 #load "Christmas/ChristmasConfig.csx"
 #load "Christmas/RaidTiles.csx"
+#load "Christmas/GoblinMagic.csx"
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -413,14 +414,7 @@ public class ChristmasRaidController : BaseGlobalScript
             RaidTiles.Chebyshev(m.Npc, shaman.Npc) <= cfg.Escort.LeashTiles + 3);
         if (target is null) return;
 
-        long amount = cfg.Mob(Key(target.Role)).CapPerHit * cfg.Shaman.HealHits;
-        long before = target.Npc.CurrentHP;
-        target.Npc.CurrentHP += amount;
-        string packet = P.BattleTextHeal(target.Npc, target.Npc.CurrentHP - before) + "\x1" + P.VitalsPercentage(target.Npc);
-        if (cfg.Shaman.HealAnimation is [var anim, var file])
-            packet += "\x1" + P.SpellPlayer(target.Npc.LoginID, anim, file);
-        foreach (var player in shaman.Npc.Map.GetPlayersInRange(target.Npc))
-            world.Send(player, packet);
+        GoblinMagic.Heal(world, target.Npc, cfg.Mob(Key(target.Role)).CapPerHit * cfg.Shaman.HealHits, cfg.Shaman.HealAnimation);
     }
 
     private void EndWave(GameWorld world, ChristmasRaidConfig cfg, Map map, long now)
@@ -751,18 +745,24 @@ public class ChristmasRaidController : BaseGlobalScript
     private static void PercentHit(GameWorld world, ChristmasRaidConfig cfg, RaidMob mob, Player target, double percent)
     {
         var npc = mob.Npc;
-        string packet = mob.Role == RaidRole.Torchbearer ? "" : P.Attack(npc);
-        if (mob.Role == RaidRole.Torchbearer && cfg.Escort.BoltAnimation is [var anim, var file])
-            packet = P.SpellPlayer(target.LoginID, anim, file);
-        if (packet.Length > 0)
-            foreach (var player in npc.Map.GetPlayersInRange(mob.Role == RaidRole.Torchbearer ? target : npc))
+        if (mob.Role != RaidRole.Torchbearer)
+        {
+            string packet = P.Attack(npc);
+            foreach (var player in npc.Map.GetPlayersInRange(npc))
                 world.Send(player, packet);
+            target.Attacked(npc, (long)Math.Ceiling(target.MaxHP * percent), world);
+            return;
+        }
 
-        target.Attacked(npc, (long)Math.Ceiling(target.MaxHP * percent), world);
-
-        if (mob.Role == RaidRole.Torchbearer && cfg.Escort.BurnEffect > 0 && target.Map == npc.Map && !target.IsDead &&
-            world.SpellHandler.GetSpellEffect(cfg.Escort.BurnEffect) is { } burn)
-            burn.Cast(npc, target, world);
+        var map = npc.Map;
+        var burn = cfg.Escort.BurnEffect > 0 ? world.SpellHandler.GetSpellEffect(cfg.Escort.BurnEffect) : null;
+        foreach (var hit in GoblinMagic.PlayersAround(map, target, cfg.Escort.BoltSplashRadius))
+        {
+            GoblinMagic.ShowSpell(world, hit, cfg.Escort.BoltAnimation);
+            hit.Attacked(npc, (long)Math.Ceiling(hit.MaxHP * percent), world);
+            if (burn is not null && hit.Map == map && !hit.IsDead)
+                burn.Cast(npc, hit, world);
+        }
     }
 
     private static void Give(GameWorld world, ChristmasRaidConfig cfg, Player player, int amount, string? reason)
