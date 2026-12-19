@@ -58,6 +58,66 @@ public static class ChristmasBoss
         return true;
     }
 
+    private const string LockTag = "bossLockedTarget";
+    private const string SwitchTag = "bossSwitchAt";
+
+    public static bool Valid(NPC npc, Player? p, int range) =>
+        p is not null && p.Map == npc.Map && !p.IsDead && p.State == Player.States.Ready &&
+        Math.Max(Math.Abs(p.MapX - npc.MapX), Math.Abs(p.MapY - npc.MapY)) <= range;
+
+    public static Player? Locked(NPC npc) =>
+        npc.Properties.TryGetProperty<int>(LockTag, out var id) ? npc.Map.Players.FirstOrDefault(p => p.LoginID == id) : null;
+
+    // Taunts and damage re-pick NPC.AggroTarget inside the engine; writing it back before every
+    // move and swing keeps the scripted choice.
+    public static void Lock(NPC npc, Player? target)
+    {
+        if (target is null)
+        {
+            npc.Properties.Remove(LockTag);
+            return;
+        }
+        npc.Properties[LockTag] = target.LoginID;
+        npc.AggroTarget = target;
+    }
+
+    public static Player? ByClass(NPC npc, int[] classes, int range) =>
+        npc.Map.Players
+            .Where(p => Valid(npc, p, range))
+            .OrderBy(p => Array.IndexOf(classes, p.ClassID) is var rank and >= 0 ? rank : classes.Length)
+            .ThenBy(p => Math.Max(Math.Abs(p.MapX - npc.MapX), Math.Abs(p.MapY - npc.MapY)))
+            .FirstOrDefault();
+
+    public static void HoldClassTarget(NPC npc, int[] classes, int range)
+    {
+        var current = Locked(npc);
+        Lock(npc, Valid(npc, current, range) ? current : ByClass(npc, classes, range));
+    }
+
+    // Only once something has pulled the NPC, so players can clear the room around it first.
+    public static void HoldRandomTarget(NPC npc, int range, double switchSeconds, GameWorld world)
+    {
+        var current = Locked(npc);
+        if (current is null && npc.AggroTarget is null && npc.AggroTargetToValue.Count == 0) return;
+
+        long now = world.TimeNow;
+        long switchAt = npc.Properties.TryGetProperty<long>(SwitchTag, out var at) ? at : 0;
+        if (Valid(npc, current, range) && now < switchAt)
+        {
+            Lock(npc, current);
+            return;
+        }
+
+        var choices = npc.Map.Players.Where(p => Valid(npc, p, range)).ToList();
+        if (choices.Count == 0)
+        {
+            Lock(npc, null);
+            return;
+        }
+        Lock(npc, choices[world.Random.Next(choices.Count)]);
+        npc.Properties[SwitchTag] = now + (long)(switchSeconds * world.TimerFrequency);
+    }
+
     // Bypasses AC and damage reduction on purpose: boss hits are a fixed share of max HP.
     public static void Attack(NPC npc, double percent, GameWorld world)
     {
@@ -77,7 +137,9 @@ public static class ChristmasBoss
 
     // A /reloadscripts swap replaces the script object, so the timer looks it up again each
     // tick and calls BossTick reflectively instead of holding a typed reference.
-    public static void StartTimer(NPC npc, GameWorld world)
+    public static void StartTimer(NPC npc, GameWorld world) => StartTimer(npc, world, TickPeriod, "BossTick");
+
+    public static void StartTimer(NPC npc, GameWorld world, TimeSpan period, string method)
     {
         ScriptTimerEvent timer = null!;
         timer = ScriptTimerEvent.Create(() =>
@@ -86,12 +148,12 @@ public static class ChristmasBoss
             try
             {
                 var current = npc.Script?.Object;
-                current?.GetType().GetMethod("BossTick")?.Invoke(current, new object?[] { npc, world });
+                current?.GetType().GetMethod(method)?.Invoke(current, new object?[] { npc, world });
             }
             finally
             {
-                timer.Reschedule(TickPeriod, world);
+                timer.Reschedule(period, world);
             }
-        }, TickPeriod, world);
+        }, period, world);
     }
 }
