@@ -113,6 +113,48 @@ public class ChristmasRaidTests
     }
 
     [Fact]
+    public void Snatcher_in_range_keeps_walking_until_it_is_next_to_the_tree()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        var tree = kit.Tree(house);
+        var snatcher = Snatcher(kit);
+        kit.Teleport(snatcher, tree.MapX, tree.MapY + 2);
+
+        kit.MoveAll(2);
+
+        Assert.Equal(1, Tiles.Chebyshev((tree.MapX, tree.MapY), (snatcher.MapX, snatcher.MapY)));
+    }
+
+    [Fact]
+    public void Escort_marches_in_formation_around_the_snatcher()
+    {
+        var (kit, _) = NightWithWave(raid => raid["groups"] = new JsonArray(new JsonObject
+        {
+            ["fromWave"] = 1, ["raiders"] = new JsonArray(2, 2), ["torchbearers"] = new JsonArray(1, 1), ["shamans"] = new JsonArray(0, 0),
+        }));
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        var tree = kit.Tree(house);
+
+        kit.MoveAll(6);
+
+        var snatcher = Snatcher(kit);
+        int fx = Math.Abs(tree.MapX - snatcher.MapX) >= Math.Abs(tree.MapY - snatcher.MapY) ? Math.Sign(tree.MapX - snatcher.MapX) : 0;
+        int fy = fx == 0 ? Math.Sign(tree.MapY - snatcher.MapY) : 0;
+        int Forward(NPC n) => (n.MapX - snatcher.MapX) * fx + (n.MapY - snatcher.MapY) * fy;
+        int Side(NPC n) => (n.MapX - snatcher.MapX) * -fy + (n.MapY - snatcher.MapY) * fx;
+
+        var raiders = kit.Npcs(ChristmasRaidKit.RaiderId);
+        Assert.Equal(2, raiders.Count);
+        Assert.True(Side(raiders[0]) * Side(raiders[1]) < 0, $"raiders not on both flanks: {Side(raiders[0])}, {Side(raiders[1])}");
+        Assert.All(raiders, r => Assert.True(Tiles.Chebyshev((r.MapX, r.MapY), (snatcher.MapX, snatcher.MapY)) <= 2));
+        var torch = Assert.Single(kit.Npcs(ChristmasRaidKit.TorchbearerId));
+        Assert.True(Forward(torch) <= -2, $"torchbearer forward offset {Forward(torch)}");
+    }
+
+    [Fact]
     public void Snatcher_in_range_hits_the_tree_and_the_tree_changes_look()
     {
         var (kit, _) = NightWithWave();
@@ -163,7 +205,7 @@ public class ChristmasRaidTests
 
         Assert.Equal(NPC.States.Dead, snatcher.State);
         Assert.Equal(6, kit.Presents(player));
-        Assert.Equal(kit.Tree(house).MaxHP, kit.Tree(house).CurrentHP);
+        Assert.True(kit.Tree(house).CurrentHP < kit.Tree(house).MaxHP);
         Assert.DoesNotContain(house, kit.Get<IReadOnlyCollection<int>>("Looted"));
     }
 
@@ -262,7 +304,69 @@ public class ChristmasRaidTests
 
         snatcher.OnMoveEvent(kit.World);
 
-        Assert.NotEqual(start, (snatcher.MapX, snatcher.MapY));
+        Assert.Equal(1, Tiles.Chebyshev(start, (snatcher.MapX, snatcher.MapY)));
+    }
+
+    private static void FleeClearOfEscort(ChristmasRaidKit kit)
+    {
+        int x = 1;
+        foreach (var npc in kit.Map.NPCs.Where(n => n.State == NPC.States.Alive && n.NPCTemplateID != ChristmasRaidKit.SnatcherId && n.NPCTemplateID != ChristmasRaidKit.TreeId).ToList())
+            kit.Teleport(npc, x++, 1);
+    }
+
+    [Fact]
+    public void Fleeing_snatcher_blinks_just_past_a_blocking_player()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        FleeClearOfEscort(kit);
+        var snatcher = Snatcher(kit);
+        var path = kit.Map.FindPath(snatcher.MapX, snatcher.MapY, 20, 38)!;
+        kit.PlayerAt(path[0].X, path[0].Y, "Blocker");
+
+        snatcher.OnMoveEvent(kit.World);
+
+        Assert.Equal(path[1], (snatcher.MapX, snatcher.MapY));
+    }
+
+    [Fact]
+    public void Snatcher_blinks_past_a_player_two_tiles_ahead()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        FleeClearOfEscort(kit);
+        var snatcher = Snatcher(kit);
+        var path = kit.Map.FindPath(snatcher.MapX, snatcher.MapY, 20, 38)!;
+        kit.PlayerAt(path[1].X, path[1].Y, "Blocker");
+
+        snatcher.OnMoveEvent(kit.World);
+
+        Assert.Equal(path[2], (snatcher.MapX, snatcher.MapY));
+    }
+
+    [Fact]
+    public void Snatcher_waits_behind_a_blocking_player_instead_of_dodging_around()
+    {
+        var (kit, _) = NightWithWave(raid => raid["snatcher"]!["blinkStuckSeconds"] = 100);
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        FleeClearOfEscort(kit);
+        var snatcher = Snatcher(kit);
+        var path = kit.Map.FindPath(snatcher.MapX, snatcher.MapY, 20, 38)!;
+        kit.PlayerAt(path[0].X, path[0].Y, "Blocker");
+        var start = (snatcher.MapX, snatcher.MapY);
+
+        for (int i = 0; i < 3; i++) snatcher.OnMoveEvent(kit.World);
+
+        Assert.Equal(start, (snatcher.MapX, snatcher.MapY));
     }
 
     [Fact]
@@ -382,10 +486,9 @@ public class ChristmasRaidTests
         kit.PlayerAt(tree.MapX + 1, tree.MapY + 5, "Blocker3");
         kit.PlayerAt(tree.MapX, tree.MapY + 6, "Blocker4");
 
-        kit.MoveAll();
-        kit.MoveAll();
+        snatcher.OnMoveEvent(kit.World);
 
-        Assert.True(Tiles.Walk(kit.Map, snatcher, tree) <= 2);
+        Assert.Equal((tree.MapX, tree.MapY + 3), (snatcher.MapX, snatcher.MapY));
     }
 
     [Fact]
@@ -515,6 +618,7 @@ public class ChristmasRaidTests
         Assert.Equal(6 + 5, kit.Presents(player));
         Assert.Empty(kit.Npcs(ChristmasRaidKit.RaiderId));
         Assert.Equal(2, kit.Npcs(ChristmasRaidKit.TreeId).Count);
+        Assert.Equal(kit.Tree(house).MaxHP, kit.Tree(house).CurrentHP);
     }
 
     [Fact]
@@ -540,6 +644,8 @@ public class ChristmasRaidTests
 
 internal static class Tiles
 {
+    public static int Chebyshev((int X, int Y) a, (int X, int Y) b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+
     public static int Walk(Map map, ICharacter a, ICharacter b)
     {
         var seen = new HashSet<(int, int)> { (a.MapX, a.MapY) };

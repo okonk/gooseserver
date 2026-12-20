@@ -34,7 +34,6 @@ public class Townsperson : BaseNPCScript
     public override void OnSpawnEvent(NPC npc, GameWorld world)
     {
         npc.MoveSpeed = Math.Max(0.1, Params(npc).IdleSeconds);
-        npc.AddMoveEvent(world);
     }
 
     public override void OnMoveEvent(NPC npc, GameWorld world)

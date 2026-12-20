@@ -49,7 +49,6 @@ public class ChildChase : BaseNPCScript
     public override void OnSpawnEvent(NPC npc, GameWorld world)
     {
         npc.MoveSpeed = Math.Max(0.1, Params(npc).Speed);
-        npc.AddMoveEvent(world);
     }
 
     public override void OnMoveEvent(NPC npc, GameWorld world)

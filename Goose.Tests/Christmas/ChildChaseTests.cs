@@ -93,4 +93,20 @@ public class ChildChaseTests : IDisposable
 
         Assert.True(Distance(pip, holly) >= 4, $"holly stuck at {holly.MapX},{holly.MapY}");
     }
+
+    [Fact]
+    public void Moves_once_per_speed_interval_after_spawning()
+    {
+        var holly = Spawn(HollyId, 24, 15, Params("runner", PipId, chase: 0));
+        var pip = Spawn(PipId, 6, 15, $"{{\"role\":\"chaser\",\"partner\":{HollyId},\"area\":[5,5,25,25],\"speed\":0.5,\"chaseSeconds\":1000,\"idleSeconds\":0}}");
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.Elapsed.TotalSeconds < 2.2)
+        {
+            fixture.World.EventHandler.Update(fixture.World);
+            Thread.Sleep(5);
+        }
+
+        Assert.InRange(pip.MapX - 6, 3, 5);
+    }
 }
