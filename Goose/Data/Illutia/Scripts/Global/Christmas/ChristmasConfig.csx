@@ -90,6 +90,31 @@ public sealed class RaidPresentsConfig
     public int PartyAssistTiles { get; set; } = 10;
 }
 
+public sealed class ShelterResident
+{
+    public int Npc { get; set; }
+    public int[] Spot { get; set; } = [];
+}
+
+public sealed class ShelterDoorTile
+{
+    public int[] Tile { get; set; } = [];
+    public int Layer { get; set; }
+    public int[] Graphic { get; set; } = [];
+}
+
+public sealed class RaidShelterConfig
+{
+    public ShelterResident[] Townspeople { get; set; } = [];
+    public int[] Hall { get; set; } = [];
+    public int[] Outside { get; set; } = [];
+    public int[][] Doors { get; set; } = [];
+    public ShelterDoorTile[] DoorTiles { get; set; } = [];
+    public double CloseAfterSeconds { get; set; } = 45;
+    public string ClosedMessage { get; set; } = "";
+    public string OpenedMessage { get; set; } = "";
+}
+
 public sealed class ChristmasRaidConfig
 {
     public static readonly string[] Roles = ["raider", "torchbearer", "shaman", "snatcher", "captain"];
@@ -111,6 +136,7 @@ public sealed class ChristmasRaidConfig
     public RaidShamanConfig Shaman { get; set; } = new();
     public RaidTreeConfig Tree { get; set; } = new();
     public RaidPresentsConfig Presents { get; set; } = new();
+    public RaidShelterConfig Shelter { get; set; } = new();
     public RaidHouse[] Houses { get; set; } = [];
     public int[][] Entries { get; set; } = [];
     public int[][] Exits { get; set; } = [];
@@ -233,6 +259,16 @@ public sealed class ChristmasConfig
             throw new JsonException("Christmas raid.shaman healSeconds must be > 0");
         if (raid.NextWaveDelaySeconds < 0 || raid.WaveTimeoutSeconds <= 0)
             throw new JsonException("Christmas raid.nextWaveDelaySeconds must be >= 0 and waveTimeoutSeconds > 0");
+        if (raid.Shelter is null || raid.Shelter.Townspeople is null || raid.Shelter.Doors is null)
+            throw new JsonException("Christmas raid.shelter townspeople and doors must not be null");
+        if (raid.Shelter.Townspeople.Any(t => t is null || t.Npc <= 0 || !IsTile(t.Spot)))
+            throw new JsonException("Christmas raid.shelter townspeople need npc and spot [x, y]");
+        if (raid.Shelter.Townspeople.Length > 0 && (raid.Shelter.Hall is not { Length: 4 } || !IsTile(raid.Shelter.Outside)))
+            throw new JsonException("Christmas raid.shelter needs hall [x1, y1, x2, y2] and outside [x, y]");
+        if (!raid.Shelter.Doors.All(IsTile))
+            throw new JsonException("Christmas raid.shelter doors must be [x, y]");
+        if (raid.Shelter.DoorTiles is null || raid.Shelter.DoorTiles.Any(d => d is null || !IsTile(d.Tile) || d.Layer is < 0 or > 4 || d.Graphic is not { Length: 2 }))
+            throw new JsonException("Christmas raid.shelter doorTiles need tile [x, y], layer 0-4 and graphic [graphic, sheet]");
     }
 
     private static void Validate(ChristmasGoalConfig goal)

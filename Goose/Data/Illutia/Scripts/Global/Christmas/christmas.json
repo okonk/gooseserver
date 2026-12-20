@@ -49,15 +49,38 @@
       "townHeldBonus": 5,
       "partyAssistTiles": 10
     },
-    // Doors are from the first build of Map10058; tree tiles are a guess just inside each door.
+    "shelter": {
+      "townspeople": [
+        { "npc": 542, "spot": [42, 28] },
+        { "npc": 570, "spot": [44, 28] },
+        { "npc": 571, "spot": [42, 30] },
+        { "npc": 545, "spot": [44, 30] }
+      ],
+      "hall": [41, 17, 61, 32],
+      "outside": [48, 35],
+      "doors": [[47, 33], [48, 33]],
+      "doorTiles": [
+        { "tile": [46, 32], "layer": 3, "graphic": [1, 30049] },
+        { "tile": [47, 32], "layer": 3, "graphic": [2, 30049] },
+        { "tile": [48, 32], "layer": 3, "graphic": [3, 30049] },
+        { "tile": [49, 32], "layer": 3, "graphic": [4, 30049] },
+        { "tile": [46, 33], "layer": 2, "graphic": [5, 30049] },
+        { "tile": [47, 33], "layer": 2, "graphic": [6, 30049] },
+        { "tile": [48, 33], "layer": 2, "graphic": [7, 30049] },
+        { "tile": [49, 33], "layer": 2, "graphic": [8, 30049] }
+      ],
+      "closeAfterSeconds": 45,
+      "closedMessage": "The townsfolk shelter in the Elder's hall and bar the doors until dawn.",
+      "openedMessage": "The Elder's hall doors open and the townsfolk head back out."
+    },
     "houses": [
-      { "name": "the Hollies' house", "door": [15, 27], "tree": [15, 24], "lightGroup": "house1" },
-      { "name": "the Baker's house", "door": [29, 26], "tree": [27, 24], "lightGroup": "house2" },
-      { "name": "the Tinker's shop", "door": [70, 29], "tree": [70, 26], "lightGroup": "house3" },
-      { "name": "the Woodcutter's house", "door": [90, 39], "tree": [90, 36], "lightGroup": "house4" },
-      { "name": "the Weaver's house", "door": [67, 82], "tree": [67, 79], "lightGroup": "house6" },
-      { "name": "the Candlemaker's shop", "door": [80, 82], "tree": [80, 79], "lightGroup": "house7" },
-      { "name": "the Shepherd's house", "door": [43, 83], "tree": [43, 81], "lightGroup": "house5" }
+      { "name": "the Hollies' house", "door": [15, 27], "tree": [15, 20], "lightGroup": "house1" },
+      { "name": "the Baker's house", "door": [29, 26], "tree": [26, 19], "lightGroup": "house2" },
+      { "name": "the Tinker's shop", "door": [70, 29], "tree": [70, 24], "lightGroup": "house3" },
+      { "name": "the Woodcutter's house", "door": [90, 39], "tree": [89, 32], "lightGroup": "house4" },
+      { "name": "the Weaver's house", "door": [67, 82], "tree": [65, 75], "lightGroup": "house6" },
+      { "name": "the Candlemaker's shop", "door": [80, 82], "tree": [77, 73], "lightGroup": "house7" },
+      { "name": "the Shepherd's house", "door": [43, 83], "tree": [45, 78], "lightGroup": "house5" }
     ],
     "entries": [[83, 2], [2, 52]],
     "exits": [[83, 1], [1, 52]]

@@ -1,6 +1,8 @@
 #load "Christmas/ChristmasConfig.csx"
 #load "Christmas/RaidTiles.csx"
 #load "Christmas/GoblinMagic.csx"
+#load "Christmas/HallDoors.csx"
+#load "Christmas/TownShelter.csx"
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -59,6 +61,7 @@ public class ChristmasRaidController : BaseGlobalScript
     private readonly HashSet<int> looted = [];
     private readonly HashSet<Player> nightDefenders = [];
     private long lastTickAt;
+    private long shelterSince;
 
     public bool Active { get; private set; }
     public bool Forced { get; private set; }
@@ -95,6 +98,7 @@ public class ChristmasRaidController : BaseGlobalScript
         {
             foreach (var npc in map.NPCs.Where(n => n.Properties.ContainsKey(RoleProperty)).ToList())
                 npc.Despawn(world);
+            OpenHall(world, cfg, map, announce: false);
         }
     }
 
@@ -131,6 +135,7 @@ public class ChristmasRaidController : BaseGlobalScript
 
         EnsureTrees(world, cfg, map);
         if (!Active) return;
+        UpdateShelter(world, cfg, map, now);
 
         foreach (var mob in mobs.Values.ToList())
         {
@@ -181,6 +186,7 @@ public class ChristmasRaidController : BaseGlobalScript
         nightDefenders.Clear();
         EnsureTrees(world, cfg, map);
         Announce(world, map, "Night falls. Goblins are coming down the pass to steal the presents!");
+        BeginShelter(world, cfg, map);
     }
 
     public void Dawn(GameWorld world, ChristmasRaidConfig cfg, Map map)
@@ -203,10 +209,13 @@ public class ChristmasRaidController : BaseGlobalScript
         NightOver = false;
         EnsureTrees(world, cfg, map);
         Announce(world, map, "Dawn breaks and the goblins retreat to the pass.");
+        OpenHall(world, cfg, map, announce: true);
     }
 
     private void Shutdown(GameWorld world)
     {
+        var cfg = Config(world);
+        if (world.MapHandler.Maps.TryGetValue(cfg.Map, out var map)) OpenHall(world, cfg, map, announce: false);
         foreach (var npc in mobs.Keys.ToList())
             npc.Despawn(world);
         mobs.Clear();
@@ -214,6 +223,70 @@ public class ChristmasRaidController : BaseGlobalScript
         Active = false;
         Forced = false;
         Current = null;
+    }
+
+    private static NPC? Resident(Map map, ShelterResident resident) =>
+        map.NPCs.FirstOrDefault(n => n.NPCTemplateID == resident.Npc && n.State == NPC.States.Alive);
+
+    private void BeginShelter(GameWorld world, ChristmasRaidConfig cfg, Map map)
+    {
+        shelterSince = world.TimeNow;
+        foreach (var resident in cfg.Shelter.Townspeople)
+            if (Resident(map, resident) is NPC npc) TownShelter.SendToShelter(npc, resident.Spot[0], resident.Spot[1]);
+    }
+
+    private void UpdateShelter(GameWorld world, ChristmasRaidConfig cfg, Map map, long now)
+    {
+        if (shelterSince == 0) return;
+        var shelter = cfg.Shelter;
+        bool closed = HallDoors.IsClosed(map, shelter);
+        bool allIn = true;
+        foreach (var resident in shelter.Townspeople)
+        {
+            if (Resident(map, resident) is not NPC npc) continue;
+            if (!TownShelter.Sheltering(npc, out _, out _)) TownShelter.SendToShelter(npc, resident.Spot[0], resident.Spot[1]);
+            if (npc.MapX == resident.Spot[0] && npc.MapY == resident.Spot[1]) continue;
+            allIn = false;
+            if (closed) HopToSpot(world, map, npc, resident);
+        }
+
+        if (closed)
+        {
+            foreach (var player in map.Players.ToList())
+                HallDoors.MoveOut(map, shelter, player, world);
+            return;
+        }
+        if (shelter.Doors.Length == 0) return;
+        if (allIn || now - shelterSince >= Ticks(world, shelter.CloseAfterSeconds)) CloseHall(world, cfg, map);
+    }
+
+    private static void CloseHall(GameWorld world, ChristmasRaidConfig cfg, Map map)
+    {
+        var shelter = cfg.Shelter;
+        foreach (var player in map.Players.ToList())
+            HallDoors.MoveOut(map, shelter, player, world);
+
+        foreach (var resident in shelter.Townspeople)
+            if (Resident(map, resident) is NPC npc) HopToSpot(world, map, npc, resident);
+
+        HallDoors.SetClosed(map, shelter, true, world);
+        if (!string.IsNullOrEmpty(shelter.ClosedMessage)) Announce(world, map, shelter.ClosedMessage);
+    }
+
+    private static void HopToSpot(GameWorld world, Map map, NPC npc, ShelterResident resident)
+    {
+        if (map.GetCharacterAt(resident.Spot[0], resident.Spot[1]) is null)
+            TownShelter.Hop(npc, resident.Spot[0], resident.Spot[1], [], world);
+    }
+
+    private void OpenHall(GameWorld world, ChristmasRaidConfig cfg, Map map, bool announce)
+    {
+        shelterSince = 0;
+        bool wasClosed = HallDoors.IsClosed(map, cfg.Shelter);
+        HallDoors.SetClosed(map, cfg.Shelter, false, world);
+        foreach (var resident in cfg.Shelter.Townspeople)
+            if (Resident(map, resident) is NPC npc) TownShelter.SendHome(npc);
+        if (announce && wasClosed && !string.IsNullOrEmpty(cfg.Shelter.OpenedMessage)) Announce(world, map, cfg.Shelter.OpenedMessage);
     }
 
     private bool CanStartWave(GameWorld world, ChristmasRaidConfig cfg, Map map, long now)

@@ -29,7 +29,7 @@ public sealed class ChristmasRaidKit : IDisposable
         var scripts = Path.Combine(Fixture.DataDirectory, "Scripts");
         Directory.CreateDirectory(Path.Combine(scripts, "Global", "Christmas"));
         Directory.CreateDirectory(Path.Combine(scripts, "NPC"));
-        foreach (var file in new[] { "Global/ChristmasRaid.csx", "Global/Christmas/ChristmasConfig.csx", "Global/Christmas/RaidTiles.csx", "Global/Christmas/GoblinMagic.csx", "NPC/ChristmasRaidMob.csx" })
+        foreach (var file in new[] { "Global/ChristmasRaid.csx", "Global/Christmas/ChristmasConfig.csx", "Global/Christmas/RaidTiles.csx", "Global/Christmas/GoblinMagic.csx", "Global/Christmas/HallDoors.csx", "Global/Christmas/TownShelter.csx", "NPC/ChristmasRaidMob.csx", "NPC/Townsperson.csx" })
             File.Copy(Path.Combine(ShippedDataDirectory, "Scripts", file), Path.Combine(scripts, file), overwrite: true);
 
         Map = Fixture.AddBaseMap(MapId, "Snowy Town", 40, 40);

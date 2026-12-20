@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using Goose;
+using Goose.Scripting;
+
+public sealed class ChaseParams
+{
+    public string Role { get; set; } = "runner";
+    public int Partner { get; set; }
+    public int[] Area { get; set; } = [];
+    public double Speed { get; set; } = 0.4;
+    public double ChaseSeconds { get; set; } = 20;
+    public double IdleSeconds { get; set; } = 15;
+    public double IdleCheckSeconds { get; set; } = 1;
+}
+
+public class ChildChase : BaseNPCScript
+{
+    public const string GoalXTag = "chaseGoalX";
+    public const string GoalYTag = "chaseGoalY";
+    private const int FleeWhenWithin = 2;
+    private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
+
+    private static ChaseParams Params(NPC npc)
+    {
+        if (string.IsNullOrWhiteSpace(npc.ScriptParams)) return new();
+        try
+        {
+            return JsonSerializer.Deserialize<ChaseParams>(npc.ScriptParams, Options) ?? new();
+        }
+        catch (JsonException)
+        {
+            return new();
+        }
+    }
+
+    private static bool Chasing(ChaseParams p, double seconds)
+    {
+        if (p.ChaseSeconds <= 0) return false;
+        if (p.IdleSeconds <= 0) return true;
+        return seconds % (p.ChaseSeconds + p.IdleSeconds) < p.ChaseSeconds;
+    }
+
+    private static bool InArea(ChaseParams p, int x, int y) =>
+        p.Area.Length != 4 || (x >= p.Area[0] && x <= p.Area[2] && y >= p.Area[1] && y <= p.Area[3]);
+
+    public override void OnSpawnEvent(NPC npc, GameWorld world)
+    {
+        npc.MoveSpeed = Math.Max(0.1, Params(npc).Speed);
+        npc.AddMoveEvent(world);
+    }
+
+    public override void OnMoveEvent(NPC npc, GameWorld world)
+    {
+        var p = Params(npc);
+        var partner = npc.Map.NPCs.FirstOrDefault(n => n != npc && n.NPCTemplateID == p.Partner && n.State == NPC.States.Alive);
+
+        if (!Chasing(p, (double)world.TimeNow / world.TimerFrequency))
+        {
+            ClearGoal(npc);
+            if (partner is not null) Face(npc, partner.MapX, partner.MapY, world);
+            npc.MoveSpeed = Math.Max(0.1, p.IdleCheckSeconds);
+            npc.AddMoveEvent(world);
+            return;
+        }
+
+        npc.MoveSpeed = Math.Max(0.1, p.Speed);
+        if (string.Equals(p.Role, "chaser", StringComparison.OrdinalIgnoreCase))
+        {
+            if (partner is not null && Math.Abs(partner.MapX - npc.MapX) + Math.Abs(partner.MapY - npc.MapY) > 1)
+                Step(npc, p, partner.MapX, partner.MapY, world);
+            else if (partner is not null)
+                Face(npc, partner.MapX, partner.MapY, world);
+        }
+        else
+        {
+            Flee(npc, p, partner, world);
+        }
+        npc.AddMoveEvent(world);
+    }
+
+    private static void Flee(NPC npc, ChaseParams p, NPC? chaser, GameWorld world)
+    {
+        bool hasGoal = npc.Properties.TryGetProperty<int>(GoalXTag, out var gx) & npc.Properties.TryGetProperty<int>(GoalYTag, out var gy);
+        bool reached = hasGoal && gx == npc.MapX && gy == npc.MapY;
+        bool cornered = chaser is not null && hasGoal
+            && Math.Max(Math.Abs(chaser.MapX - npc.MapX), Math.Abs(chaser.MapY - npc.MapY)) <= FleeWhenWithin
+            && Distance(chaser.MapX, chaser.MapY, gx, gy) < Distance(npc.MapX, npc.MapY, gx, gy);
+
+        if (!hasGoal || reached || cornered)
+        {
+            var goal = PickGoal(npc, p, chaser, world);
+            if (goal is null)
+            {
+                ClearGoal(npc);
+                return;
+            }
+            (gx, gy) = goal.Value;
+            npc.Properties[GoalXTag] = gx;
+            npc.Properties[GoalYTag] = gy;
+        }
+
+        if (!Step(npc, p, gx, gy, world)) ClearGoal(npc);
+    }
+
+    private static (int X, int Y)? PickGoal(NPC npc, ChaseParams p, NPC? chaser, GameWorld world)
+    {
+        var tiles = new List<(int X, int Y)>();
+        int x0 = p.Area.Length == 4 ? p.Area[0] : npc.SpawnX - 8, y0 = p.Area.Length == 4 ? p.Area[1] : npc.SpawnY - 8;
+        int x1 = p.Area.Length == 4 ? p.Area[2] : npc.SpawnX + 8, y1 = p.Area.Length == 4 ? p.Area[3] : npc.SpawnY + 8;
+        for (int y = Math.Max(1, y0); y <= Math.Min(npc.Map.Height, y1); y++)
+            for (int x = Math.Max(1, x0); x <= Math.Min(npc.Map.Width, x1); x++)
+                if (!npc.Map.IsTileStaticBlocked(x, y) && (x != npc.MapX || y != npc.MapY))
+                    tiles.Add((x, y));
+        if (tiles.Count == 0) return null;
+        if (chaser is null) return tiles[world.Random.Next(tiles.Count)];
+
+        var far = tiles.OrderByDescending(t => Distance(t.X, t.Y, chaser.MapX, chaser.MapY))
+            .Take(Math.Max(1, tiles.Count / 4)).ToList();
+        return far[world.Random.Next(far.Count)];
+    }
+
+    private static bool Step(NPC npc, ChaseParams p, int x, int y, GameWorld world)
+    {
+        var direction = npc.PathStepTo(x, y, world, (bx, by) => !InArea(p, bx, by));
+        if (direction is null) return false;
+        npc.StepTo(direction.Value, world);
+        return true;
+    }
+
+    private static void Face(NPC npc, int x, int y, GameWorld world)
+    {
+        int dx = x - npc.MapX, dy = y - npc.MapY;
+        if (dx == 0 && dy == 0) return;
+        var direction = Math.Abs(dx) >= Math.Abs(dy)
+            ? (dx > 0 ? Direction.Right : Direction.Left)
+            : (dy > 0 ? Direction.Down : Direction.Up);
+        npc.FaceTo(direction, world);
+    }
+
+    private static int Distance(int ax, int ay, int bx, int by) => Math.Abs(ax - bx) + Math.Abs(ay - by);
+
+    private static void ClearGoal(NPC npc)
+    {
+        npc.Properties.Remove(GoalXTag);
+        npc.Properties.Remove(GoalYTag);
+    }
+}
+
+return typeof(ChildChase);
