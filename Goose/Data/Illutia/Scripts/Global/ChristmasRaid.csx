@@ -39,6 +39,7 @@ public sealed class HouseRaid
     public List<RaidMob> Escort { get; } = [];
     public SnatchPhase Phase { get; set; }
     public bool Resolved { get; set; }
+    public bool Escaped { get; set; }
     public int[] Exit { get; init; } = [];
     public HashSet<Player> Defenders { get; } = [];
 }
@@ -476,6 +477,7 @@ public class ChristmasRaidController : BaseGlobalScript
         SetHouseLights(world, cfg, map, house.Index, false);
         house.Phase = SnatchPhase.Fleeing;
         house.Snatcher.Npc.MoveSpeed = cfg.Snatcher.FleeMoveSeconds;
+        foreach (var escort in house.Escort) escort.Npc.MoveSpeed = cfg.Snatcher.FleeMoveSeconds;
         Announce(world, map, "The goblins have looted " + house.House.Name + "! Catch the Snatcher before it escapes!");
     }
 
@@ -579,6 +581,7 @@ public class ChristmasRaidController : BaseGlobalScript
         if (house.Phase == SnatchPhase.Fleeing)
         {
             Resolve(house);
+            foreach (var escort in house.Escort) escort.Npc.MoveSpeed = escort.Npc.NPCTemplate.MoveSpeed;
             foreach (var player in DefendersOf(cfg, map, house))
                 Give(world, cfg, player, cfg.Presents.CaughtSnatcher, "for catching the Snatcher");
             Announce(world, map, "The Snatcher from " + house.House.Name + " was caught!");
@@ -750,6 +753,7 @@ public class ChristmasRaidController : BaseGlobalScript
     private void Escaped(GameWorld world, Map map, HouseRaid house)
     {
         Resolve(house);
+        house.Escaped = true;
         mobs.Remove(house.Snatcher.Npc);
         house.Snatcher.Npc.Despawn(world);
         Announce(world, map, "The Snatcher got away with the presents from " + house.House.Name + ".");
@@ -766,13 +770,29 @@ public class ChristmasRaidController : BaseGlobalScript
 
         Player? target = null;
         int anchorX, anchorY;
-        bool escorting = !house.Resolved && house.Phase == SnatchPhase.Approach && house.Snatcher.Npc.State == NPC.States.Alive;
+        var (exitX, exitY) = FleeTarget(map, house.Exit[0], house.Exit[1]);
+        if (house.Escaped)
+        {
+            if (RaidTiles.Chebyshev(npc.MapX, npc.MapY, house.Exit[0], house.Exit[1]) <= 1)
+            {
+                mobs.Remove(npc);
+                npc.Despawn(world);
+                return;
+            }
+            npc.AggroTarget = null;
+            EscortStep(world, npc, exitX, exitY);
+            return;
+        }
+
+        bool escorting = !house.Resolved && house.Phase is SnatchPhase.Approach or SnatchPhase.Fleeing &&
+            house.Snatcher.Npc.State == NPC.States.Alive;
         int stepUntil = stopAt;
         if (escorting)
         {
             anchorX = house.Snatcher.Npc.MapX;
             anchorY = house.Snatcher.Npc.MapY;
-            if (FormationSlot(house, mob) is { } slot)
+            var goal = house.Phase == SnatchPhase.Fleeing ? (exitX, exitY) : HouseGoal(house);
+            if (FormationSlot(house, mob, goal) is { } slot)
             {
                 (anchorX, anchorY) = slot;
                 stepUntil = 0;
@@ -825,10 +845,13 @@ public class ChristmasRaidController : BaseGlobalScript
     private static readonly (int Forward, int Side)[] ShamanSlots = [(-2, 0), (-2, -1), (-2, 1)];
     private static readonly (int Forward, int Side)[] CaptainSlots = [(2, 0), (2, -1), (2, 1)];
 
-    private (int X, int Y)? FormationSlot(HouseRaid house, RaidMob mob)
+    private (int X, int Y) HouseGoal(HouseRaid house) =>
+        trees.TryGetValue(house.Index, out var tree) ? (tree.MapX, tree.MapY) : (house.House.Door[0], house.House.Door[1]);
+
+    private static (int X, int Y)? FormationSlot(HouseRaid house, RaidMob mob, (int X, int Y) goal)
     {
         var snatcher = house.Snatcher.Npc;
-        var (gx, gy) = trees.TryGetValue(house.Index, out var tree) ? (tree.MapX, tree.MapY) : (house.House.Door[0], house.House.Door[1]);
+        var (gx, gy) = goal;
         int dx = gx - snatcher.MapX, dy = gy - snatcher.MapY;
         int fx = Math.Abs(dx) >= Math.Abs(dy) ? Math.Sign(dx) : 0;
         int fy = fx == 0 ? Math.Sign(dy) : 0;

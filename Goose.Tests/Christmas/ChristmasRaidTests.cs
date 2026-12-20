@@ -415,6 +415,65 @@ public class ChristmasRaidTests
     }
 
     [Fact]
+    public void Escort_walks_the_fleeing_snatcher_out()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        var snatcher = Snatcher(kit);
+        var raider = Assert.Single(kit.Npcs(ChristmasRaidKit.RaiderId));
+        kit.Teleport(raider, snatcher.MapX + 1, snatcher.MapY);
+
+        kit.MoveAll(6);
+
+        Assert.True(Tiles.Chebyshev((raider.MapX, raider.MapY), (snatcher.MapX, snatcher.MapY)) <= 2,
+            $"raider at {raider.MapX},{raider.MapY}, snatcher at {snatcher.MapX},{snatcher.MapY}");
+    }
+
+    [Fact]
+    public void Escort_keeps_pace_with_the_fleeing_snatcher_until_it_is_caught()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        var raider = Assert.Single(kit.Npcs(ChristmasRaidKit.RaiderId));
+        double walking = raider.MoveSpeed;
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        var snatcher = Snatcher(kit);
+
+        Assert.Equal(snatcher.MoveSpeed, raider.MoveSpeed);
+
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = snatcher.MapX + 1;
+        tp.MapY = snatcher.MapY;
+        for (int i = 0; i < 3; i++) kit.Hit(snatcher, tp, 1_000_000);
+
+        Assert.Equal(walking, raider.MoveSpeed);
+    }
+
+    [Fact]
+    public void Escort_leaves_with_a_snatcher_that_escaped()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        var snatcher = Snatcher(kit);
+        var raider = Assert.Single(kit.Npcs(ChristmasRaidKit.RaiderId));
+        kit.Teleport(snatcher, 20, 37);
+        kit.Teleport(raider, 22, 35);
+
+        kit.MoveAll(5);
+
+        Assert.Equal(NPC.States.Dead, snatcher.State);
+        Assert.NotEqual(NPC.States.Alive, raider.State);
+    }
+
+    [Fact]
     public void Catching_a_fleeing_snatcher_pays_less_than_a_save()
     {
         var (kit, tp) = NightWithWave();
