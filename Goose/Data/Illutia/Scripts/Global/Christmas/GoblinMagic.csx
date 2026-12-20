@@ -28,7 +28,7 @@ public static class GoblinMagic
         if (target.Map is null || amount <= 0) return;
         long before = target.CurrentHP;
         target.CurrentHP += amount;
-        string packet = P.BattleTextHeal(target, target.CurrentHP - before) + "\x1" + P.VitalsPercentage(target);
+        string packet = P.BattleTextHeal(target, before - target.CurrentHP) + "\x1" + P.VitalsPercentage(target);
         if (animation is [var anim, var file])
             packet += "\x1" + P.SpellPlayer(target.LoginID, anim, file);
         foreach (var player in target.Map.GetPlayersInRange(target))

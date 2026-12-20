@@ -51,6 +51,7 @@ public sealed class RaidEscortConfig
 {
     public int LeashTiles { get; set; } = 3;
     public int TreeGuardTiles { get; set; } = 3;
+    public int GuardTiles { get; set; } = 6;
     public double CatchUpSeconds { get; set; } = 4;
     public double CatchUpCooldownSeconds { get; set; } = 10;
     public int[] BoltAnimation { get; set; } = [];

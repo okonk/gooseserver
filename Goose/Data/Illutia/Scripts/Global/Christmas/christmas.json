@@ -38,8 +38,8 @@
       "captain":     { "template": 536, "capPerHit": 200000, "hits": 100, "hitPercent": 0.1 }
     },
     "snatcher": { "range": 4, "attackSeconds": 1, "fleeMoveSeconds": 0.35, "blinkStuckSeconds": 2, "blinkCooldownSeconds": 5, "blinkTiles": 4, "blinkAnimation": [] },
-    "escort": { "leashTiles": 3, "treeGuardTiles": 3, "catchUpSeconds": 4, "catchUpCooldownSeconds": 10, "boltAnimation": [65025, 0], "torchTargetClasses": [5, 4, 2, 3], "boltSplashRadius": 1, "burnEffect": 0, "blinkAnimation": [] },
-    "reach": { "tiles": 4, "fleeingTiles": 6 },
+    "escort": { "leashTiles": 3, "treeGuardTiles": 3, "guardTiles": 6, "catchUpSeconds": 4, "catchUpCooldownSeconds": 10, "boltAnimation": [65025, 0], "torchTargetClasses": [5, 4, 2, 3], "boltSplashRadius": 1, "burnEffect": 0, "blinkAnimation": [] },
+    "reach": { "tiles": 10, "fleeingTiles": 12 },
     "shaman": { "healHits": 3, "healSeconds": 8, "healAnimation": [] },
     "tree": { "template": 537, "seconds": 30, "stageBodies": [20006, 20007, 20008] },
     "presents": {
@@ -59,7 +59,7 @@
       ],
       "hall": [41, 17, 61, 32],
       "outside": [48, 35],
-      "doors": [[47, 33], [48, 33]],
+      "doors": [[47, 33], [48, 33], [53, 33], [54, 33]],
       "doorTiles": [
         { "tile": [46, 32], "layer": 3, "graphic": [1, 30049] },
         { "tile": [47, 32], "layer": 3, "graphic": [2, 30049] },
@@ -68,7 +68,15 @@
         { "tile": [46, 33], "layer": 2, "graphic": [5, 30049] },
         { "tile": [47, 33], "layer": 2, "graphic": [6, 30049] },
         { "tile": [48, 33], "layer": 2, "graphic": [7, 30049] },
-        { "tile": [49, 33], "layer": 2, "graphic": [8, 30049] }
+        { "tile": [49, 33], "layer": 2, "graphic": [8, 30049] },
+        { "tile": [52, 32], "layer": 3, "graphic": [1, 30049] },
+        { "tile": [53, 32], "layer": 3, "graphic": [2, 30049] },
+        { "tile": [54, 32], "layer": 3, "graphic": [3, 30049] },
+        { "tile": [55, 32], "layer": 3, "graphic": [4, 30049] },
+        { "tile": [52, 33], "layer": 2, "graphic": [5, 30049] },
+        { "tile": [53, 33], "layer": 2, "graphic": [6, 30049] },
+        { "tile": [54, 33], "layer": 2, "graphic": [7, 30049] },
+        { "tile": [55, 33], "layer": 2, "graphic": [8, 30049] }
       ],
       "closeAfterSeconds": 45,
       "closedMessage": "The townsfolk shelter in the Elder's hall and bar the doors until dawn.",
@@ -83,7 +91,7 @@
       { "name": "the Candlemaker's shop", "door": [80, 82], "tree": [77, 73], "lightGroup": "house7" },
       { "name": "the Shepherd's house", "door": [43, 83], "tree": [45, 78], "lightGroup": "house5" }
     ],
-    "entries": [[83, 2], [2, 52]],
-    "exits": [[83, 1], [1, 52]]
+    "entries": [[83, 2]],
+    "exits": [[83, 1]]
   }
 }

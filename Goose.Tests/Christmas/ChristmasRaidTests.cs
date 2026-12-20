@@ -180,6 +180,19 @@ public class ChristmasRaidTests
     }
 
     [Fact]
+    public void Diagonal_steps_count_once_toward_reach()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        var snatcher = Snatcher(kit);
+        var player = kit.PlayerAt(snatcher.MapX + 3, snatcher.MapY + 3, "Diagonal");
+
+        kit.Hit(snatcher, player, 1_000_000);
+
+        Assert.Equal(snatcher.MaxHP - ChristmasRaidKit.Cap, snatcher.CurrentHP);
+    }
+
+    [Fact]
     public void Damage_in_reach_is_capped_per_hit()
     {
         var (kit, tp) = NightWithWave();
@@ -206,6 +219,95 @@ public class ChristmasRaidTests
         kit.Hit(tree, player, 1_000_000);
 
         Assert.Equal(tree.MaxHP, tree.CurrentHP);
+    }
+
+    [Fact]
+    public void Raiders_still_take_damage_after_their_snatcher_dies()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        kit.Tick();
+        var snatcher = Snatcher(kit);
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = snatcher.MapX + 1;
+        tp.MapY = snatcher.MapY;
+        kit.Map.SetCharacter(tp, tp.MapX, tp.MapY);
+        for (int i = 0; i < 3; i++) kit.Hit(snatcher, tp, 1_000_000);
+        Assert.Equal(NPC.States.Dead, snatcher.State);
+
+        kit.MoveAll(3);
+        kit.Tick();
+        var raider = kit.Npcs(ChristmasRaidKit.RaiderId).First();
+        var fighter = kit.PlayerAt(raider.MapX + 1, raider.MapY, "Fighter");
+        kit.Hit(raider, fighter, 1_000_000);
+
+        Assert.Equal(raider.MaxHP - ChristmasRaidKit.Cap, raider.CurrentHP);
+    }
+
+    [Fact]
+    public void Fleeing_snatcher_walks_around_its_own_escort()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        var snatcher = Snatcher(kit);
+        var raiders = kit.Npcs(ChristmasRaidKit.RaiderId);
+        var firstStep = kit.Map.FindPath(snatcher.MapX, snatcher.MapY, 20, 38)![0];
+        kit.Teleport(raiders[0], firstStep.X, firstStep.Y);
+        var start = (snatcher.MapX, snatcher.MapY);
+
+        snatcher.OnMoveEvent(kit.World);
+
+        Assert.NotEqual(start, (snatcher.MapX, snatcher.MapY));
+    }
+
+    [Fact]
+    public void Fleeing_snatcher_heads_for_an_exit_on_a_warp_tile()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        for (int x = 18; x <= 22; x++) kit.Map.SetTile(x, 38, new WarpTile());
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        var snatcher = Snatcher(kit);
+        var start = (snatcher.MapX, snatcher.MapY);
+
+        snatcher.OnMoveEvent(kit.World);
+
+        Assert.NotEqual(start, (snatcher.MapX, snatcher.MapY));
+    }
+
+    [Fact]
+    public void After_a_save_the_escort_goes_after_players_near_the_house()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        var door = house == 0 ? (X: 20, Y: 20) : (X: 30, Y: 30);
+        WalkSnatcherToTree(kit, house);
+        kit.Tick();
+        var snatcher = Snatcher(kit);
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = snatcher.MapX + 1;
+        tp.MapY = snatcher.MapY;
+        kit.Map.SetCharacter(tp, tp.MapX, tp.MapY);
+        for (int i = 0; i < 3; i++) kit.Hit(snatcher, tp, 1_000_000);
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = 1;
+        tp.MapY = 1;
+
+        var raider = kit.Npcs(ChristmasRaidKit.RaiderId).First();
+        kit.Teleport(raider, door.X, door.Y + 1);
+        var fighter = kit.PlayerAt(door.X + 5, door.Y + 1, "Fighter");
+        kit.MoveAll(6);
+
+        Assert.Same(fighter, raider.AggroTarget);
+        Assert.True(Tiles.Walk(kit.Map, raider, fighter) <= 1);
     }
 
     [Fact]
@@ -278,6 +380,7 @@ public class ChristmasRaidTests
         kit.PlayerAt(tree.MapX, tree.MapY + 4, "Blocker");
         kit.PlayerAt(tree.MapX - 1, tree.MapY + 5, "Blocker2");
         kit.PlayerAt(tree.MapX + 1, tree.MapY + 5, "Blocker3");
+        kit.PlayerAt(tree.MapX, tree.MapY + 6, "Blocker4");
 
         kit.MoveAll();
         kit.MoveAll();

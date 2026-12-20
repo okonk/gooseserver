@@ -135,6 +135,7 @@ public class KrampusTests : IDisposable
         HitTo(boss, 0.3, player);
 
         Assert.Equal((20, 15), (boss.MapX, boss.MapY));
+        Assert.Equal(Direction.Down, boss.Facing);
         Assert.Equal(1.5, boss.AttackSpeed);
     }
 

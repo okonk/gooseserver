@@ -640,8 +640,9 @@ public class ChristmasRaidController : BaseGlobalScript
                 Escaped(world, npc.Map, house);
                 return;
             }
-            if (!Step(world, npc, house.Exit[0], house.Exit[1]) && Stuck(world, cfg, mob, now))
-                BlinkAlongPath(world, cfg, mob, house.Exit[0], house.Exit[1]);
+            var (fx, fy) = FleeTarget(npc.Map, house.Exit[0], house.Exit[1]);
+            if (!SnatcherStep(world, npc, fx, fy) && Stuck(world, cfg, mob, now))
+                BlinkAlongPath(world, cfg, mob, fx, fy);
             return;
         }
 
@@ -657,7 +658,7 @@ public class ChristmasRaidController : BaseGlobalScript
         }
 
         house.Phase = SnatchPhase.Approach;
-        if (!Step(world, npc, tree.MapX, tree.MapY) && Stuck(world, cfg, mob, now))
+        if (!SnatcherStep(world, npc, tree.MapX, tree.MapY) && Stuck(world, cfg, mob, now))
         {
             var tile = RaidTiles.TilesWithin(npc.Map, tree.MapX, tree.MapY, cfg.Snatcher.Range)
                 .Where(t => npc.Map.GetCharacterAt(t.X, t.Y) is null)
@@ -670,6 +671,25 @@ public class ChristmasRaidController : BaseGlobalScript
 
     private static bool Step(GameWorld world, NPC npc, int x, int y) =>
         npc.PathStepTo(x, y, world) is Direction direction && npc.StepTo(direction, world);
+
+    private static bool SnatcherStep(GameWorld world, NPC npc, int x, int y) =>
+        npc.PathStepTo(x, y, world, (bx, by) => npc.Map.GetCharacterAt(bx, by) is not null) is Direction direction &&
+        npc.StepTo(direction, world);
+
+    // Exits sit on map-edge warp tiles, which FindPath refuses as a destination.
+    private static (int X, int Y) FleeTarget(Map map, int x, int y)
+    {
+        if (!map.IsTileStaticBlocked(x, y)) return (x, y);
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                if (!map.IsTileStaticBlocked(x + dx, y + dy) && (dx == 0 || dy == 0))
+                    return (x + dx, y + dy);
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                if (!map.IsTileStaticBlocked(x + dx, y + dy))
+                    return (x + dx, y + dy);
+        return (x, y);
+    }
 
     private static bool Stuck(GameWorld world, ChristmasRaidConfig cfg, RaidMob mob, long now) =>
         now >= mob.NextBlinkAt && now - mob.LastMovedAt >= Ticks(world, cfg.Snatcher.BlinkStuckSeconds);
@@ -731,26 +751,18 @@ public class ChristmasRaidController : BaseGlobalScript
             anchorY = house.Snatcher.Npc.MapY;
             target = Nearest(players, npc, p => RaidTiles.Chebyshev(p, npc) <= Math.Max(1, npc.AttackRange));
         }
-        else if (mob.Role == RaidRole.Torchbearer)
-        {
-            anchorX = house.House.Door[0];
-            anchorY = house.House.Door[1];
-        }
         else
         {
             anchorX = house.House.Door[0];
             anchorY = house.House.Door[1];
             if (trees.TryGetValue(house.Index, out var tree))
-                target = Nearest(players, npc, p => RaidTiles.Chebyshev(p, tree) <= cfg.Escort.TreeGuardTiles);
+                target = Nearest(players, npc, p => !p.IsDead && RaidTiles.Chebyshev(p, tree) <= cfg.Escort.TreeGuardTiles);
+            target ??= Nearest(players, npc, p => !p.IsDead &&
+                RaidTiles.Chebyshev(p.MapX, p.MapY, house.House.Door[0], house.House.Door[1]) <= cfg.Escort.GuardTiles);
             if (target is not null)
             {
                 anchorX = target.MapX;
                 anchorY = target.MapY;
-            }
-            else
-            {
-                target = Nearest(players, npc, p => RaidTiles.Chebyshev(p, npc) <= Math.Max(1, npc.AttackRange) &&
-                    RaidTiles.Chebyshev(p.MapX, p.MapY, house.House.Door[0], house.House.Door[1]) <= cfg.Escort.LeashTiles + stopAt);
             }
         }
 

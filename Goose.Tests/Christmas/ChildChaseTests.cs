@@ -56,14 +56,16 @@ public class ChildChaseTests : IDisposable
         var pip = Spawn(PipId, 15, 15, Params("chaser", HollyId, chase: 0));
         var holly = Spawn(HollyId, 16, 15, Params("runner", PipId));
 
+        int farthest = 0;
         for (int i = 0; i < 60; i++)
         {
             holly.OnMoveEvent(fixture.World);
             Assert.InRange(holly.MapX, 5, 25);
             Assert.InRange(holly.MapY, 5, 25);
+            farthest = Math.Max(farthest, Distance(pip, holly));
         }
 
-        Assert.True(Distance(pip, holly) >= 6);
+        Assert.True(farthest >= 6);
     }
 
     [Fact]

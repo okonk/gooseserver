@@ -5,6 +5,7 @@ using Goose;
 public static class RaidTiles
 {
     private static readonly (int X, int Y)[] Steps = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly (int X, int Y)[] WalkSteps = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
 
     public static int Chebyshev(int ax, int ay, int bx, int by) => Math.Max(Math.Abs(ax - bx), Math.Abs(ay - by));
 
@@ -13,7 +14,7 @@ public static class RaidTiles
     public static int WalkDistance(Map map, int fromX, int fromY, int toX, int toY, int max)
     {
         if (fromX == toX && fromY == toY) return 0;
-        if (Math.Abs(fromX - toX) + Math.Abs(fromY - toY) > max) return int.MaxValue;
+        if (Chebyshev(fromX, fromY, toX, toY) > max) return int.MaxValue;
 
         var seen = new HashSet<(int, int)> { (fromX, fromY) };
         var frontier = new List<(int X, int Y)> { (fromX, fromY) };
@@ -22,9 +23,10 @@ public static class RaidTiles
             var next = new List<(int X, int Y)>();
             foreach (var (x, y) in frontier)
             {
-                foreach (var (dx, dy) in Steps)
+                foreach (var (dx, dy) in WalkSteps)
                 {
                     int nx = x + dx, ny = y + dy;
+                    if (dx != 0 && dy != 0 && (map.IsTileStaticBlocked(x + dx, y) || map.IsTileStaticBlocked(x, y + dy))) continue;
                     if (nx == toX && ny == toY) return step;
                     if (!seen.Add((nx, ny)) || map.IsTileStaticBlocked(nx, ny)) continue;
                     next.Add((nx, ny));

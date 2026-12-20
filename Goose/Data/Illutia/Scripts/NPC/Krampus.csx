@@ -164,6 +164,7 @@ public class Krampus : BaseNPCScript
         npc.Properties[ShieldTag] = world.TimeNow + (long)(p.ShieldSeconds * world.TimerFrequency);
         if (p.ThroneTile is [var x, var y] && (npc.MapX != x || npc.MapY != y) && RaidTiles.IsFree(npc.Map, x, y))
             npc.MoveTo(world, x, y);
+        npc.FaceTo(Direction.Down, world);
         Say(npc, world, "Krampus retreats to his throne behind a wall of stolen gifts! Every blow is turned back on its striker!");
         ShieldPulse(npc, world);
     }
