@@ -15,9 +15,8 @@
     // Boss trophies whose drop rate (in percent) rises by each reached tier's dropBonus.
     "bonusDropItems": [968, 969, 970, 971, 972, 973, 974, 975, 976, 977]
   },
-  // Stays off until the raid NPC templates, spells and map positions are final.
   "raid": {
-    "enabled": false,
+    "enabled": true,
     "map": 65,
     "duskWarningHour": 19,
     "nextWaveDelaySeconds": 60,
