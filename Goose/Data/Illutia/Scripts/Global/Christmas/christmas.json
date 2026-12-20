@@ -9,9 +9,11 @@
       { "at": 15000, "xpBonus": 0.5, "message": "The tree glows and everyone earns +50% experience!" },
       { "at": 30000, "xpBonus": 0, "message": "The tree grows taller!" },
       { "at": 60000, "xpBonus": 0.5, "message": "The tree sparkles with lights and everyone earns another +50% experience!" },
-      { "at": 100000, "xpBonus": 0, "message": "The tree is complete! Fireworks light up the sky!" }
+      { "at": 100000, "xpBonus": 0, "dropBonus": 10, "message": "The tree is complete! Fireworks light up the sky and the bosses drop their treasures more often!" }
     ],
-    "fireworksAnimation": []
+    "fireworksAnimation": [],
+    // Boss trophies whose drop rate (in percent) rises by each reached tier's dropBonus.
+    "bonusDropItems": [968, 969, 970, 971, 972, 973, 974, 975, 976, 977]
   },
   // Stays off until the raid NPC templates, spells and map positions are final.
   "raid": {

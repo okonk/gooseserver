@@ -1,5 +1,8 @@
 #load "../Global/Christmas/RaidTiles.csx"
 #load "../Global/Christmas/ChristmasBoss.csx"
+#load "../Global/Christmas/ChristmasConfig.csx"
+#load "../Global/Christmas/TreeGoal.csx"
+#load "../Global/Christmas/BossDrops.csx"
 using System;
 using System.Linq;
 using System.Text.Json;
@@ -89,8 +92,11 @@ public class GoblinWarchief : BaseNPCScript
         }
     }
 
-    public override void OnKilledEvent(NPC npc, ICharacter killer, GameWorld world) =>
+    public override void OnKilledEvent(NPC npc, ICharacter killer, GameWorld world)
+    {
         Say(npc, world, "The Goblin Warchief has fallen! The camp is in chaos.");
+        BossDrops.Boost(npc, world);
+    }
 
     private static void Summon(NPC boss, int[] templates, GameWorld world, bool aggro)
     {

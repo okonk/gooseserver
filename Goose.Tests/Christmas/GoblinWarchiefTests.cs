@@ -16,7 +16,7 @@ public class GoblinWarchiefTests : IDisposable
         var scripts = Path.Combine(fixture.DataDirectory, "Scripts");
         Directory.CreateDirectory(Path.Combine(scripts, "Global", "Christmas"));
         Directory.CreateDirectory(Path.Combine(scripts, "NPC"));
-        foreach (var file in new[] { "Global/Christmas/RaidTiles.csx", "Global/Christmas/ChristmasBoss.csx", "NPC/GoblinWarchief.csx", "NPC/ChristmasBoss.csx" })
+        foreach (var file in new[] { "Global/Christmas/RaidTiles.csx", "Global/Christmas/ChristmasBoss.csx", "Global/Christmas/ChristmasConfig.csx", "Global/Christmas/TreeGoal.csx", "Global/Christmas/BossDrops.csx", "NPC/GoblinWarchief.csx", "NPC/ChristmasBoss.csx" })
             File.Copy(Path.Combine(ChristmasRaidKit.ShippedDataDirectory, "Scripts", file), Path.Combine(scripts, file), overwrite: true);
         map = fixture.AddBaseMap(66, "Frostfang Pass", 40, 40);
         foreach (var (id, name) in new[] { (WarriorId, "Goblin Warrior"), (FirethrowerId, "Goblin Firethrower"), (HexerId, "Goblin Hexer") })

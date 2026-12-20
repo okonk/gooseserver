@@ -83,4 +83,23 @@ public class QuestTalkToNpcTurnInTests
 
         Assert.Equal(1, player.QuestProgress.Single(p => p.Requirement.Quest.Id == quest.Id).Value);
     }
+
+    [Fact]
+    public void A_repeatable_greeting_at_its_own_npc_shows_its_line_every_click_and_credits_the_errand_once()
+    {
+        using var world = new TestWorldFixture();
+        var (player, errand) = Setup(world);
+        var greeting = new Quest { Id = 90, Name = "A Cold Merchant", Description = "desc", PassText = "found me", FailText = "fail", Repeatable = true };
+        greeting.Requirements.Add(new QuestRequirement { Id = 97, Quest = greeting, Type = RequirementType.TalkToNPC, Value = DestinationTemplateId, Value2 = 1 });
+        var destination = Npc(DestinationTemplateId);
+        destination.Quests = [greeting];
+
+        QuestWindow.Handle(destination, player, world.World);
+        var first = player.Windows.OfType<QuestWindow>().Last().GetCurrentText(player, world.World);
+        QuestWindow.Handle(destination, player, world.World);
+        var second = player.Windows.OfType<QuestWindow>().Last().GetCurrentText(player, world.World);
+
+        Assert.Equal(("found me", "found me"), (first, second));
+        Assert.Equal(2, player.QuestProgress.Single(p => p.Requirement.Quest.Id == errand.Id).Value);
+    }
 }

@@ -1,4 +1,7 @@
 #load "../Global/Christmas/ChristmasBoss.csx"
+#load "../Global/Christmas/ChristmasConfig.csx"
+#load "../Global/Christmas/TreeGoal.csx"
+#load "../Global/Christmas/BossDrops.csx"
 using System.Text.Json;
 using Goose;
 using Goose.Scripting;
@@ -33,6 +36,9 @@ public class ChristmasBossNPC : BaseNPCScript
 
     public override void OnAttackEvent(NPC npc, GameWorld world) =>
         ChristmasBoss.Attack(npc, Settings(npc).HitPercent, world);
+
+    public override void OnKilledEvent(NPC npc, ICharacter killer, GameWorld world) =>
+        BossDrops.Boost(npc, world);
 }
 
 return typeof(ChristmasBossNPC);

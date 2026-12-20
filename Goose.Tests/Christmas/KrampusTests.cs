@@ -17,7 +17,7 @@ public class KrampusTests : IDisposable
         var scripts = Path.Combine(fixture.DataDirectory, "Scripts");
         Directory.CreateDirectory(Path.Combine(scripts, "Global", "Christmas"));
         Directory.CreateDirectory(Path.Combine(scripts, "NPC"));
-        foreach (var file in new[] { "Global/Christmas/RaidTiles.csx", "Global/Christmas/GoblinMagic.csx", "Global/Christmas/ChristmasBoss.csx", "NPC/Krampus.csx", "NPC/GoblinSpawner.csx", "NPC/FrenziedGoblin.csx" })
+        foreach (var file in new[] { "Global/Christmas/RaidTiles.csx", "Global/Christmas/GoblinMagic.csx", "Global/Christmas/ChristmasBoss.csx", "Global/Christmas/ChristmasConfig.csx", "Global/Christmas/TreeGoal.csx", "Global/Christmas/BossDrops.csx", "NPC/Krampus.csx", "NPC/GoblinSpawner.csx", "NPC/FrenziedGoblin.csx" })
             File.Copy(Path.Combine(ChristmasRaidKit.ShippedDataDirectory, "Scripts", file), Path.Combine(scripts, file), overwrite: true);
         map = fixture.AddBaseMap(68, "Throne Room", 40, 40);
         var minionScript = fixture.World.ScriptHandler.GetScript<INPCScript>("Scripts/NPC/FrenziedGoblin.csx");

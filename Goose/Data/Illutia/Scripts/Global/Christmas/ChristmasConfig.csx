@@ -148,6 +148,7 @@ public sealed class TreeTier
 {
     public long At { get; set; }
     public double XpBonus { get; set; }
+    public double DropBonus { get; set; }
     public string Message { get; set; } = "";
 }
 
@@ -159,6 +160,7 @@ public sealed class ChristmasGoalConfig
     public int[] StageBodies { get; set; } = [];
     public TreeTier[] Tiers { get; set; } = [];
     public int[] FireworksAnimation { get; set; } = [];
+    public int[] BonusDropItems { get; set; } = [];
 }
 
 public sealed class ChristmasConfig
@@ -281,6 +283,8 @@ public sealed class ChristmasConfig
                 throw new JsonException("Christmas goal.tiers must be positive and strictly ascending");
         if (goal.StageBodies.Length != 0 && goal.StageBodies.Length != goal.Tiers.Length + 1)
             throw new JsonException("Christmas goal.stageBodies needs one body per tier plus the starting stage");
+        if (goal.BonusDropItems is null || goal.Tiers.Any(t => t.DropBonus < 0))
+            throw new JsonException("Christmas goal.bonusDropItems must not be null and tier dropBonus must not be negative");
     }
 
     private static bool IsTile(int[] tile) => tile is { Length: 2 };

@@ -24,13 +24,13 @@ const real = realBundles;
 
 test('the icon index groups every key in the real bundle into its sheet file', { ...skipWithoutBundles }, () => {
   const entries = Gallery.iconEntries(real.icons);
-  assert.equal(entries.length, 4827);
-  assert.equal(Object.keys(real.icons.rects).length, 4827);
+  assert.equal(entries.length, 4853);
+  assert.equal(Object.keys(real.icons.rects).length, 4853);
 
   const sheets = Gallery.iconSheets(entries);
-  assert.equal(sheets.length, 125);
+  assert.equal(sheets.length, 128);
   // The counts partition the bundle: no key is dropped and none is counted twice.
-  assert.equal(sheets.reduce((sum, s) => sum + s.count, 0), 4827);
+  assert.equal(sheets.reduce((sum, s) => sum + s.count, 0), 4853);
   // And each count really is the number of entries for that sheet.
   sheets.forEach((s) => {
     assert.equal(entries.filter((e) => e.sheet === s.sheet).length, s.count);
@@ -83,7 +83,7 @@ test('a part tile shows the clip Sprites.clipCandidates would pick', () => {
 
 test('the effect index is one tile per id, at frame 0', { ...skipWithoutBundles }, () => {
   const entries = Gallery.effectEntries(real.effects);
-  assert.equal(entries.length, 433);
+  assert.equal(entries.length, 434);
   entries.forEach((e) => {
     assert.deepEqual(e.rect, real.effects.rects[e.id + ':0']);
   });

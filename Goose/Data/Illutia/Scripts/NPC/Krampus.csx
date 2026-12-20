@@ -1,6 +1,9 @@
 #load "../Global/Christmas/RaidTiles.csx"
 #load "../Global/Christmas/GoblinMagic.csx"
 #load "../Global/Christmas/ChristmasBoss.csx"
+#load "../Global/Christmas/ChristmasConfig.csx"
+#load "../Global/Christmas/TreeGoal.csx"
+#load "../Global/Christmas/BossDrops.csx"
 using System;
 using System.Linq;
 using System.Text.Json;
@@ -199,6 +202,7 @@ public class Krampus : BaseNPCScript
     {
         Cleanup(npc, world);
         Say(npc, world, "Krampus has been defeated! The ice begins to melt.");
+        BossDrops.Boost(npc, world);
     }
 
     private static void Reset(NPC npc, GameWorld world)
