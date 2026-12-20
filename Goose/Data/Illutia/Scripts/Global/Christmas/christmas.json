@@ -35,7 +35,7 @@
       "torchbearer": { "template": 532, "capPerHit": 200000, "hits": 8, "hitPercent": 0.08 },
       "shaman":      { "template": 534, "capPerHit": 200000, "hits": 6, "hitPercent": 0 },
       "snatcher":    { "template": 535, "capPerHit": 200000, "hits": 15, "hitPercent": 0 },
-      "captain":     { "template": 536, "capPerHit": 200000, "hits": 200, "hitPercent": 0.1 }
+      "captain":     { "template": 536, "capPerHit": 200000, "hits": 100, "hitPercent": 0.1 }
     },
     "snatcher": { "range": 4, "attackSeconds": 1, "fleeMoveSeconds": 0.35, "blinkStuckSeconds": 2, "blinkCooldownSeconds": 5, "blinkTiles": 4, "blinkAnimation": [] },
     "escort": { "leashTiles": 3, "treeGuardTiles": 3, "catchUpSeconds": 4, "catchUpCooldownSeconds": 10, "boltAnimation": [65025, 0], "torchTargetClasses": [5, 4, 2, 3], "boltSplashRadius": 1, "burnEffect": 0, "blinkAnimation": [] },

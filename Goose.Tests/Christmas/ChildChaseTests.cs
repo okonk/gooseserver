@@ -80,4 +80,15 @@ public class ChildChaseTests : IDisposable
         Assert.Equal(Direction.Right, pip.Facing);
         Assert.Equal(Direction.Left, holly.Facing);
     }
+
+    [Fact]
+    public void Runner_caught_against_the_area_edge_slips_around_the_chaser()
+    {
+        var pip = Spawn(PipId, 6, 15, Params("chaser", HollyId, chase: 0));
+        var holly = Spawn(HollyId, 5, 15, Params("runner", PipId));
+
+        for (int i = 0; i < 10; i++) holly.OnMoveEvent(fixture.World);
+
+        Assert.True(Distance(pip, holly) >= 4, $"holly stuck at {holly.MapX},{holly.MapY}");
+    }
 }

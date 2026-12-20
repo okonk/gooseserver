@@ -124,10 +124,8 @@ public class ChildChase : BaseNPCScript
 
     private static bool Step(NPC npc, ChaseParams p, int x, int y, GameWorld world)
     {
-        var direction = npc.PathStepTo(x, y, world, (bx, by) => !InArea(p, bx, by));
-        if (direction is null) return false;
-        npc.StepTo(direction.Value, world);
-        return true;
+        var direction = npc.PathStepTo(x, y, world, (bx, by) => !InArea(p, bx, by) || npc.Map.GetCharacterAt(bx, by) is not null);
+        return direction is not null && npc.StepTo(direction.Value, world);
     }
 
     private static void Face(NPC npc, int x, int y, GameWorld world)
