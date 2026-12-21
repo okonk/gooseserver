@@ -6,7 +6,7 @@ namespace Goose.Tests.Christmas;
 [Collection("NLog")]
 public class GoblinWarchiefTests : IDisposable
 {
-    private const int WarriorId = 98001, FirethrowerId = 98002, HexerId = 98003, WarchiefId = 98010;
+    private const int WarriorId = 98001, FirethrowerId = 98002, HexerId = 98003, WarchiefId = 98010, RootId = 98011;
     private readonly TestWorldFixture fixture = new();
     private readonly Map map;
     private readonly NPCTemplate warchiefTemplate;
@@ -16,16 +16,26 @@ public class GoblinWarchiefTests : IDisposable
         var scripts = Path.Combine(fixture.DataDirectory, "Scripts");
         Directory.CreateDirectory(Path.Combine(scripts, "Global", "Christmas"));
         Directory.CreateDirectory(Path.Combine(scripts, "NPC"));
-        foreach (var file in new[] { "Global/Christmas/RaidTiles.csx", "Global/Christmas/ChristmasBoss.csx", "Global/Christmas/ChristmasConfig.csx", "Global/Christmas/TreeGoal.csx", "Global/Christmas/BossDrops.csx", "NPC/GoblinWarchief.csx", "NPC/ChristmasBoss.csx" })
+        foreach (var file in new[] { "Global/Christmas/RaidTiles.csx", "Global/Christmas/GoblinMagic.csx", "Global/Christmas/ChristmasBoss.csx", "Global/Christmas/ChristmasConfig.csx", "Global/Christmas/TreeGoal.csx", "Global/Christmas/BossDrops.csx", "NPC/GoblinWarchief.csx", "NPC/ChristmasBoss.csx" })
             File.Copy(Path.Combine(ChristmasRaidKit.ShippedDataDirectory, "Scripts", file), Path.Combine(scripts, file), overwrite: true);
         map = fixture.AddBaseMap(66, "Frostfang Pass", 40, 40);
         foreach (var (id, name) in new[] { (WarriorId, "Goblin Warrior"), (FirethrowerId, "Goblin Firethrower"), (HexerId, "Goblin Hexer") })
             fixture.AddNpcTemplate(id, name, t => t.AggroRange = 0);
+        fixture.AddBaseSpellEffect(RootId, "Warchief Quake Root", e =>
+        {
+            e.EffectType = SpellEffect.EffectTypes.Root;
+            e.TargetType = SpellEffect.TargetTypes.Target;
+            e.Effected = SpellEffect.SpellEffected.Player;
+            e.Duration = 8;
+            e.HPFormula = "0";
+            e.MPFormula = "0";
+            e.SPFormula = "0";
+        });
         var script = fixture.World.ScriptHandler.GetScript<INPCScript>("Scripts/NPC/GoblinWarchief.csx");
         warchiefTemplate = fixture.AddNpcTemplate(WarchiefId, "Goblin Warchief", t =>
         {
             t.Script = script;
-            t.ScriptParams = $"{{\"guards\": [{WarriorId}, {WarriorId}, {FirethrowerId}, {HexerId}], \"reinforcements\": [{WarriorId}, {WarriorId}, {FirethrowerId}], \"enrageAttackSpeed\": 1.0, \"capPerHit\": 200000, \"hitsPerPlayer\": 60, \"range\": 12, \"hitPercent\": 0.08, \"enragedHitPercent\": 0.12, \"resetSeconds\": 30}}";
+            t.ScriptParams = $"{{\"guards\": [{WarriorId}, {WarriorId}, {FirethrowerId}, {HexerId}], \"reinforcements\": [{WarriorId}, {WarriorId}, {FirethrowerId}], \"enrageAttackSpeed\": 1.0, \"capPerHit\": 200000, \"hitsPerPlayer\": 60, \"range\": 12, \"hitPercent\": 0.08, \"enragedHitPercent\": 0.12, \"resetSeconds\": 30, \"quakeSeconds\": 20, \"quakeSize\": 3, \"quakeDuration\": 3, \"quakePercent\": 0.1, \"quakeRootEffect\": {RootId}, \"bloodlustAt\": 0.15, \"bloodlustHitPercent\": 0.3, \"bloodlustHealPercent\": 0.05}}";
             t.AggroRange = 0;
             t.AttackSpeed = 1.5;
             t.AttackRange = 1;
@@ -104,6 +114,78 @@ public class GoblinWarchiefTests : IDisposable
     }
 
     private void Tick(NPC boss) => boss.Script!.Object.GetType().GetMethod("BossTick")!.Invoke(boss.Script.Object, new object[] { boss, fixture.World });
+
+    private static bool Rooted(Player player) => player.Buffs.Any(b => b.SpellEffect.ID == RootId);
+
+    private void Quake(NPC boss)
+    {
+        boss.Properties["warchiefNextQuake"] = fixture.World.TimeNow - 1;
+        Tick(boss);
+    }
+
+    private void RunFor(double seconds)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.Elapsed.TotalSeconds < seconds)
+        {
+            fixture.World.EventHandler.Update(fixture.World);
+            Thread.Sleep(5);
+        }
+    }
+
+    [Fact]
+    public void Leaps_beside_a_player_and_roots_everyone_in_the_quake()
+    {
+        var boss = SpawnWarchief();
+        var target = Fighter(30, 30, "Target");
+        var beside = Fighter(31, 30, "Beside");
+        var far = Fighter(30, 20, "Far");
+        far.MapX = 2;
+        map.SetCharacter(null, 30, 20);
+        map.SetCharacter(far, 2, 20);
+
+        Quake(boss);
+
+        Assert.True(Math.Max(Math.Abs(boss.MapX - target.MapX), Math.Abs(boss.MapY - target.MapY)) <= 3);
+        var zone = Assert.Single(map.GroundZones.All);
+        Assert.Equal(("earthquake", 49), (zone.Effect.ZoneStyle, zone.Tiles.Count));
+        Assert.True(Rooted(target));
+        Assert.True(Rooted(beside));
+        Assert.False(Rooted(far));
+    }
+
+    [Fact]
+    public void Quake_hurts_a_tenth_each_second_and_frees_players_when_it_ends()
+    {
+        var boss = SpawnWarchief();
+        var target = Fighter(30, 30, "Target");
+        Quake(boss);
+
+        RunFor(2.5);
+        Assert.Equal(100000 - 2 * 10000, target.CurrentHP);
+        Assert.True(Rooted(target));
+
+        RunFor(1.5);
+        Assert.False(Rooted(target));
+        Assert.Empty(map.GroundZones.All);
+    }
+
+    [Fact]
+    public void Bloodlust_hits_for_thirty_percent_and_heals_him_on_each_hit()
+    {
+        var boss = SpawnWarchief();
+        var player = Fighter(boss.MapX, boss.MapY - 1, "Tank");
+        HitTo(boss, 0.1, player);
+        long before = boss.CurrentHP;
+        boss.AggroTarget = player;
+
+        boss.AttackEvent = null;
+        boss.OnAttackEvent(fixture.World);
+
+        Assert.Equal(100000 - 30000, player.CurrentHP);
+        Assert.Equal(before + (long)Math.Ceiling(boss.MaxHP * 0.05), boss.CurrentHP);
+        Assert.Equal(1.0, boss.AttackSpeed);
+    }
 
     [Fact]
     public void Health_is_sixty_capped_hits_per_player_and_grows_keeping_the_percentage()
