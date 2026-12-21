@@ -288,9 +288,13 @@ public class ChristmasRaidTests
         Assert.Equal(raider.MaxHP - ChristmasRaidKit.Cap, raider.CurrentHP);
     }
 
-    private static (ChristmasRaidKit Kit, NPC Captain, NPC Raider, Player Fighter) CaptainWave()
+    private static (ChristmasRaidKit Kit, NPC Captain, NPC Raider, Player Fighter) CaptainWave(Action<System.Text.Json.Nodes.JsonObject>? configure = null)
     {
-        var (kit, _) = NightWithWave(raid => raid["captainAfterHour"] = 20);
+        var (kit, _) = NightWithWave(raid =>
+        {
+            raid["captainAfterHour"] = 20;
+            configure?.Invoke(raid);
+        });
         var captain = Assert.Single(kit.Npcs(ChristmasRaidKit.CaptainId));
         var raider = kit.Npcs(ChristmasRaidKit.RaiderId).First();
         var fighter = kit.PlayerAt(raider.MapX + 1, raider.MapY, "Fighter");
@@ -346,6 +350,23 @@ public class ChristmasRaidTests
 
         kit.Hit(raider, fighter, 1_000_000);
         Assert.Equal(raider.MaxHP - ChristmasRaidKit.Cap / 2, raider.CurrentHP);
+    }
+
+    [Fact]
+    public void War_scream_glows_on_buffed_goblins_until_it_fades()
+    {
+        var (kit, captain, raider, fighter) = CaptainWave(raid =>
+            raid["warScream"] = System.Text.Json.Nodes.JsonNode.Parse("{\"seconds\": 1, \"animation\": [815024, 0], \"pulseSeconds\": 2}"));
+        using var _k = kit;
+        var watcher = (Goose.Testing.TestWorldFixture.CapturingPlayer)fighter;
+        captain.CurrentHP = captain.MaxHP / 2;
+
+        kit.Tick();
+        kit.Tick(0.25);
+        Assert.Contains(watcher.Sent, m => m.Contains("SPP" + raider.LoginID + ",815024,0"));
+
+        kit.Tick(1);
+        Assert.Contains(watcher.Sent, m => m.Contains("The goblins' fury fades."));
     }
 
     [Fact]

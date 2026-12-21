@@ -31,6 +31,7 @@ public sealed class RaidMob
     public long NextScreamAt { get; set; }
     public long EmpoweredUntil { get; set; }
     public long NextZoneAt { get; set; }
+    public long NextPulseAt { get; set; }
 }
 
 public sealed class HouseRaid
@@ -66,6 +67,7 @@ public class ChristmasRaidController : BaseGlobalScript
     private readonly HashSet<int> looted = [];
     private readonly HashSet<Player> nightDefenders = [];
     private long lastTickAt;
+    private long screamFadesAt;
     private long shelterSince;
 
     public bool Active { get; private set; }
@@ -142,9 +144,20 @@ public class ChristmasRaidController : BaseGlobalScript
         if (!Active) return;
         UpdateShelter(world, cfg, map, now);
 
+        if (screamFadesAt > 0 && now >= screamFadesAt)
+        {
+            screamFadesAt = 0;
+            Announce(world, map, "The goblins' fury fades.");
+        }
+
         foreach (var mob in mobs.Values.ToList())
         {
             if (mob.Npc.State != NPC.States.Alive) continue;
+            if (now < mob.EmpoweredUntil && now >= mob.NextPulseAt)
+            {
+                mob.NextPulseAt = now + Ticks(world, cfg.WarScream.PulseSeconds);
+                GoblinMagic.ShowSpell(world, mob.Npc, cfg.WarScream.Animation);
+            }
             if (mob.Role == RaidRole.Snatcher && mob.House is { Phase: SnatchPhase.Looting } house)
                 AttackTree(world, cfg, map, mob, house, now);
             else if (mob.Role == RaidRole.Shaman)
@@ -191,6 +204,7 @@ public class ChristmasRaidController : BaseGlobalScript
         NightOver = false;
         WaveCount = 0;
         CaptainSpawned = false;
+        screamFadesAt = 0;
         Current = null;
         NextWaveAt = world.TimeNow;
         looted.Clear();
@@ -504,9 +518,11 @@ public class ChristmasRaidController : BaseGlobalScript
         foreach (var goblin in goblins)
         {
             goblin.EmpoweredUntil = now + Ticks(world, cfg.WarScream.Seconds);
-            GoblinMagic.ShowSpell(world, goblin.Npc, cfg.WarScream.Animation);
+            goblin.NextPulseAt = now;
         }
+        screamFadesAt = now + Ticks(world, cfg.WarScream.Seconds);
         world.SendToMap(map, P.Attack(captain.Npc));
+        GoblinMagic.ShowSpell(world, captain.Npc, cfg.WarScream.Animation);
         Announce(world, map, "The Raid Captain lets out a war scream! His goblins hit twice as hard and shrug off blows!");
     }
 

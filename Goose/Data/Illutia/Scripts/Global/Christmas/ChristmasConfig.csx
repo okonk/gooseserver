@@ -88,6 +88,7 @@ public sealed class RaidWarScreamConfig
     public double DamageMultiplier { get; set; } = 2;
     public double DamageTaken { get; set; } = 0.5;
     public int[] Animation { get; set; } = [];
+    public double PulseSeconds { get; set; } = 2;
 }
 
 public sealed class RaidTreeConfig
