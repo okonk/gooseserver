@@ -141,7 +141,7 @@ public class AmbienceCommandTests
         Assert.True(ctx.Fixture.RunCommand(ctx.Gm, "/setweather hail"));
         Assert.True(ctx.Fixture.RunCommand(ctx.Gm, "/setweather 7"));
 
-        Assert.Equal(2, ctx.Gm.Sent.Count(s => s.StartsWith("$7Unknown weather. Use: Clear, Rain, Fog, Storm, Snow.")));
+        Assert.Equal(2, ctx.Gm.Sent.Count(s => s.StartsWith("$7Unknown weather. Use: Clear, Rain, Fog, Storm, Snow, Blizzard.")));
         Assert.DoesNotContain(ctx.Gm.Sent, s => s.StartsWith("AMB"));
     }
 

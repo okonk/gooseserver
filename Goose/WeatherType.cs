@@ -6,6 +6,7 @@ namespace Goose
         Rain = 1,
         Fog = 2,
         Storm = 3,
-        Snow = 4
+        Snow = 4,
+        Blizzard = 5
     }
 }
