@@ -131,7 +131,7 @@ public sealed class ChristmasRaidKit : IDisposable
                 ["captain"] = new { template = CaptainId, capPerHit = Cap, hits = 20 },
             },
             snatcher = new { range = 2, attackSeconds = 1, fleeMoveSeconds = 0.2, blinkStuckSeconds = 0, blinkCooldownSeconds = 0, blinkTiles = 4 },
-            escort = new { leashTiles = 3, treeGuardTiles = 3, catchUpSeconds = 0, catchUpCooldownSeconds = 0 },
+            escort = new { leashTiles = 3, treeGuardTiles = 3, catchUpSeconds = 0, blinkCooldownSeconds = 0 },
             reach = new { tiles = 4, fleeingTiles = 6 },
             shaman = new { healHits = 1, healSeconds = 1 },
             tree = new { template = TreeId, seconds = 3, stageBodies = new[] { 501, 502, 503 } },

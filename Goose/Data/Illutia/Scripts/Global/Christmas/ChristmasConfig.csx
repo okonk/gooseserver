@@ -43,7 +43,7 @@ public sealed class RaidSnatcherConfig
     public double FleeMoveSeconds { get; set; } = 0.25;
     public double BlinkStuckSeconds { get; set; } = 2;
     public double BlinkCooldownSeconds { get; set; } = 5;
-    public int BlinkTiles { get; set; } = 4;
+    public int BlinkTiles { get; set; } = 3;
     public int[] BlinkAnimation { get; set; } = [];
 }
 
@@ -52,8 +52,13 @@ public sealed class RaidEscortConfig
     public int LeashTiles { get; set; } = 3;
     public int TreeGuardTiles { get; set; } = 3;
     public int GuardTiles { get; set; } = 6;
+    public int PatrolTiles { get; set; } = 3;
+    public double PatrolPauseSeconds { get; set; } = 3;
     public double CatchUpSeconds { get; set; } = 4;
-    public double CatchUpCooldownSeconds { get; set; } = 10;
+    public double CatchUpMoveSeconds { get; set; } = 0.35;
+    public double StuckSeconds { get; set; } = 2;
+    public int BlinkTiles { get; set; } = 3;
+    public double BlinkCooldownSeconds { get; set; } = 5;
     public int[] BoltAnimation { get; set; } = [];
     public int[] TorchTargetClasses { get; set; } = [];
     public int BoltSplashRadius { get; set; } = 1;
@@ -272,8 +277,8 @@ public sealed class ChristmasConfig
         if (raid.Snatcher is null || raid.Snatcher.Range < 1 || raid.Snatcher.AttackSeconds <= 0 ||
             raid.Snatcher.FleeMoveSeconds <= 0 || raid.Snatcher.BlinkTiles < 1)
             throw new JsonException("Christmas raid.snatcher range, attackSeconds, fleeMoveSeconds and blinkTiles must be > 0");
-        if (raid.Escort is null || raid.Escort.LeashTiles < 1 || raid.Escort.TreeGuardTiles < 0)
-            throw new JsonException("Christmas raid.escort leashTiles must be > 0");
+        if (raid.Escort is null || raid.Escort.LeashTiles < 1 || raid.Escort.TreeGuardTiles < 0 || raid.Escort.CatchUpMoveSeconds <= 0)
+            throw new JsonException("Christmas raid.escort leashTiles and catchUpMoveSeconds must be > 0");
         if (raid.Reach is null || raid.Reach.Tiles < 1 || raid.Reach.FleeingTiles < 1)
             throw new JsonException("Christmas raid.reach tiles must be > 0");
         if (raid.Shaman is null || raid.Shaman.HealSeconds <= 0 || raid.Shaman.HealHits < 0)

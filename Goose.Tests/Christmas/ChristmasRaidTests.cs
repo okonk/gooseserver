@@ -526,6 +526,30 @@ public class ChristmasRaidTests
     }
 
     [Fact]
+    public void While_the_snatcher_loots_an_idle_escort_patrols_around_the_door()
+    {
+        var (kit, _) = NightWithWave(raid => raid["escort"]!["patrolPauseSeconds"] = 0);
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        var door = house == 0 ? (X: 20, Y: 20) : (X: 30, Y: 30);
+        WalkSnatcherToTree(kit, house);
+        kit.Tick();
+
+        var raider = kit.Npcs(ChristmasRaidKit.RaiderId).First();
+        kit.Teleport(raider, door.X, door.Y + 1);
+        var visited = new HashSet<(int, int)>();
+        for (int i = 0; i < 40; i++)
+        {
+            kit.MoveAll();
+            visited.Add((raider.MapX, raider.MapY));
+            Assert.True(Math.Max(Math.Abs(raider.MapX - door.X), Math.Abs(raider.MapY - door.Y)) <= 3);
+        }
+
+        Assert.Null(raider.AggroTarget);
+        Assert.True(visited.Count >= 6, $"only visited {visited.Count} tiles");
+    }
+
+    [Fact]
     public void While_the_snatcher_loots_a_ranged_goblin_in_range_holds_its_ground()
     {
         var (kit, _) = NightWithWave();
@@ -590,6 +614,61 @@ public class ChristmasRaidTests
 
         Assert.NotEqual(NPC.States.Alive, raider.State);
         Assert.Contains(listener.Sent, m => m.Contains("retreat to the pass"));
+    }
+
+    [Fact]
+    public void Snatcher_does_not_blink_further_than_blink_tiles()
+    {
+        var (kit, _) = NightWithWave(raid => raid["snatcher"]!["blinkTiles"] = 2);
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        FleeClearOfEscort(kit);
+        var snatcher = Snatcher(kit);
+        var start = (snatcher.MapX, snatcher.MapY);
+        var path = kit.Map.FindPath(snatcher.MapX, snatcher.MapY, 20, 38)!;
+        kit.PlayerAt(path[0].X, path[0].Y, "Blocker");
+        kit.PlayerAt(path[1].X, path[1].Y, "Second");
+
+        snatcher.OnMoveEvent(kit.World);
+
+        Assert.Equal(start, (snatcher.MapX, snatcher.MapY));
+    }
+
+    [Fact]
+    public void A_straggling_escort_speeds_up_instead_of_teleporting()
+    {
+        var (kit, _) = NightWithWave(raid => raid["escort"]!["catchUpMoveSeconds"] = 0.35);
+        using var _k = kit;
+        var raider = kit.Npcs(ChristmasRaidKit.RaiderId).First();
+        kit.Teleport(raider, 5, 30);
+
+        raider.OnMoveEvent(kit.World);
+
+        Assert.True(Tiles.Chebyshev((5, 30), (raider.MapX, raider.MapY)) <= 1);
+        Assert.Equal(0.35, raider.MoveSpeed, 3);
+    }
+
+    [Fact]
+    public void A_stuck_escort_blinks_just_past_what_blocks_it()
+    {
+        var (kit, _) = NightWithWave(raid => raid["escort"]!["stuckSeconds"] = 0);
+        using var _k = kit;
+        var raider = kit.Npcs(ChristmasRaidKit.RaiderId).First();
+        for (int x = 3; x <= 12; x++)
+        {
+            kit.Map.SetTile(x, 29, new BlockedTile());
+            kit.Map.SetTile(x, 31, new BlockedTile());
+        }
+        kit.Map.SetTile(3, 30, new BlockedTile());
+        kit.Teleport(raider, 5, 30);
+        kit.PlayerAt(6, 30, "Blocker");
+
+        raider.OnMoveEvent(kit.World);
+        raider.OnMoveEvent(kit.World);
+
+        Assert.Equal((7, 30), (raider.MapX, raider.MapY));
     }
 
     [Fact]
