@@ -307,6 +307,30 @@ public class ChristmasRaidTests
         Assert.Equal(1, Tiles.Chebyshev(start, (snatcher.MapX, snatcher.MapY)));
     }
 
+    [Fact]
+    public void Fleeing_snatcher_boxed_in_by_its_escort_swaps_past_it()
+    {
+        var (kit, _) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        var snatcher = Snatcher(kit);
+        var raider = kit.Npcs(ChristmasRaidKit.RaiderId).First();
+        FleeClearOfEscort(kit);
+        kit.Teleport(snatcher, 10, 30);
+        kit.Teleport(raider, 10, 31);
+        foreach (var (x, y) in new[] { (9, 30), (11, 30), (10, 29), (9, 31), (11, 31) })
+            kit.Map.SetTile(x, y, new BlockedTile());
+
+        snatcher.OnMoveEvent(kit.World);
+
+        Assert.Equal((10, 31), (snatcher.MapX, snatcher.MapY));
+        Assert.Equal((10, 30), (raider.MapX, raider.MapY));
+        Assert.Same(snatcher, kit.Map.GetCharacterAt(10, 31));
+        Assert.Same(raider, kit.Map.GetCharacterAt(10, 30));
+    }
+
     private static void FleeClearOfEscort(ChristmasRaidKit kit)
     {
         int x = 1;
@@ -412,6 +436,35 @@ public class ChristmasRaidTests
 
         Assert.Same(fighter, raider.AggroTarget);
         Assert.True(Tiles.Walk(kit.Map, raider, fighter) <= 1);
+    }
+
+    [Fact]
+    public void After_a_save_a_ranged_goblin_in_range_holds_its_ground()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        var door = house == 0 ? (X: 20, Y: 20) : (X: 30, Y: 30);
+        WalkSnatcherToTree(kit, house);
+        kit.Tick();
+        var snatcher = Snatcher(kit);
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = snatcher.MapX + 1;
+        tp.MapY = snatcher.MapY;
+        kit.Map.SetCharacter(tp, tp.MapX, tp.MapY);
+        for (int i = 0; i < 3; i++) kit.Hit(snatcher, tp, 1_000_000);
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = 1;
+        tp.MapY = 1;
+
+        var torch = kit.Npcs(ChristmasRaidKit.RaiderId).First();
+        torch.AttackRange = 10;
+        kit.Teleport(torch, door.X - 3, door.Y + 1);
+        var fighter = kit.PlayerAt(door.X + 5, door.Y + 1, "Fighter");
+        kit.MoveAll(6);
+
+        Assert.Same(fighter, torch.AggroTarget);
+        Assert.Equal((door.X - 3, door.Y + 1), (torch.MapX, torch.MapY));
     }
 
     [Fact]

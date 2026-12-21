@@ -670,13 +670,24 @@ public class ChristmasRaidController : BaseGlobalScript
     private static bool Step(GameWorld world, NPC npc, int x, int y) =>
         npc.PathStepTo(x, y, world) is Direction direction && npc.StepTo(direction, world);
 
-    // Goblins are walked around; a player (or pet) on the next two tiles counts as a body block,
-    // which holds the Snatcher for blinkStuckSeconds before it blinks to the first free tile past them.
-    private static void Advance(GameWorld world, ChristmasRaidConfig cfg, RaidMob mob, int x, int y, long now)
+    // Goblins are walked around, or swapped with when they box the Snatcher in; a player (or pet) on
+    // the next two tiles counts as a body block, which holds the Snatcher for blinkStuckSeconds
+    // before it blinks to the first free tile past them.
+    private void Advance(GameWorld world, ChristmasRaidConfig cfg, RaidMob mob, int x, int y, long now)
     {
         var npc = mob.Npc;
         var map = npc.Map;
         var path = map.FindPath(npc.MapX, npc.MapY, x, y, (bx, by) => map.GetCharacterAt(bx, by) is NPC);
+        if (path is null)
+        {
+            path = map.FindPath(npc.MapX, npc.MapY, x, y, (bx, by) => map.GetCharacterAt(bx, by) is NPC other && !IsGoblin(other));
+            if (path is [var next, ..] && map.GetCharacterAt(next.X, next.Y) is NPC goblin && IsGoblin(goblin))
+            {
+                mob.BlockedSince = 0;
+                SwapPlaces(world, npc, goblin);
+                return;
+            }
+        }
         if (path is null || path.Count == 0)
         {
             mob.BlockedSince = 0;
@@ -713,6 +724,17 @@ public class ChristmasRaidController : BaseGlobalScript
         }
 
         if (blocker > 0) StepOnto(world, npc, path[0]);
+    }
+
+    private bool IsGoblin(NPC npc) => mobs.TryGetValue(npc, out var other) && other.Role != RaidRole.Tree;
+
+    // NPC.MoveTo clears the tile it leaves, which by then holds the Snatcher, so the grid is restored after.
+    private static void SwapPlaces(GameWorld world, NPC snatcher, NPC goblin)
+    {
+        int sx = snatcher.MapX, sy = snatcher.MapY, gx = goblin.MapX, gy = goblin.MapY;
+        snatcher.MoveTo(world, gx, gy);
+        goblin.MoveTo(world, sx, sy);
+        snatcher.Map.SetCharacter(snatcher, gx, gy);
     }
 
     private static void StepOnto(GameWorld world, NPC npc, (int X, int Y) tile) =>
@@ -827,7 +849,7 @@ public class ChristmasRaidController : BaseGlobalScript
             else Step(world, npc, anchorX, anchorY);
         }
 
-        if (RaidTiles.Chebyshev(npc.MapX, npc.MapY, anchorX, anchorY) > cfg.Escort.LeashTiles + stopAt)
+        if (!(inRange && !escorting) && RaidTiles.Chebyshev(npc.MapX, npc.MapY, anchorX, anchorY) > cfg.Escort.LeashTiles + stopAt)
         {
             if (mob.StrayingSince == 0) mob.StrayingSince = now;
             else if (now - mob.StrayingSince >= Ticks(world, cfg.Escort.CatchUpSeconds) && now >= mob.NextBlinkAt &&
