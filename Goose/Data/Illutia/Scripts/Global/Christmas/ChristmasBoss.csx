@@ -119,21 +119,20 @@ public static class ChristmasBoss
     }
 
     // Bypasses AC and damage reduction on purpose: boss hits are a fixed share of max HP.
-    public static bool Attack(NPC npc, double percent, GameWorld world)
+    public static Player? Attack(NPC npc, double percent, GameWorld world)
     {
-        if (npc.AggroTarget is Player target && target.Map == npc.Map && !target.IsDead &&
-            target.State == Player.States.Ready &&
-            Math.Max(Math.Abs(target.MapX - npc.MapX), Math.Abs(target.MapY - npc.MapY)) <= Math.Max(1, npc.AttackRange))
+        Player? hit = null;
+        npc.HandleAttackEvent(world, character =>
         {
+            if (character is not Player target || target.IsDead || target.State != Player.States.Ready) return;
             string packet = P.Attack(npc);
             foreach (var p in npc.Map.GetPlayersInRange(npc))
                 world.Send(p, packet);
+            if (target == npc.AggroTarget) npc.LastAttackTime = world.TimeNow;
             target.Attacked(npc, (long)Math.Ceiling(target.MaxHP * percent), world);
-            npc.AddAttackEvent(world);
-            return true;
-        }
-        npc.HandleAttackEvent(world);
-        return false;
+            hit = target;
+        });
+        return hit;
     }
 
     // A /reloadscripts swap replaces the script object, so the timer looks it up again each

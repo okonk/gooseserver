@@ -139,7 +139,7 @@ public class GoblinWarchief : BaseNPCScript
         var p = Params(npc);
         int phase = npc.Properties.TryGetProperty<int>(PhaseTag, out var current) ? current : 0;
         double percent = phase >= BloodlustPhase ? p.BloodlustHitPercent : phase >= 2 ? p.EnragedHitPercent : p.HitPercent;
-        if (ChristmasBoss.Attack(npc, percent, world) && phase >= BloodlustPhase && p.BloodlustHealPercent > 0)
+        if (ChristmasBoss.Attack(npc, percent, world) is not null && phase >= BloodlustPhase && p.BloodlustHealPercent > 0)
             GoblinMagic.Heal(world, npc, (long)Math.Ceiling(npc.MaxHP * p.BloodlustHealPercent), p.BloodlustHealAnimation);
     }
 

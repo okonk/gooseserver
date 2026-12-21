@@ -1581,7 +1581,7 @@ namespace Goose
             }
         }
 
-        public void HandleAttackEvent(GameWorld world)
+        public void HandleAttackEvent(GameWorld world, Action<ICharacter>? attack = null)
         {
             if (this.Hidden)
             {
@@ -1666,7 +1666,7 @@ namespace Goose
                 Math.Abs(this.MapX - aggro.MapX) <= this.AttackRange &&
                 Math.Abs(this.MapY - aggro.MapY) <= this.AttackRange)
             {
-                this.Attack(aggro, world);
+                Strike(aggro);
                 this.AddAttackEvent(world);
 
                 return;
@@ -1680,7 +1680,7 @@ namespace Goose
                     Math.Abs(this.MapX - player.MapX) <= this.AttackRange &&
                     Math.Abs(this.MapY - player.MapY) <= this.AttackRange)
                 {
-                    this.Attack(player, world);
+                    Strike(player);
                     this.AddAttackEvent(world);
 
                     return;
@@ -1688,6 +1688,12 @@ namespace Goose
             }
 
             this.AddAttackEvent(world);
+
+            void Strike(ICharacter target)
+            {
+                if (attack is null) this.Attack(target, world);
+                else attack(target);
+            }
         }
 
         /**

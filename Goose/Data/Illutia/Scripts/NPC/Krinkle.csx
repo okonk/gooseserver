@@ -117,8 +117,8 @@ public class Krinkle : BaseNPCScript
 
         var target = npc.AggroTarget as Player;
         double percent = p.HitPercent * (target is not null && IsStraggler(target, p.StragglerRadius) ? p.StragglerMultiplier : 1);
-        if (ChristmasBoss.Attack(npc, percent, world) && target is not null && !target.IsDead)
-            AddBleed(p, state, target, now, world);
+        if (ChristmasBoss.Attack(npc, percent, world) is { IsDead: false } hit)
+            AddBleed(p, state, hit, now, world);
     }
 
     public override void OnKilledEvent(NPC npc, ICharacter killer, GameWorld world) =>

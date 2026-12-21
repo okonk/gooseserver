@@ -62,6 +62,22 @@ public class GreatWhiteTests : IDisposable
     }
 
     [Fact]
+    public void Hits_a_player_beside_him_for_his_percent_when_his_target_is_out_of_reach()
+    {
+        var far = Fighter(30, 30, "Far");
+        var near = Fighter(21, 20, "Near");
+        var boss = fixture.SpawnNpc(map, 20, 20, template);
+        boss.AggroTarget = far;
+        boss.AggroTargetToValue[far] = new NPC.Aggro(10, 0);
+        boss.AggroTargetToValue[near] = new NPC.Aggro(5, 0);
+
+        boss.Script!.Object.OnAttackEvent(boss, fixture.World);
+
+        Assert.Equal(100000 - 8000, near.CurrentHP);
+        Assert.Equal(100000, far.CurrentHP);
+    }
+
+    [Fact]
     public void Marks_a_cone_of_red_targets_toward_his_target()
     {
         var target = Fighter(20, 23, "Target");
