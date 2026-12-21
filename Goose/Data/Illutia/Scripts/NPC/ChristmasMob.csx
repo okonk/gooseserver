@@ -18,11 +18,17 @@ public sealed class ChristmasMobParams
     public int HealRange { get; set; } = 5;
     public int[] HealTemplates { get; set; } = [];
     public int[] HealAnimation { get; set; } = [];
+    public double ZonePercent { get; set; }
+    public double ZoneSeconds { get; set; } = 8;
+    public int ZoneSize { get; set; } = 2;
+    public double ZoneCooldownSeconds { get; set; } = 20;
+    public string ZoneStyle { get; set; } = "heal";
 }
 
 public class ChristmasMob : BaseNPCScript
 {
     private static readonly ConditionalWeakTable<NPC, StrongBox<long>> nextHeal = new();
+    private static readonly ConditionalWeakTable<NPC, StrongBox<long>> nextZone = new();
     private static bool splashing;
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
 
@@ -57,6 +63,7 @@ public class ChristmasMob : BaseNPCScript
     {
         var p = Params(npc);
         if (p.HealPercent > 0) TryHeal(npc, p, world);
+        if (p.ZonePercent > 0) TryHealingZone(npc, p, world);
         npc.HandleAttackEvent(world);
     }
 
@@ -84,6 +91,25 @@ public class ChristmasMob : BaseNPCScript
             }
         }
         return baseDamage;
+    }
+
+    private static bool Heals(ChristmasMobParams p, NPC n) => p.HealTemplates.Length == 0 || p.HealTemplates.Contains(n.NPCTemplateID);
+
+    private static void TryHealingZone(NPC healer, ChristmasMobParams p, GameWorld world)
+    {
+        var due = nextZone.GetValue(healer, _ => new StrongBox<long>(0));
+        if (world.TimeNow < due.Value) return;
+
+        var target = healer.Map.NPCs
+            .Where(n => n.State == NPC.States.Alive && n.CurrentHP < n.MaxHP && Heals(p, n) &&
+                Math.Max(Math.Abs(n.MapX - healer.MapX), Math.Abs(n.MapY - healer.MapY)) <= p.HealRange)
+            .OrderBy(n => (double)n.CurrentHP / n.MaxHP)
+            .FirstOrDefault();
+        if (target is null) return;
+
+        due.Value = world.TimeNow + (long)(p.ZoneCooldownSeconds * world.TimerFrequency);
+        GoblinMagic.HealingZone(world, healer, target.MapX, target.MapY, p.ZoneSize, p.ZoneSeconds, p.ZoneStyle,
+            n => Heals(p, n), n => (long)Math.Ceiling(n.MaxHP * p.ZonePercent));
     }
 
     private static void TryHeal(NPC healer, ChristmasMobParams p, GameWorld world)

@@ -93,6 +93,34 @@ public class ChristmasMobTests : IDisposable
     }
 
     [Fact]
+    public void Hexer_drops_a_healing_zone_that_heals_goblins_standing_in_it()
+    {
+        var hurt = Spawn(95013, 12, 10, "", hp: 100000);
+        var outsider = Spawn(95014, 30, 30, "", hp: 100000);
+        var stranger = Spawn(95015, 13, 10, "", hp: 100000);
+        hurt.CurrentHP = 40000;
+        outsider.CurrentHP = 40000;
+        stranger.CurrentHP = 40000;
+        var hexer = Spawn(95016, 10, 10, "{\"healRange\": 5, \"healTemplates\": [95013, 95014], \"zonePercent\": 0.05, \"zoneSeconds\": 8, \"zoneSize\": 2}");
+
+        hexer.OnAttackEvent(fixture.World);
+        var zone = Assert.Single(map.GroundZones.All);
+        Assert.Equal(("heal", 25), (zone.Effect.ZoneStyle, zone.Tiles.Count));
+        Assert.Contains((12, 10), zone.Tiles);
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.Elapsed.TotalSeconds < 1.5)
+        {
+            fixture.World.EventHandler.Update(fixture.World);
+            Thread.Sleep(5);
+        }
+
+        Assert.Equal(45000, hurt.CurrentHP);
+        Assert.Equal(40000, outsider.CurrentHP);
+        Assert.Equal(40000, stranger.CurrentHP);
+    }
+
+    [Fact]
     public void Capped_mob_takes_a_set_number_of_hits()
     {
         var brute = Spawn(95007, 20, 20, "{\"capPerHit\": 200000, \"hits\": 5}");

@@ -40,7 +40,7 @@
     "snatcher": { "range": 4, "attackSeconds": 1, "fleeMoveSeconds": 0.45, "blinkStuckSeconds": 2, "blinkCooldownSeconds": 5, "blinkTiles": 4, "blinkAnimation": [] },
     "escort": { "leashTiles": 3, "treeGuardTiles": 3, "guardTiles": 6, "catchUpSeconds": 4, "catchUpCooldownSeconds": 10, "boltAnimation": [65025, 0], "torchTargetClasses": [5, 4, 2, 3], "boltSplashRadius": 1, "burnEffect": 0, "blinkAnimation": [] },
     "reach": { "tiles": 10, "fleeingTiles": 12 },
-    "shaman": { "healHits": 3, "healSeconds": 8, "healAnimation": [] },
+    "shaman": { "healHits": 3, "healSeconds": 8, "healAnimation": [], "zoneCooldownSeconds": 20, "zoneSeconds": 8, "zoneSize": 2, "zoneRange": 6, "zoneHealHits": 1, "zoneStyle": "heal" },
     "warScream": { "at": 0.5, "seconds": 20, "cooldownSeconds": 30, "damageMultiplier": 2, "damageTaken": 0.5, "animation": [] },
     "tree": { "template": 537, "seconds": 30, "stageBodies": [20006, 20007, 20008] },
     "presents": {

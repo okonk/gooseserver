@@ -72,6 +72,12 @@ public sealed class RaidShamanConfig
     public int HealHits { get; set; } = 3;
     public double HealSeconds { get; set; } = 8;
     public int[] HealAnimation { get; set; } = [];
+    public double ZoneCooldownSeconds { get; set; } = 20;
+    public double ZoneSeconds { get; set; } = 8;
+    public int ZoneSize { get; set; } = 2;
+    public int ZoneRange { get; set; } = 6;
+    public double ZoneHealHits { get; set; } = 1;
+    public string ZoneStyle { get; set; } = "heal";
 }
 
 public sealed class RaidWarScreamConfig

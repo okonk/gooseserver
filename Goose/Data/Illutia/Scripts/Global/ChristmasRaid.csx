@@ -30,6 +30,7 @@ public sealed class RaidMob
     public long BlockedSince { get; set; }
     public long NextScreamAt { get; set; }
     public long EmpoweredUntil { get; set; }
+    public long NextZoneAt { get; set; }
 }
 
 public sealed class HouseRaid
@@ -146,8 +147,11 @@ public class ChristmasRaidController : BaseGlobalScript
             if (mob.Npc.State != NPC.States.Alive) continue;
             if (mob.Role == RaidRole.Snatcher && mob.House is { Phase: SnatchPhase.Looting } house)
                 AttackTree(world, cfg, map, mob, house, now);
-            else if (mob.Role == RaidRole.Shaman && now >= mob.NextHealAt)
-                Heal(world, cfg, mob, now);
+            else if (mob.Role == RaidRole.Shaman)
+            {
+                if (now >= mob.NextHealAt) Heal(world, cfg, mob, now);
+                if (now >= mob.NextZoneAt) HealingZone(world, cfg, mob, now);
+            }
             else if (mob.Role == RaidRole.Captain && now >= mob.NextScreamAt && mob.Npc.MaxHP > 0 &&
                      (double)mob.Npc.CurrentHP / mob.Npc.MaxHP <= cfg.WarScream.At)
                 WarScream(world, cfg, map, mob, now);
@@ -520,6 +524,22 @@ public class ChristmasRaidController : BaseGlobalScript
         if (target is null) return;
 
         GoblinMagic.Heal(world, target.Npc, cfg.Mob(Key(target.Role)).CapPerHit * cfg.Shaman.HealHits, cfg.Shaman.HealAnimation);
+    }
+
+    private void HealingZone(GameWorld world, ChristmasRaidConfig cfg, RaidMob shaman, long now)
+    {
+        if (cfg.Shaman.ZoneSeconds <= 0 || cfg.Shaman.ZoneHealHits <= 0) return;
+        var hurt = mobs.Values
+            .Where(m => m.Role != RaidRole.Tree && m.Npc.State == NPC.States.Alive && m.Npc.CurrentHP < m.Npc.MaxHP &&
+                RaidTiles.Chebyshev(m.Npc, shaman.Npc) <= cfg.Shaman.ZoneRange)
+            .OrderBy(m => (double)m.Npc.CurrentHP / m.Npc.MaxHP)
+            .FirstOrDefault();
+        if (hurt is null) return;
+
+        shaman.NextZoneAt = now + Ticks(world, cfg.Shaman.ZoneCooldownSeconds);
+        GoblinMagic.HealingZone(world, shaman.Npc, hurt.Npc.MapX, hurt.Npc.MapY, cfg.Shaman.ZoneSize, cfg.Shaman.ZoneSeconds, cfg.Shaman.ZoneStyle,
+            npc => mobs.TryGetValue(npc, out var m) && m.Role != RaidRole.Tree,
+            npc => mobs.TryGetValue(npc, out var m) ? (long)Math.Ceiling(cfg.Mob(Key(m.Role)).CapPerHit * cfg.Shaman.ZoneHealHits) : 0);
     }
 
     private void EndWave(GameWorld world, ChristmasRaidConfig cfg, Map map, long now)

@@ -307,6 +307,33 @@ public class ChristmasRaidTests
     }
 
     [Fact]
+    public void Shaman_drops_a_healing_zone_on_the_most_hurt_goblin()
+    {
+        var (kit, _) = NightWithWave(raid => raid["groups"] = System.Text.Json.Nodes.JsonNode.Parse(
+            "[{\"fromWave\": 1, \"raiders\": [1, 1], \"torchbearers\": [0, 0], \"shamans\": [1, 1]}]"));
+        using var _k = kit;
+        var shaman = Assert.Single(kit.Npcs(ChristmasRaidKit.ShamanId));
+        var raider = kit.Npcs(ChristmasRaidKit.RaiderId).First();
+        kit.Teleport(raider, shaman.MapX + 1, shaman.MapY);
+        raider.CurrentHP = raider.MaxHP - 3 * ChristmasRaidKit.Cap;
+
+        kit.Tick();
+        var zone = Assert.Single(kit.Map.GroundZones.All);
+        Assert.Equal("heal", zone.Effect.ZoneStyle);
+        Assert.Contains((raider.MapX, raider.MapY), zone.Tiles);
+        long afterCast = raider.CurrentHP;
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.Elapsed.TotalSeconds < 1.5)
+        {
+            kit.World.EventHandler.Update(kit.World);
+            Thread.Sleep(5);
+        }
+
+        Assert.Equal(afterCast + ChristmasRaidKit.Cap, raider.CurrentHP);
+    }
+
+    [Fact]
     public void Captain_war_scream_doubles_his_goblins_damage_and_halves_what_they_take()
     {
         var (kit, captain, raider, fighter) = CaptainWave();
