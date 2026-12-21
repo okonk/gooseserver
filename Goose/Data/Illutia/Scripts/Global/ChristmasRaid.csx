@@ -647,6 +647,8 @@ public class ChristmasRaidController : BaseGlobalScript
         {
             Saved(world, cfg, map, house);
         }
+        if (house.Escort.Any(e => e.Npc.State == NPC.States.Alive))
+            Announce(world, map, "The goblins from " + house.House.Name + " retreat to the pass.");
     }
 
     public long MobDamage(NPC npc, ICharacter attacker, long damage, GameWorld world)
@@ -851,7 +853,7 @@ public class ChristmasRaidController : BaseGlobalScript
         Player? target = null;
         int anchorX, anchorY;
         var (exitX, exitY) = FleeTarget(map, house.Exit[0], house.Exit[1]);
-        if (house.Escaped)
+        if (house.Resolved)
         {
             if (RaidTiles.Chebyshev(npc.MapX, npc.MapY, house.Exit[0], house.Exit[1]) <= 1)
             {

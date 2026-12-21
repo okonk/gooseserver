@@ -507,23 +507,14 @@ public class ChristmasRaidTests
     }
 
     [Fact]
-    public void After_a_save_the_escort_goes_after_players_near_the_house()
+    public void While_the_snatcher_loots_the_escort_goes_after_players_near_the_house()
     {
-        var (kit, tp) = NightWithWave();
+        var (kit, _) = NightWithWave();
         using var _k = kit;
         int house = HouseUnderAttack(kit);
         var door = house == 0 ? (X: 20, Y: 20) : (X: 30, Y: 30);
         WalkSnatcherToTree(kit, house);
         kit.Tick();
-        var snatcher = Snatcher(kit);
-        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
-        tp.MapX = snatcher.MapX + 1;
-        tp.MapY = snatcher.MapY;
-        kit.Map.SetCharacter(tp, tp.MapX, tp.MapY);
-        for (int i = 0; i < 3; i++) kit.Hit(snatcher, tp, 1_000_000);
-        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
-        tp.MapX = 1;
-        tp.MapY = 1;
 
         var raider = kit.Npcs(ChristmasRaidKit.RaiderId).First();
         kit.Teleport(raider, door.X, door.Y + 1);
@@ -535,23 +526,14 @@ public class ChristmasRaidTests
     }
 
     [Fact]
-    public void After_a_save_a_ranged_goblin_in_range_holds_its_ground()
+    public void While_the_snatcher_loots_a_ranged_goblin_in_range_holds_its_ground()
     {
-        var (kit, tp) = NightWithWave();
+        var (kit, _) = NightWithWave();
         using var _k = kit;
         int house = HouseUnderAttack(kit);
         var door = house == 0 ? (X: 20, Y: 20) : (X: 30, Y: 30);
         WalkSnatcherToTree(kit, house);
         kit.Tick();
-        var snatcher = Snatcher(kit);
-        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
-        tp.MapX = snatcher.MapX + 1;
-        tp.MapY = snatcher.MapY;
-        kit.Map.SetCharacter(tp, tp.MapX, tp.MapY);
-        for (int i = 0; i < 3; i++) kit.Hit(snatcher, tp, 1_000_000);
-        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
-        tp.MapX = 1;
-        tp.MapY = 1;
 
         var torch = kit.Npcs(ChristmasRaidKit.RaiderId).First();
         torch.AttackRange = 10;
@@ -561,6 +543,53 @@ public class ChristmasRaidTests
 
         Assert.Same(fighter, torch.AggroTarget);
         Assert.Equal((door.X - 3, door.Y + 1), (torch.MapX, torch.MapY));
+    }
+
+    [Fact]
+    public void After_a_save_the_escort_retreats_to_the_pass()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        var snatcher = Snatcher(kit);
+        var raider = Assert.Single(kit.Npcs(ChristmasRaidKit.RaiderId));
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = snatcher.MapX + 1;
+        tp.MapY = snatcher.MapY;
+        kit.Map.SetCharacter(tp, tp.MapX, tp.MapY);
+        for (int i = 0; i < 3; i++) kit.Hit(snatcher, tp, 1_000_000);
+        kit.Teleport(raider, 22, 35);
+        var fighter = kit.PlayerAt(22, 34, "Fighter");
+
+        kit.MoveAll(5);
+
+        Assert.Null(raider.AggroTarget);
+        Assert.NotEqual(NPC.States.Alive, raider.State);
+        Assert.Equal(fighter.MaxHP, fighter.CurrentHP);
+    }
+
+    [Fact]
+    public void After_catching_the_snatcher_the_escort_retreats_to_the_pass()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        WalkSnatcherToTree(kit, house);
+        for (int i = 0; i < 4; i++) kit.Tick();
+        var snatcher = Snatcher(kit);
+        var raider = Assert.Single(kit.Npcs(ChristmasRaidKit.RaiderId));
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = snatcher.MapX + 1;
+        tp.MapY = snatcher.MapY;
+        kit.Map.SetCharacter(tp, tp.MapX, tp.MapY);
+        var listener = kit.PlayerAt(2, 2, "Listener");
+        for (int i = 0; i < 3; i++) kit.Hit(snatcher, tp, 1_000_000);
+        kit.Teleport(raider, 22, 35);
+
+        kit.MoveAll(5);
+
+        Assert.NotEqual(NPC.States.Alive, raider.State);
+        Assert.Contains(listener.Sent, m => m.Contains("retreat to the pass"));
     }
 
     [Fact]
