@@ -593,6 +593,29 @@ public class ChristmasRaidTests
     }
 
     [Fact]
+    public void Raid_goblins_do_not_regenerate()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        var snatcher = Snatcher(kit);
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = snatcher.MapX + 1;
+        tp.MapY = snatcher.MapY;
+        kit.Hit(snatcher, tp, snatcher.MaxHP / 2);
+        long hurt = snatcher.CurrentHP;
+        Assert.True(hurt < snatcher.MaxHP);
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.Elapsed.TotalSeconds < 2.5)
+        {
+            kit.World.EventHandler.Update(kit.World);
+            Thread.Sleep(5);
+        }
+
+        Assert.Equal(hurt, snatcher.CurrentHP);
+    }
+
+    [Fact]
     public void Escort_walks_the_fleeing_snatcher_out()
     {
         var (kit, _) = NightWithWave();

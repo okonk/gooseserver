@@ -29,6 +29,8 @@ namespace Goose.Scripting
         public virtual long InterceptDamageTaken(NPC npc, ICharacter attacker, long damage, GameWorld world)
             => damage;
 
+        public virtual bool CanRegen(NPC npc, GameWorld world) => true;
+
         public virtual double MeleeBaseDamage(NPC npc, ICharacter target, double baseDamage, GameWorld world)
             => baseDamage;
 

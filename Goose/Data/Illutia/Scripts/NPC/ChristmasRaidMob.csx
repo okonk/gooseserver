@@ -20,6 +20,8 @@ public class ChristmasRaidMob : BaseNPCScript
     public override long InterceptDamageTaken(NPC npc, ICharacter attacker, long damage, GameWorld world) =>
         Invoke(world, "MobDamage", npc, attacker, damage, world) is long result ? result : 0;
 
+    public override bool CanRegen(NPC npc, GameWorld world) => false;
+
     public override void OnKilledEvent(NPC npc, ICharacter killer, GameWorld world) => BossDrops.Boost(npc, world);
 
     // A /reloadscripts swap replaces the controller with a freshly compiled type, so it is

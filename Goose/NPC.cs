@@ -1087,6 +1087,7 @@ namespace Goose
         {
             if (this.RegenEventExists) return;
             if (this.State == States.Dead) return;
+            if (!this.CanRegenByScript(world)) return;
 
             if ((this.CurrentHP == this.MaxHP) &&
                 (this.CurrentMP == this.MaxMP))
@@ -1488,6 +1489,22 @@ namespace Goose
                 {
                     world.Send(p, packet);
                 }
+            }
+        }
+
+        private bool CanRegenByScript(GameWorld world)
+        {
+            var script = this.Script;
+            if (script is null) return true;
+
+            try
+            {
+                return script.Object.CanRegen(this, world);
+            }
+            catch (Exception e)
+            {
+                log.Error(e, "NPC CanRegen {0} ({1}) Exception", this.Name, this.NPCTemplateID);
+                return true;
             }
         }
 
