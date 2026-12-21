@@ -111,34 +111,36 @@ public class ChildChaseTests : IDisposable
     }
 
     [Fact]
-    public void Runner_breaks_out_when_pinned_against_the_bottom_edge()
+    public void Tagging_swaps_who_is_it_so_neither_stays_pinned_to_the_bottom_edge()
     {
         var pip = Spawn(PipId, 15, 24, Fast("chaser", HollyId));
         var holly = Spawn(HollyId, 15, 25, Fast("runner", PipId));
 
-        int highest = holly.MapY;
+        int pipHighest = pip.MapY, hollyHighest = holly.MapY;
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        while (clock.Elapsed.TotalSeconds < 4 && highest > 12)
+        while (clock.Elapsed.TotalSeconds < 6 && (pipHighest > 15 || hollyHighest > 15))
         {
             fixture.World.EventHandler.Update(fixture.World);
-            highest = Math.Min(highest, holly.MapY);
+            pipHighest = Math.Min(pipHighest, pip.MapY);
+            hollyHighest = Math.Min(hollyHighest, holly.MapY);
             Thread.Sleep(2);
         }
 
-        Assert.True(highest <= 12, $"holly never got further up than y={highest}");
+        Assert.True(pipHighest <= 15 && hollyHighest <= 15, $"pip got to y={pipHighest}, holly to y={hollyHighest}");
     }
 
     [Fact]
-    public void Chaser_pauses_after_tagging_the_runner()
+    public void The_tagged_child_becomes_it_and_waits_while_the_other_runs()
     {
         var pip = Spawn(PipId, 15, 15, Params("chaser", HollyId));
-        var holly = Spawn(HollyId, 16, 15, Params("runner", PipId, chase: 0));
+        var holly = Spawn(HollyId, 16, 15, Params("runner", PipId));
 
         pip.OnMoveEvent(fixture.World);
-        holly.MoveTo(fixture.World, 20, 15);
-        pip.OnMoveEvent(fixture.World);
+        holly.OnMoveEvent(fixture.World);
+        for (int i = 0; i < 3; i++) pip.OnMoveEvent(fixture.World);
 
-        Assert.Equal((15, 15), (pip.MapX, pip.MapY));
+        Assert.Equal((16, 15), (holly.MapX, holly.MapY));
+        Assert.True(Distance(pip, holly) >= 3, $"pip stayed at {pip.MapX},{pip.MapY}");
     }
 
     private static string Fast(string role, int partner) =>

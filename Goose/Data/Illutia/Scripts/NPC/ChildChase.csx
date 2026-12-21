@@ -23,6 +23,7 @@ public class ChildChase : BaseNPCScript
     public const string GoalYTag = "chaseGoalY";
     public const string DodgeTag = "chaseDodging";
     public const string RestTag = "chaseRestUntil";
+    public const string ItTag = "chaseIsIt";
     private const int FleeWhenWithin = 2;
     private const int EdgeMargin = 2;
     private const int DodgeDistance = 4;
@@ -71,7 +72,7 @@ public class ChildChase : BaseNPCScript
         }
 
         npc.MoveSpeed = Math.Max(0.1, p.Speed);
-        if (string.Equals(p.Role, "chaser", StringComparison.OrdinalIgnoreCase))
+        if (IsIt(npc, p))
         {
             if (partner is not null) Chase(npc, p, partner, world);
         }
@@ -95,8 +96,16 @@ public class ChildChase : BaseNPCScript
             return;
         }
         Face(npc, runner.MapX, runner.MapY, world);
-        npc.Properties[RestTag] = world.TimeNow + (long)(p.TagPauseSeconds * world.TimerFrequency);
+        npc.Properties[ItTag] = false;
+        npc.Properties.Remove(RestTag);
+        ClearGoal(npc);
+        runner.Properties[ItTag] = true;
+        runner.Properties[RestTag] = world.TimeNow + (long)(p.TagPauseSeconds * world.TimerFrequency);
+        ClearGoal(runner);
     }
+
+    private static bool IsIt(NPC npc, ChaseParams p) =>
+        npc.Properties.TryGetProperty<bool>(ItTag, out var it) ? it : string.Equals(p.Role, "chaser", StringComparison.OrdinalIgnoreCase);
 
     private static void Flee(NPC npc, ChaseParams p, NPC? chaser, GameWorld world)
     {
