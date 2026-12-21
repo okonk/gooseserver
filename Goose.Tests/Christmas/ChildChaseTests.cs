@@ -109,4 +109,38 @@ public class ChildChaseTests : IDisposable
 
         Assert.InRange(pip.MapX - 6, 3, 5);
     }
+
+    [Fact]
+    public void Runner_breaks_out_when_pinned_against_the_bottom_edge()
+    {
+        var pip = Spawn(PipId, 15, 24, Fast("chaser", HollyId));
+        var holly = Spawn(HollyId, 15, 25, Fast("runner", PipId));
+
+        int highest = holly.MapY;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.Elapsed.TotalSeconds < 4 && highest > 12)
+        {
+            fixture.World.EventHandler.Update(fixture.World);
+            highest = Math.Min(highest, holly.MapY);
+            Thread.Sleep(2);
+        }
+
+        Assert.True(highest <= 12, $"holly never got further up than y={highest}");
+    }
+
+    [Fact]
+    public void Chaser_pauses_after_tagging_the_runner()
+    {
+        var pip = Spawn(PipId, 15, 15, Params("chaser", HollyId));
+        var holly = Spawn(HollyId, 16, 15, Params("runner", PipId, chase: 0));
+
+        pip.OnMoveEvent(fixture.World);
+        holly.MoveTo(fixture.World, 20, 15);
+        pip.OnMoveEvent(fixture.World);
+
+        Assert.Equal((15, 15), (pip.MapX, pip.MapY));
+    }
+
+    private static string Fast(string role, int partner) =>
+        $"{{\"role\":\"{role}\",\"partner\":{partner},\"area\":[5,5,25,25],\"speed\":0.05,\"tagPauseSeconds\":0.2,\"chaseSeconds\":1000,\"idleSeconds\":0}}";
 }

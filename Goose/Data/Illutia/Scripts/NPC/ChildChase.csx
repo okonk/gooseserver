@@ -14,13 +14,18 @@ public sealed class ChaseParams
     public double ChaseSeconds { get; set; } = 20;
     public double IdleSeconds { get; set; } = 15;
     public double IdleCheckSeconds { get; set; } = 1;
+    public double TagPauseSeconds { get; set; } = 3;
 }
 
 public class ChildChase : BaseNPCScript
 {
     public const string GoalXTag = "chaseGoalX";
     public const string GoalYTag = "chaseGoalY";
+    public const string DodgeTag = "chaseDodging";
+    public const string RestTag = "chaseRestUntil";
     private const int FleeWhenWithin = 2;
+    private const int EdgeMargin = 2;
+    private const int DodgeDistance = 4;
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
 
     private static ChaseParams Params(NPC npc)
@@ -68,10 +73,7 @@ public class ChildChase : BaseNPCScript
         npc.MoveSpeed = Math.Max(0.1, p.Speed);
         if (string.Equals(p.Role, "chaser", StringComparison.OrdinalIgnoreCase))
         {
-            if (partner is not null && Math.Abs(partner.MapX - npc.MapX) + Math.Abs(partner.MapY - npc.MapY) > 1)
-                Step(npc, p, partner.MapX, partner.MapY, world);
-            else if (partner is not null)
-                Face(npc, partner.MapX, partner.MapY, world);
+            if (partner is not null) Chase(npc, p, partner, world);
         }
         else
         {
@@ -80,11 +82,28 @@ public class ChildChase : BaseNPCScript
         npc.AddMoveEvent(world);
     }
 
+    private static void Chase(NPC npc, ChaseParams p, NPC runner, GameWorld world)
+    {
+        if (npc.Properties.TryGetProperty<long>(RestTag, out var restUntil) && world.TimeNow < restUntil)
+        {
+            Face(npc, runner.MapX, runner.MapY, world);
+            return;
+        }
+        if (Distance(npc.MapX, npc.MapY, runner.MapX, runner.MapY) > 1)
+        {
+            Step(npc, p, runner.MapX, runner.MapY, world);
+            return;
+        }
+        Face(npc, runner.MapX, runner.MapY, world);
+        npc.Properties[RestTag] = world.TimeNow + (long)(p.TagPauseSeconds * world.TimerFrequency);
+    }
+
     private static void Flee(NPC npc, ChaseParams p, NPC? chaser, GameWorld world)
     {
         bool hasGoal = npc.Properties.TryGetProperty<int>(GoalXTag, out var gx) & npc.Properties.TryGetProperty<int>(GoalYTag, out var gy);
         bool reached = hasGoal && gx == npc.MapX && gy == npc.MapY;
-        bool cornered = chaser is not null && hasGoal
+        bool dodging = npc.Properties.TryGetProperty<bool>(DodgeTag, out var d) && d;
+        bool cornered = chaser is not null && hasGoal && !dodging
             && Math.Max(Math.Abs(chaser.MapX - npc.MapX), Math.Abs(chaser.MapY - npc.MapY)) <= FleeWhenWithin
             && Distance(chaser.MapX, chaser.MapY, gx, gy) < Distance(npc.MapX, npc.MapY, gx, gy);
 
@@ -96,15 +115,16 @@ public class ChildChase : BaseNPCScript
                 ClearGoal(npc);
                 return;
             }
-            (gx, gy) = goal.Value;
+            (gx, gy, dodging) = goal.Value;
             npc.Properties[GoalXTag] = gx;
             npc.Properties[GoalYTag] = gy;
+            npc.Properties[DodgeTag] = dodging;
         }
 
         if (!Step(npc, p, gx, gy, world)) ClearGoal(npc);
     }
 
-    private static (int X, int Y)? PickGoal(NPC npc, ChaseParams p, NPC? chaser, GameWorld world)
+    private static (int X, int Y, bool Dodge)? PickGoal(NPC npc, ChaseParams p, NPC? chaser, GameWorld world)
     {
         var tiles = new List<(int X, int Y)>();
         int x0 = p.Area.Length == 4 ? p.Area[0] : npc.SpawnX - 8, y0 = p.Area.Length == 4 ? p.Area[1] : npc.SpawnY - 8;
@@ -114,11 +134,28 @@ public class ChildChase : BaseNPCScript
                 if (!npc.Map.IsTileStaticBlocked(x, y) && (x != npc.MapX || y != npc.MapY))
                     tiles.Add((x, y));
         if (tiles.Count == 0) return null;
-        if (chaser is null) return tiles[world.Random.Next(tiles.Count)];
+        if (chaser is null)
+        {
+            var any = tiles[world.Random.Next(tiles.Count)];
+            return (any.X, any.Y, false);
+        }
 
-        var far = tiles.OrderByDescending(t => Distance(t.X, t.Y, chaser.MapX, chaser.MapY))
-            .Take(Math.Max(1, tiles.Count / 4)).ToList();
-        return far[world.Random.Next(far.Count)];
+        var inner = tiles.Where(t => t.X - x0 >= EdgeMargin && x1 - t.X >= EdgeMargin && t.Y - y0 >= EdgeMargin && y1 - t.Y >= EdgeMargin).ToList();
+        if (inner.Count == 0) inner = tiles;
+
+        var safe = inner.Where(t => Distance(t.X, t.Y, npc.MapX, npc.MapY) < Distance(t.X, t.Y, chaser.MapX, chaser.MapY)).ToList();
+        if (safe.Count > 0)
+        {
+            var far = safe.OrderByDescending(t => Distance(t.X, t.Y, chaser.MapX, chaser.MapY))
+                .Take(Math.Max(1, safe.Count / 4)).ToList();
+            var pick = far[world.Random.Next(far.Count)];
+            return (pick.X, pick.Y, false);
+        }
+
+        var dodge = inner.Where(t => Distance(t.X, t.Y, chaser.MapX, chaser.MapY) >= DodgeDistance).ToList();
+        if (dodge.Count == 0) dodge = inner;
+        var escape = dodge[world.Random.Next(dodge.Count)];
+        return (escape.X, escape.Y, true);
     }
 
     private static bool Step(NPC npc, ChaseParams p, int x, int y, GameWorld world)
@@ -143,6 +180,7 @@ public class ChildChase : BaseNPCScript
     {
         npc.Properties.Remove(GoalXTag);
         npc.Properties.Remove(GoalYTag);
+        npc.Properties.Remove(DodgeTag);
     }
 }
 
