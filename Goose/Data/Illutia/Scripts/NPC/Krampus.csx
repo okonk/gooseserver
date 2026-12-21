@@ -4,7 +4,9 @@
 #load "../Global/Christmas/ChristmasConfig.csx"
 #load "../Global/Christmas/TreeGoal.csx"
 #load "../Global/Christmas/BossDrops.csx"
+#load "../Global/Christmas/KrampusFrost.csx"
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Goose;
@@ -34,6 +36,29 @@ public sealed class KrampusParams : BossSettings
     public double ReflectPercent { get; set; } = 0.1;
     public int[] ShieldAnimation { get; set; } = [];
     public int[] ReflectAnimation { get; set; } = [];
+    public double BlizzardChance { get; set; } = 0.05;
+    public double BlizzardAbove { get; set; } = 0.5;
+    public double BlizzardSeconds { get; set; } = 20;
+    public double BlizzardPercent { get; set; } = 0.07;
+    public double FreezePhaseSeconds { get; set; } = 120;
+    public double FreezeCastSeconds { get; set; } = 15;
+    public double FreezeWindupSeconds { get; set; } = 5;
+    public int FreezeSquareMin { get; set; } = 3;
+    public int FreezeSquareMax { get; set; } = 5;
+    public double FreezePercent { get; set; } = 0.1;
+    public int FrozenEffect { get; set; }
+    public int[] FrozenAnimation { get; set; } = [288460, 0];
+    public string SquareStyle { get; set; } = "heal";
+}
+
+public sealed class FreezeState
+{
+    public long PhaseUntil { get; set; }
+    public long NextCastAt { get; set; }
+    public long ResolveAt { get; set; }
+    public List<(int X, int Y)> Squares { get; } = new();
+    public HashSet<int> Frozen { get; } = new();
+    public int Loop { get; set; }
 }
 
 public class Krampus : BaseNPCScript
@@ -44,7 +69,10 @@ public class Krampus : BaseNPCScript
     private const string LashTag = "krampusNextLash";
     private const string ShieldTag = "krampusShieldUntil";
     private const string PulseTag = "krampusPulse";
-    private const int SpawnerPhase = 1, ShieldPhase = 2, RagePhase = 3;
+    private const string BlizzardTag = "krampusBlizzard";
+    private const string BlizzardUntilTag = "krampusBlizzardUntil";
+    private const string WeatherBeforeTag = "krampusWeatherBefore";
+    private const int SpawnerPhase = 1, ShieldPhase = 2, RagePhase = 3, FreezePhase = 4;
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
 
     private static KrampusParams Params(NPC npc)
@@ -80,6 +108,7 @@ public class Krampus : BaseNPCScript
         }
         EndShieldIfDue(npc, p, world);
         if (Phase(npc) == ShieldPhase || ChristmasBoss.PlayersNear(npc, p.Range) == 0) return;
+        MaybeBlizzard(npc, p, world);
 
         long now = world.TimeNow;
         long next = npc.Properties.TryGetProperty<long>(LashTag, out var at) ? at : 0;
@@ -193,10 +222,174 @@ public class Krampus : BaseNPCScript
         if (Phase(npc) != ShieldPhase) return;
         long until = npc.Properties.TryGetProperty<long>(ShieldTag, out var at) ? at : 0;
         if (world.TimeNow < until) return;
+        if (p.FreezePhaseSeconds > 0 && p.FrozenEffect > 0)
+            StartFreezePhase(npc, p, world);
+        else
+            StartRage(npc, p, world);
+    }
+
+    private static void StartRage(NPC npc, KrampusParams p, GameWorld world)
+    {
         npc.Properties[PhaseTag] = RagePhase;
         npc.AttackSpeed = p.EnrageAttackSpeed;
         ScheduleLash(npc, p, world);
         Say(npc, world, "Krampus leaps from his throne in a frozen rage!");
+    }
+
+    private static FreezeState Freeze(NPC npc)
+    {
+        if (npc.ScriptStore is FreezeState state) return state;
+        state = new FreezeState();
+        npc.ScriptStore = state;
+        return state;
+    }
+
+    private static void StartFreezePhase(NPC npc, KrampusParams p, GameWorld world)
+    {
+        npc.Properties[PhaseTag] = FreezePhase;
+        var state = Freeze(npc);
+        long now = world.TimeNow;
+        state.PhaseUntil = now + (long)(p.FreezePhaseSeconds * world.TimerFrequency);
+        state.NextCastAt = now;
+        state.ResolveAt = 0;
+        state.Squares.Clear();
+        ScheduleLash(npc, p, world);
+        Say(npc, world, "Krampus leaps from his throne and the air turns to ice! Get to the marked ground or freeze!");
+        int loop = ++state.Loop;
+        FreezeTick(npc, world, loop);
+    }
+
+    private static void FreezeTick(NPC npc, GameWorld world, int loop)
+    {
+        if (npc.ScriptStore is not FreezeState state || state.Loop != loop) return;
+        if (npc.State != NPC.States.Alive || Phase(npc) != FreezePhase)
+        {
+            EndFreeze(npc, world);
+            return;
+        }
+        StepFreeze(npc, world);
+        if (Phase(npc) == FreezePhase)
+            ScriptTimerEvent.Create(() => FreezeTick(npc, world, loop), TimeSpan.FromSeconds(1), world);
+    }
+
+    public static void StepFreeze(NPC npc, GameWorld world)
+    {
+        var p = Params(npc);
+        var state = Freeze(npc);
+        long now = world.TimeNow;
+        var map = npc.Map;
+
+        foreach (var id in state.Frozen.ToList())
+        {
+            var player = map.Players.FirstOrDefault(pl => pl.LoginID == id);
+            if (player is null || player.IsDead || !KrampusFrost.IsFrozen(player))
+            {
+                state.Frozen.Remove(id);
+                if (player is not null) KrampusFrost.Thaw(player, world);
+                continue;
+            }
+            GoblinMagic.ShowSpell(world, player, p.FrozenAnimation);
+            player.Attacked(npc, Math.Max(1, (long)Math.Round(player.MaxHP * p.FreezePercent)), world);
+            if (player.IsDead) state.Frozen.Remove(id);
+        }
+
+        if (state.ResolveAt > 0)
+        {
+            if (now < state.ResolveAt) return;
+            ResolveSquares(npc, p, state, world);
+            state.NextCastAt = now + (long)(Math.Max(0, p.FreezeCastSeconds - p.FreezeWindupSeconds) * world.TimerFrequency);
+        }
+
+        if (now >= state.PhaseUntil)
+        {
+            EndFreeze(npc, world);
+            StartRage(npc, p, world);
+            return;
+        }
+
+        if (now >= state.NextCastAt) CastSquares(npc, p, state, world);
+    }
+
+    private static List<Player> FreezeTargets(NPC npc) =>
+        npc.Map.Players.Where(pl => !pl.IsDead && pl.State == Player.States.Ready && !pl.IsGM).ToList();
+
+    private static IEnumerable<(int X, int Y)> SquareTiles(int x, int y) => [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)];
+
+    private static int SquareDistance(int px, int py, int x, int y) =>
+        Math.Max(Math.Max(x - px, px - (x + 1)), Math.Max(Math.Max(y - py, py - (y + 1)), 0));
+
+    private static void CastSquares(NPC npc, KrampusParams p, FreezeState state, GameWorld world)
+    {
+        var players = FreezeTargets(npc);
+        state.Squares.Clear();
+        state.ResolveAt = 0;
+        if (players.Count == 0) return;
+
+        foreach (var player in players.OrderBy(_ => world.Random.Next()))
+            if (!state.Squares.Any(sq => SquareDistance(player.MapX, player.MapY, sq.X, sq.Y) <= p.FreezeSquareMax))
+                PlaceSquare(npc, p, state, player, world);
+        for (int i = 0; i < players.Count && state.Squares.Count * 4 < players.Count; i++)
+            PlaceSquare(npc, p, state, players[world.Random.Next(players.Count)], world);
+        if (state.Squares.Count == 0) return;
+
+        state.ResolveAt = world.TimeNow + (long)(p.FreezeWindupSeconds * world.TimerFrequency);
+        world.SendToMap(npc.Map, P.Cast(npc));
+        Say(npc, world, "Krampus summons a killing frost! Get onto the marked ground!");
+        var zone = new SpellEffect { Name = "Safe Ground", ZoneStyle = p.SquareStyle, Duration = (int)Math.Ceiling(p.FreezeWindupSeconds) };
+        foreach (var (x, y) in state.Squares)
+            npc.Map.GroundZones.Create(zone, npc, SquareTiles(x, y), world);
+    }
+
+    private static void PlaceSquare(NPC npc, KrampusParams p, FreezeState state, Player player, GameWorld world)
+    {
+        var map = npc.Map;
+        var taken = state.Squares.SelectMany(sq => SquareTiles(sq.X, sq.Y)).ToHashSet();
+        var options = new List<(int X, int Y)>();
+        for (int y = player.MapY - p.FreezeSquareMax - 1; y <= player.MapY + p.FreezeSquareMax; y++)
+            for (int x = player.MapX - p.FreezeSquareMax - 1; x <= player.MapX + p.FreezeSquareMax; x++)
+            {
+                int d = SquareDistance(player.MapX, player.MapY, x, y);
+                if (d < p.FreezeSquareMin || d > p.FreezeSquareMax) continue;
+                if (SquareTiles(x, y).All(t => t.X >= 1 && t.Y >= 1 && t.X <= map.Width && t.Y <= map.Height &&
+                        !map.IsTileStaticBlocked(t.X, t.Y) && !taken.Contains(t) && map.GetCharacterAt(t.X, t.Y) is not NPC))
+                    options.Add((x, y));
+            }
+        if (options.Count > 0) state.Squares.Add(options[world.Random.Next(options.Count)]);
+    }
+
+    private static void ResolveSquares(NPC npc, KrampusParams p, FreezeState state, GameWorld world)
+    {
+        var safe = state.Squares.SelectMany(sq => SquareTiles(sq.X, sq.Y)).ToHashSet();
+        state.Squares.Clear();
+        state.ResolveAt = 0;
+        foreach (var player in FreezeTargets(npc))
+        {
+            if (state.Frozen.Contains(player.LoginID) && KrampusFrost.IsFrozen(player))
+            {
+                state.Frozen.Remove(player.LoginID);
+                KrampusFrost.Thaw(player, world);
+                Say(npc, world, player.Name + " shatters into ice!");
+                player.Kill(npc, world);
+                continue;
+            }
+            if (safe.Contains((player.MapX, player.MapY))) continue;
+            if (!KrampusFrost.Freeze(npc, player, p.FrozenEffect, world)) continue;
+            state.Frozen.Add(player.LoginID);
+            GoblinMagic.ShowSpell(world, player, p.FrozenAnimation);
+            world.Send(player, P.Notice(NoticeType.Info, "You are frozen solid! Get an ally to strike you free before Krampus casts again!"));
+        }
+    }
+
+    private static void EndFreeze(NPC npc, GameWorld world)
+    {
+        if (npc.ScriptStore is not FreezeState state) return;
+        state.Loop++;
+        state.Squares.Clear();
+        state.ResolveAt = 0;
+        foreach (var id in state.Frozen)
+            if (npc.Map.Players.FirstOrDefault(pl => pl.LoginID == id) is { } player)
+                KrampusFrost.Thaw(player, world);
+        state.Frozen.Clear();
     }
 
     public override void OnKilledEvent(NPC npc, ICharacter killer, GameWorld world)
@@ -217,6 +410,8 @@ public class Krampus : BaseNPCScript
 
     private static void Cleanup(NPC boss, GameWorld world)
     {
+        EndBlizzard(boss, world);
+        EndFreeze(boss, world);
         foreach (var n in boss.Map.NPCs.ToList())
         {
             if (n == boss || n.State != NPC.States.Alive) continue;
@@ -235,6 +430,61 @@ public class Krampus : BaseNPCScript
         if (RaidTiles.FreeTileNear(boss.Map, x, y, 4, x, y) is not { } tile) return;
         world.NPCHandler.SpawnNPC(world, boss.Map.ID, tile.X, tile.Y, template, shouldRespawn: false,
             new PropertiesDictionary { [SpawnerTag] = boss.LoginID });
+    }
+
+    public static bool BlizzardActive(NPC npc) => npc.Properties.GetProperty(BlizzardUntilTag, 0L) > 0;
+
+    private static void MaybeBlizzard(NPC npc, KrampusParams p, GameWorld world)
+    {
+        if (BlizzardActive(npc) || p.BlizzardSeconds <= 0 || npc.MaxHP <= 0) return;
+        if ((double)npc.CurrentHP / npc.MaxHP <= p.BlizzardAbove) return;
+        if (world.Random.NextDouble() >= p.BlizzardChance) return;
+        StartBlizzard(npc, p, world);
+    }
+
+    public static void StartBlizzard(NPC npc, KrampusParams p, GameWorld world)
+    {
+        var map = npc.Map;
+        npc.Properties[WeatherBeforeTag] = (int)map.Ambience.CurrentWeather;
+        npc.Properties[BlizzardUntilTag] = world.TimeNow + (long)(p.BlizzardSeconds * world.TimerFrequency);
+        map.Ambience.SetWeather(WeatherType.Blizzard);
+        map.Ambience.ScheduleWeatherRoll(map, world);
+        map.Ambience.Broadcast(map, world);
+        Say(npc, world, "Krampus calls down a howling blizzard! The cold bites at everyone in the hall!");
+        int loop = npc.Properties.GetProperty(BlizzardTag, 0) + 1;
+        npc.Properties[BlizzardTag] = loop;
+        ScriptTimerEvent.Create(() => BlizzardTick(npc, world, loop), TimeSpan.FromSeconds(1), world);
+    }
+
+    private static void BlizzardTick(NPC npc, GameWorld world, int loop)
+    {
+        if (npc.Properties.GetProperty(BlizzardTag, 0) != loop || !BlizzardActive(npc)) return;
+        if (npc.State != NPC.States.Alive)
+        {
+            EndBlizzard(npc, world);
+            return;
+        }
+        var p = Params(npc);
+        foreach (var player in npc.Map.Players.Where(pl => !pl.IsDead && pl.State == Player.States.Ready && !pl.IsGM).ToList())
+            player.Attacked(npc, Math.Max(1, (long)Math.Round(player.MaxHP * p.BlizzardPercent)), world);
+        if (world.TimeNow >= npc.Properties.GetProperty(BlizzardUntilTag, 0L))
+        {
+            EndBlizzard(npc, world);
+            return;
+        }
+        ScriptTimerEvent.Create(() => BlizzardTick(npc, world, loop), TimeSpan.FromSeconds(1), world);
+    }
+
+    private static void EndBlizzard(NPC npc, GameWorld world)
+    {
+        if (!BlizzardActive(npc)) return;
+        var map = npc.Map;
+        npc.Properties[BlizzardUntilTag] = 0L;
+        npc.Properties[BlizzardTag] = npc.Properties.GetProperty(BlizzardTag, 0) + 1;
+        map.Ambience.SetWeather((WeatherType)npc.Properties.GetProperty(WeatherBeforeTag, (int)WeatherType.Clear));
+        map.Ambience.ScheduleWeatherRoll(map, world);
+        map.Ambience.Broadcast(map, world);
+        Say(npc, world, "The blizzard dies down.");
     }
 
     private static void ScheduleLash(NPC npc, KrampusParams p, GameWorld world)

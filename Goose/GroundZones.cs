@@ -24,7 +24,10 @@ namespace Goose
 
         public bool IsActiveAt(GroundZone zone, int x, int y) => zone.Overlaps || this.OwnerAt(x, y) == zone;
 
-        public GroundZone Create(SpellEffect effect, ICharacter caster, int x, int y, GameWorld world)
+        public GroundZone Create(SpellEffect effect, ICharacter caster, int x, int y, GameWorld world) =>
+            this.Create(effect, caster, SpellEffect.ShapeTiles(effect.TargetType, effect.TargetSize, x, y, caster.Facing), world);
+
+        public GroundZone Create(SpellEffect effect, ICharacter caster, IEnumerable<(int X, int Y)> tiles, GameWorld world)
         {
             long now = world.TimeNow;
             var zone = new GroundZone
@@ -35,7 +38,7 @@ namespace Goose
                 Caster = caster,
                 Map = this.map,
                 Overlaps = effect.ZoneOverlaps,
-                Tiles = SpellEffect.ShapeTiles(effect.TargetType, effect.TargetSize, x, y, caster.Facing)
+                Tiles = tiles
                     .Where(t => t.X >= 1 && t.X <= this.map.Width && t.Y >= 1 && t.Y <= this.map.Height)
                     .ToHashSet(),
                 CreatedAt = now,

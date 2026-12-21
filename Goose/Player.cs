@@ -1940,6 +1940,21 @@ namespace Goose
 
             this.OnMeleeAttack(character, world);
 
+            if (character is Player struck)
+            {
+                foreach (var script in world.ScriptHandler.GetGlobalScripts())
+                {
+                    try
+                    {
+                        script.Object.OnPlayerMeleePlayer(this, struck, world);
+                    }
+                    catch (Exception e)
+                    {
+                        log.Error(e, "Global OnPlayerMeleePlayer {0} player {1} ({2}) Exception", script.FilePath, this.Name, this.LoginID);
+                    }
+                }
+            }
+
             if (character is Player &&
                 (!this.Map.CanPVP && this.Access != AccessStatus.GameMaster))
             {
@@ -2250,6 +2265,14 @@ namespace Goose
             }
 
             return respawn;
+        }
+
+        public void Kill(ICharacter killer, GameWorld world)
+        {
+            if (this.State != States.Ready || this.IsDead) return;
+
+            world.SendToMap(this.Map, P.ServerMessage(this.Name + " was slain by " + killer.Name + "."));
+            this.Die(killer, world);
         }
 
         private void Die(ICharacter killer, GameWorld world)

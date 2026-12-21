@@ -25,5 +25,10 @@ namespace Goose.Scripting
         {
 
         }
+
+        public virtual void OnPlayerMeleePlayer(Player attacker, Player target, GameWorld world)
+        {
+
+        }
     }
 }

@@ -174,15 +174,15 @@ public class Krinkle : BaseNPCScript
 
     private static void AddBleed(KrinkleParams p, KrinkleState state, Player target, long now, GameWorld world)
     {
-        int stacks = state.Bleeds.TryGetValue(target.PlayerID, out var bleed) ? Math.Min(bleed.Stacks + 1, p.BleedMaxStacks) : 1;
-        state.Bleeds[target.PlayerID] = (stacks, now + Ticks(world, p.BleedSeconds));
+        int stacks = state.Bleeds.TryGetValue(target.LoginID, out var bleed) ? Math.Min(bleed.Stacks + 1, p.BleedMaxStacks) : 1;
+        state.Bleeds[target.LoginID] = (stacks, now + Ticks(world, p.BleedSeconds));
     }
 
     private static void TickBleeds(NPC npc, KrinkleParams p, KrinkleState state, long now, GameWorld world)
     {
         foreach (var (playerId, bleed) in state.Bleeds.ToList())
         {
-            var target = npc.Map.Players.FirstOrDefault(pl => pl.PlayerID == playerId);
+            var target = npc.Map.Players.FirstOrDefault(pl => pl.LoginID == playerId);
             if (bleed.ExpiresAt <= now || target is null || target.IsDead || target.State != Player.States.Ready)
             {
                 state.Bleeds.Remove(playerId);

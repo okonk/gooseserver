@@ -6,7 +6,7 @@ namespace Goose.Tests.Christmas;
 [Collection("NLog")]
 public class KrampusTests : IDisposable
 {
-    private const int KrampusId = 98100, SpawnerId = 98101, MinionId = 98102;
+    private const int KrampusId = 98100, SpawnerId = 98101, MinionId = 98102, FrozenId = 98103;
     private readonly TestWorldFixture fixture = new();
     private readonly Map map;
     private readonly NPCTemplate krampusTemplate;
@@ -17,7 +17,7 @@ public class KrampusTests : IDisposable
         var scripts = Path.Combine(fixture.DataDirectory, "Scripts");
         Directory.CreateDirectory(Path.Combine(scripts, "Global", "Christmas"));
         Directory.CreateDirectory(Path.Combine(scripts, "NPC"));
-        foreach (var file in new[] { "Global/Christmas/RaidTiles.csx", "Global/Christmas/GoblinMagic.csx", "Global/Christmas/ChristmasBoss.csx", "Global/Christmas/ChristmasConfig.csx", "Global/Christmas/TreeGoal.csx", "Global/Christmas/BossDrops.csx", "NPC/Krampus.csx", "NPC/GoblinSpawner.csx", "NPC/FrenziedGoblin.csx" })
+        foreach (var file in new[] { "Global/Christmas/RaidTiles.csx", "Global/Christmas/GoblinMagic.csx", "Global/Christmas/ChristmasBoss.csx", "Global/Christmas/ChristmasConfig.csx", "Global/Christmas/TreeGoal.csx", "Global/Christmas/BossDrops.csx", "Global/Christmas/KrampusFrost.csx", "Global/ChristmasThaw.csx", "NPC/Krampus.csx", "NPC/GoblinSpawner.csx", "NPC/FrenziedGoblin.csx" })
             File.Copy(Path.Combine(ChristmasRaidKit.ShippedDataDirectory, "Scripts", file), Path.Combine(scripts, file), overwrite: true);
         map = fixture.AddBaseMap(68, "Throne Room", 40, 40);
         var minionScript = fixture.World.ScriptHandler.GetScript<INPCScript>("Scripts/NPC/FrenziedGoblin.csx");
@@ -49,6 +49,69 @@ public class KrampusTests : IDisposable
     }
 
     public void Dispose() => fixture.Dispose();
+
+    private void EnableFreeze(double phaseSeconds = 120)
+    {
+        fixture.AddBaseSpellEffect(FrozenId, "Krampus Frozen", e =>
+        {
+            e.EffectType = SpellEffect.EffectTypes.Stun;
+            e.TargetType = SpellEffect.TargetTypes.Target;
+            e.Effected = SpellEffect.SpellEffected.Player;
+            e.Duration = 60;
+            e.HPFormula = "0";
+            e.MPFormula = "0";
+            e.SPFormula = "0";
+        });
+        krampusTemplate.ScriptParams = krampusTemplate.ScriptParams.TrimEnd('}') +
+            $", \"frozenEffect\": {FrozenId}, \"freezePhaseSeconds\": {phaseSeconds}, \"freezeCastSeconds\": 15, \"freezeWindupSeconds\": 5, \"freezePercent\": 0.1}}";
+        fixture.World.LoadGlobalScripts();
+    }
+
+    private NPC FreezingKrampus(Player player)
+    {
+        var boss = ShieldedKrampus(player);
+        boss.Properties["krampusShieldUntil"] = fixture.World.TimeNow - 1;
+        Tick(boss);
+        return boss;
+    }
+
+    private static dynamic FreezeState(NPC boss) => boss.ScriptStore!;
+
+    private List<(int X, int Y)> SquareTiles(NPC boss)
+    {
+        var tiles = new List<(int X, int Y)>();
+        foreach (var square in (System.Collections.IEnumerable)FreezeState(boss).Squares)
+        {
+            var (x, y) = ((int, int))square;
+            tiles.AddRange([(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)]);
+        }
+        return tiles;
+    }
+
+    private void StepFreeze(NPC boss) =>
+        boss.Script!.Object.GetType().GetMethod("StepFreeze")!.Invoke(null, new object[] { boss, fixture.World });
+
+    private void ResolveNow(NPC boss)
+    {
+        FreezeState(boss).ResolveAt = fixture.World.TimeNow - 1;
+        StepFreeze(boss);
+    }
+
+    private void CastNow(NPC boss)
+    {
+        FreezeState(boss).NextCastAt = fixture.World.TimeNow - 1;
+        StepFreeze(boss);
+    }
+
+    private static bool Frozen(Player player) => player.Buffs.Any(b => b.SpellEffect.ID == FrozenId);
+
+    private void MoveTo(Player player, int x, int y)
+    {
+        map.SetCharacter(null, player.MapX, player.MapY);
+        player.MapX = x;
+        player.MapY = y;
+        map.SetCharacter(player, x, y);
+    }
 
     private NPC SpawnKrampus() => fixture.SpawnNpc(map, 20, 20, krampusTemplate);
 
@@ -229,6 +292,148 @@ public class KrampusTests : IDisposable
         Assert.Equal(100000 - 8000, open.CurrentHP);
         Assert.Equal(100000 - 4000, covered.CurrentHP);
         Assert.Equal(100000, map.Players.First(pl => pl.Name == "Far").CurrentHP);
+    }
+
+    private void BossTick(NPC boss) =>
+        boss.Script!.Object.GetType().GetMethod("BossTick")!.Invoke(boss.Script.Object, new object[] { boss, fixture.World });
+
+    private void Blizzard(double chance, double seconds = 20) =>
+        krampusTemplate.ScriptParams = krampusTemplate.ScriptParams.TrimEnd('}') + $", \"blizzardChance\": {chance}, \"blizzardSeconds\": {seconds}, \"blizzardPercent\": 0.07}}";
+
+    [Fact]
+    public void Casts_a_blizzard_only_above_half_health()
+    {
+        Blizzard(chance: 1);
+        Fighter(21, 21, "One");
+        var boss = SpawnKrampus();
+
+        boss.CurrentHP = boss.MaxHP / 2;
+        BossTick(boss);
+        Assert.NotEqual(WeatherType.Blizzard, map.Ambience.CurrentWeather);
+
+        boss.CurrentHP = boss.MaxHP / 2 + 1;
+        BossTick(boss);
+        Assert.Equal(WeatherType.Blizzard, map.Ambience.CurrentWeather);
+    }
+
+    [Fact]
+    public void Blizzard_hurts_everyone_each_second_then_clears()
+    {
+        Blizzard(chance: 1, seconds: 2.5);
+        var near = Fighter(21, 21, "Near");
+        var far = Fighter(39, 39, "Far");
+        var boss = SpawnKrampus();
+        map.Ambience.SetWeather(WeatherType.Snow);
+        BossTick(boss);
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.Elapsed.TotalSeconds < 3.6)
+        {
+            fixture.World.EventHandler.Update(fixture.World);
+            Thread.Sleep(5);
+        }
+
+        Assert.Equal((100000 - 3 * 7000, 100000 - 3 * 7000), (near.CurrentHP, far.CurrentHP));
+        Assert.Equal(WeatherType.Snow, map.Ambience.CurrentWeather);
+    }
+
+    [Fact]
+    public void Dying_ends_the_blizzard()
+    {
+        Blizzard(chance: 1);
+        Fighter(21, 21, "One");
+        var boss = SpawnKrampus();
+        BossTick(boss);
+        Assert.Equal(WeatherType.Blizzard, map.Ambience.CurrentWeather);
+
+        boss.Script!.Object.OnKilledEvent(boss, map.Players.First(), fixture.World);
+
+        Assert.Equal(WeatherType.Clear, map.Ambience.CurrentWeather);
+    }
+
+    [Fact]
+    public void After_the_shield_marks_squares_three_to_five_tiles_from_every_player()
+    {
+        EnableFreeze();
+        var players = new[] { Fighter(21, 21, "One"), Fighter(10, 30, "Two"), Fighter(30, 10, "Three") };
+        var boss = FreezingKrampus(players[0]);
+
+        var tiles = SquareTiles(boss);
+        Assert.True(tiles.Count >= 4);
+        Assert.Equal(tiles.Count / 4, map.GroundZones.All.Count);
+        Assert.All(map.GroundZones.All, z => Assert.Equal(("heal", 4), (z.Effect.ZoneStyle, z.Tiles.Count)));
+        Assert.Equal(tiles.ToHashSet(), map.GroundZones.All.SelectMany(z => z.Tiles).ToHashSet());
+        foreach (var player in players)
+        {
+            int nearest = tiles.Min(t => Math.Max(Math.Abs(t.X - player.MapX), Math.Abs(t.Y - player.MapY)));
+            Assert.InRange(nearest, 3, 5);
+        }
+    }
+
+    [Fact]
+    public void Players_off_the_squares_freeze_and_take_a_tenth_of_their_health_each_second()
+    {
+        EnableFreeze();
+        var safe = Fighter(21, 21, "Safe");
+        var caught = Fighter(25, 25, "Caught");
+        var boss = FreezingKrampus(safe);
+        var tile = SquareTiles(boss).First(t => map.GetCharacterAt(t.X, t.Y) is null);
+        MoveTo(safe, tile.X, tile.Y);
+
+        ResolveNow(boss);
+        Assert.False(Frozen(safe));
+        Assert.True(Frozen(caught));
+
+        caught.CurrentHP = 100000;
+        StepFreeze(boss);
+        Assert.Equal(100000 - 10000, caught.CurrentHP);
+    }
+
+    [Fact]
+    public void Another_players_swing_breaks_the_ice()
+    {
+        EnableFreeze();
+        var friend = Fighter(24, 25, "Friend");
+        var caught = Fighter(25, 25, "Caught");
+        var boss = FreezingKrampus(friend);
+        ResolveNow(boss);
+        Assert.True(Frozen(caught));
+
+        friend.Attack(caught, fixture.World);
+
+        Assert.False(Frozen(caught));
+        caught.CurrentHP = 100000;
+        StepFreeze(boss);
+        Assert.Equal(100000, caught.CurrentHP);
+    }
+
+    [Fact]
+    public void Still_frozen_at_the_next_cast_shatters()
+    {
+        EnableFreeze();
+        var caught = Fighter(25, 25, "Caught");
+        var boss = FreezingKrampus(caught);
+        ResolveNow(boss);
+        Assert.True(Frozen(caught));
+
+        CastNow(boss);
+        caught.CurrentHP = 100000;
+        ResolveNow(boss);
+
+        Assert.True(caught.IsDead);
+        Assert.False(Frozen(caught));
+    }
+
+    [Fact]
+    public void Freeze_phase_ends_in_a_rage_and_thaws_everyone()
+    {
+        EnableFreeze(phaseSeconds: 0.001);
+        var caught = Fighter(25, 25, "Caught");
+        var boss = FreezingKrampus(caught);
+        ResolveNow(boss);
+
+        Assert.False(Frozen(caught));
+        Assert.Equal(1.0, boss.AttackSpeed);
     }
 
     [Fact]
