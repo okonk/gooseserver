@@ -84,13 +84,13 @@
       "openedMessage": "The Elder's hall doors open and the townsfolk head back out."
     },
     "houses": [
-      { "name": "the Hollies' house", "door": [15, 27], "tree": [15, 20], "lightGroup": "house1" },
-      { "name": "the Baker's house", "door": [29, 26], "tree": [26, 19], "lightGroup": "house2" },
-      { "name": "the Tinker's shop", "door": [70, 29], "tree": [70, 24], "lightGroup": "house3" },
-      { "name": "the Woodcutter's house", "door": [90, 39], "tree": [89, 32], "lightGroup": "house4" },
-      { "name": "the Weaver's house", "door": [67, 82], "tree": [65, 75], "lightGroup": "house6" },
-      { "name": "the Candlemaker's shop", "door": [80, 82], "tree": [77, 73], "lightGroup": "house7" },
-      { "name": "the Shepherd's house", "door": [43, 83], "tree": [45, 78], "lightGroup": "house5" }
+      { "name": "the northwest corner", "door": [15, 27], "tree": [15, 20], "lightGroup": "house1" },
+      { "name": "the house west of the hall", "door": [29, 26], "tree": [26, 19], "lightGroup": "house2" },
+      { "name": "the house east of the hall", "door": [70, 29], "tree": [70, 24], "lightGroup": "house3" },
+      { "name": "the northeast corner", "door": [90, 39], "tree": [89, 32], "lightGroup": "house4" },
+      { "name": "the south side", "door": [67, 82], "tree": [65, 75], "lightGroup": "house6" },
+      { "name": "the southeast corner", "door": [80, 82], "tree": [77, 73], "lightGroup": "house7" },
+      { "name": "the southwest corner", "door": [43, 83], "tree": [45, 78], "lightGroup": "house5" }
     ],
     "entries": [[83, 2]],
     "exits": [[83, 1]]

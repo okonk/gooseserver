@@ -605,7 +605,7 @@ public class ChristmasRaidController : BaseGlobalScript
             nightDefenders.Add(player);
             Give(world, cfg, player, cfg.Presents.SavedHouseEach, "for saving " + house.House.Name);
         }
-        Announce(world, map, house.House.Name + " is safe!");
+        Announce(world, map, char.ToUpperInvariant(house.House.Name[0]) + house.House.Name[1..] + " is safe!");
     }
 
     private static List<Player> DefendersOf(ChristmasRaidConfig cfg, Map map, HouseRaid house)

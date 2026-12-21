@@ -639,6 +639,25 @@ public class ChristmasRaidTests
     }
 
     [Fact]
+    public void Saving_a_house_announces_it_with_a_capital_letter()
+    {
+        var (kit, tp) = NightWithWave();
+        using var _k = kit;
+        int house = HouseUnderAttack(kit);
+        var snatcher = Snatcher(kit);
+        var listener = kit.PlayerAt(2, 2, "Listener");
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = snatcher.MapX + 1;
+        tp.MapY = snatcher.MapY;
+        kit.Map.SetCharacter(tp, tp.MapX, tp.MapY);
+
+        for (int i = 0; i < 3; i++) kit.Hit(snatcher, tp, 1_000_000);
+
+        string name = house == 0 ? "The Baker's house" : "The Tinker's shop";
+        Assert.Contains(listener.Sent, m => m.Contains(name + " is safe!"));
+    }
+
+    [Fact]
     public void Escort_walks_the_fleeing_snatcher_out()
     {
         var (kit, _) = NightWithWave();
