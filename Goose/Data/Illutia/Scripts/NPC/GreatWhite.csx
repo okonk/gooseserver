@@ -14,9 +14,9 @@ public sealed class GreatWhiteParams : BossSettings
     public double WaveSeconds { get; set; } = 15;
     public double WaveWindupSeconds { get; set; } = 3;
     public int WaveLength { get; set; } = 6;
-    public int WaveHalfWidth { get; set; } = 2;
     public double WavePercent { get; set; } = 0.7;
-    public string WaveStyle { get; set; } = "empower";
+    public int WaveAnimation { get; set; } = 900001;
+    public int WaveAnimationFile { get; set; } = 30022;
 }
 
 public class GreatWhite : BaseNPCScript
@@ -84,7 +84,7 @@ public class GreatWhite : BaseNPCScript
         return dy < 0 ? Direction.Up : Direction.Down;
     }
 
-    public static List<(int X, int Y)> WaveTiles(NPC npc, Direction facing, int length, int halfWidth)
+    public static List<(int X, int Y)> WaveTiles(NPC npc, Direction facing, int length)
     {
         var (fx, fy) = facing switch
         {
@@ -95,7 +95,7 @@ public class GreatWhite : BaseNPCScript
         };
         var tiles = new List<(int X, int Y)>();
         for (int forward = 1; forward <= length; forward++)
-            for (int side = -halfWidth; side <= halfWidth; side++)
+            for (int side = -forward / 2; side <= forward / 2; side++)
             {
                 int x = npc.MapX + fx * forward - fy * side, y = npc.MapY + fy * forward + fx * side;
                 if (x >= 1 && y >= 1 && x <= npc.Map.Width && y <= npc.Map.Height && !npc.Map.IsTileStaticBlocked(x, y))
@@ -108,22 +108,31 @@ public class GreatWhite : BaseNPCScript
     {
         var facing = Toward(npc, target);
         npc.FaceTo(facing, world);
-        var tiles = WaveTiles(npc, facing, p.WaveLength, p.WaveHalfWidth);
+        var tiles = WaveTiles(npc, facing, p.WaveLength);
         if (tiles.Count == 0) return;
-
-        var warning = new SpellEffect { Name = "Tidal Wave", ZoneStyle = p.WaveStyle, Duration = (int)Math.Ceiling(p.WaveWindupSeconds) };
-        npc.Map.GroundZones.Create(warning, npc, tiles, world);
-        world.SendToMap(npc.Map, P.Cast(npc));
-        world.SendToMap(npc.Map, P.Notice(NoticeType.Info, "The Great White rears back... a tidal wave is coming! Get out of its path!"));
 
         int loop = npc.Properties.GetProperty(WaveLoopTag, 0) + 1;
         npc.Properties[WaveLoopTag] = loop;
+        world.SendToMap(npc.Map, P.Cast(npc));
+        world.SendToMap(npc.Map, P.Notice(NoticeType.Info, "The Great White rears back... a tidal wave is coming! Get out of its path!"));
+        ShowTargets(npc, tiles, p, world);
+        for (int second = 1; second < p.WaveWindupSeconds; second++)
+            ScriptTimerEvent.Create(() =>
+            {
+                if (Current(npc, loop)) ShowTargets(npc, tiles, p, world);
+            }, TimeSpan.FromSeconds(second), world);
         ScriptTimerEvent.Create(() => Crash(npc, tiles, p.WavePercent, world, loop), TimeSpan.FromSeconds(p.WaveWindupSeconds), world);
     }
 
+    private static bool Current(NPC npc, int loop) =>
+        npc.State == NPC.States.Alive && npc.Properties.GetProperty(WaveLoopTag, 0) == loop;
+
+    private static void ShowTargets(NPC npc, List<(int X, int Y)> tiles, GreatWhiteParams p, GameWorld world) =>
+        world.SendToMap(npc.Map, string.Join("\x1", tiles.Select(t => P.SpellTile(t.X, t.Y, p.WaveAnimation, p.WaveAnimationFile))));
+
     private static void Crash(NPC npc, List<(int X, int Y)> tiles, double percent, GameWorld world, int loop)
     {
-        if (npc.State != NPC.States.Alive || npc.Properties.GetProperty(WaveLoopTag, 0) != loop) return;
+        if (!Current(npc, loop)) return;
         var struck = tiles.ToHashSet();
         foreach (var player in npc.Map.Players.Where(pl => !pl.IsDead && pl.State == Player.States.Ready && !pl.IsGM &&
                      struck.Contains((pl.MapX, pl.MapY))).ToList())

@@ -23,7 +23,7 @@ public class GreatWhiteTests : IDisposable
         template = fixture.AddNpcTemplate(GreatWhiteId, "The Great White", t =>
         {
             t.Script = script;
-            t.ScriptParams = "{\"capPerHit\": 200000, \"hitsPerPlayer\": 20, \"range\": 12, \"hitPercent\": 0.08, \"waveSeconds\": 15, \"waveWindupSeconds\": 0.5, \"waveLength\": 6, \"waveHalfWidth\": 2, \"wavePercent\": 0.7}";
+            t.ScriptParams = "{\"capPerHit\": 200000, \"hitsPerPlayer\": 20, \"range\": 12, \"hitPercent\": 0.08, \"waveSeconds\": 15, \"waveWindupSeconds\": 0.5, \"waveLength\": 6, \"wavePercent\": 0.7}";
             t.AggroRange = 0;
             t.AttackRange = 1;
         });
@@ -31,7 +31,7 @@ public class GreatWhiteTests : IDisposable
 
     public void Dispose() => fixture.Dispose();
 
-    private Player Fighter(int x, int y, string name)
+    private TestWorldFixture.CapturingPlayer Fighter(int x, int y, string name)
     {
         var player = fixture.CommandPlayerOn(map, x, y, name);
         player.LoginID = 900000 + map.Players.Count();
@@ -62,16 +62,25 @@ public class GreatWhiteTests : IDisposable
     }
 
     [Fact]
-    public void Marks_a_strip_in_front_toward_his_target()
+    public void Marks_a_cone_of_red_targets_toward_his_target()
     {
         var target = Fighter(20, 23, "Target");
+        target.Sent.Clear();
 
         var boss = WaveAt(target);
 
         Assert.Equal(Direction.Down, boss.Facing);
-        var zone = Assert.Single(map.GroundZones.All);
-        Assert.Equal(30, zone.Tiles.Count);
-        Assert.All(zone.Tiles, t => Assert.True(t.Y >= 21 && t.Y <= 26 && t.X >= 18 && t.X <= 22));
+        Assert.Empty(map.GroundZones.All);
+        var sent = string.Join("\x1", target.Sent);
+        var expected = new List<(int X, int Y)>();
+        for (int forward = 1; forward <= 6; forward++)
+            for (int side = -forward / 2; side <= forward / 2; side++)
+                expected.Add((20 + side, 20 + forward));
+        Assert.Equal(24, expected.Count);
+        foreach (var (x, y) in expected)
+            Assert.Contains(P.SpellTile(x, y, 900001, 30022), sent);
+        Assert.DoesNotContain(P.SpellTile(19, 21, 900001, 30022), sent);
+        Assert.DoesNotContain(P.SpellTile(16, 26, 900001, 30022), sent);
     }
 
     [Fact]
@@ -85,6 +94,5 @@ public class GreatWhiteTests : IDisposable
 
         Assert.Equal(100000 - 70000, caught.CurrentHP);
         Assert.Equal(100000, clear.CurrentHP);
-        Assert.Empty(map.GroundZones.All);
     }
 }
