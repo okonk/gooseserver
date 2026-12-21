@@ -46,6 +46,8 @@ public sealed class HouseRaid
     public bool Escaped { get; set; }
     public int[] Exit { get; init; } = [];
     public HashSet<Player> Defenders { get; } = [];
+    public (int X, int Y, int GoalX, int GoalY) HeadingFrom { get; set; } = (-1, -1, -1, -1);
+    public (int X, int Y) Heading { get; set; }
 }
 
 public sealed class RaidWave
@@ -738,16 +740,15 @@ public class ChristmasRaidController : BaseGlobalScript
         var npc = mob.Npc;
         var map = npc.Map;
         var path = map.FindPath(npc.MapX, npc.MapY, x, y, (bx, by) => map.GetCharacterAt(bx, by) is NPC);
-        if (path is null)
+        var direct = map.FindPath(npc.MapX, npc.MapY, x, y, (bx, by) => map.GetCharacterAt(bx, by) is NPC other && !IsGoblin(other));
+        if (direct is [var next, ..] && map.GetCharacterAt(next.X, next.Y) is NPC goblin && IsGoblin(goblin) &&
+            (path is null || path.Count > direct.Count + SwapDetourTiles))
         {
-            path = map.FindPath(npc.MapX, npc.MapY, x, y, (bx, by) => map.GetCharacterAt(bx, by) is NPC other && !IsGoblin(other));
-            if (path is [var next, ..] && map.GetCharacterAt(next.X, next.Y) is NPC goblin && IsGoblin(goblin))
-            {
-                mob.BlockedSince = 0;
-                SwapPlaces(world, npc, goblin);
-                return;
-            }
+            mob.BlockedSince = 0;
+            SwapPlaces(world, npc, goblin);
+            return;
         }
+        path ??= direct;
         if (path is null || path.Count == 0)
         {
             mob.BlockedSince = 0;
@@ -785,6 +786,8 @@ public class ChristmasRaidController : BaseGlobalScript
 
         if (blocker > 0) StepOnto(world, npc, path[0]);
     }
+
+    private const int SwapDetourTiles = 2;
 
     private bool IsGoblin(NPC npc) => mobs.TryGetValue(npc, out var other) && other.Role != RaidRole.Tree;
 
@@ -933,10 +936,7 @@ public class ChristmasRaidController : BaseGlobalScript
     private static (int X, int Y)? FormationSlot(HouseRaid house, RaidMob mob, (int X, int Y) goal)
     {
         var snatcher = house.Snatcher.Npc;
-        var (gx, gy) = goal;
-        int dx = gx - snatcher.MapX, dy = gy - snatcher.MapY;
-        int fx = Math.Abs(dx) >= Math.Abs(dy) ? Math.Sign(dx) : 0;
-        int fy = fx == 0 ? Math.Sign(dy) : 0;
+        var (fx, fy) = Heading(house, goal);
         if (fx == 0 && fy == 0) return null;
 
         var slots = mob.Role switch
@@ -950,6 +950,27 @@ public class ChristmasRaidController : BaseGlobalScript
         var (f, side) = slots[Math.Max(0, index) % slots.Length];
         int x = snatcher.MapX + f * fx - side * fy, y = snatcher.MapY + f * fy + side * fx;
         return snatcher.Map.IsTileStaticBlocked(x, y) ? null : (x, y);
+    }
+
+    private const int HeadingLookahead = 4;
+
+    // Facing the straight line to the goal puts the side slots on the Snatcher's real route
+    // whenever that route bends around a building, so the formation follows the walkable path.
+    private static (int X, int Y) Heading(HouseRaid house, (int X, int Y) goal)
+    {
+        var snatcher = house.Snatcher.Npc;
+        var key = (snatcher.MapX, snatcher.MapY, goal.X, goal.Y);
+        if (house.HeadingFrom == key) return house.Heading;
+
+        var (tx, ty) = goal;
+        if (snatcher.Map.FindPath(snatcher.MapX, snatcher.MapY, goal.X, goal.Y, null) is { Count: > 0 } path)
+            (tx, ty) = path[Math.Min(HeadingLookahead, path.Count) - 1];
+        int dx = tx - snatcher.MapX, dy = ty - snatcher.MapY;
+        int fx = Math.Abs(dx) >= Math.Abs(dy) ? Math.Sign(dx) : 0;
+        int fy = fx == 0 ? Math.Sign(dy) : 0;
+        house.HeadingFrom = key;
+        house.Heading = (fx, fy);
+        return house.Heading;
     }
 
     private static void EscortStep(GameWorld world, NPC npc, int x, int y)

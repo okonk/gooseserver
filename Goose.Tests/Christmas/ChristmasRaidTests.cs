@@ -616,6 +616,29 @@ public class ChristmasRaidTests
     }
 
     [Fact]
+    public void Escort_formation_follows_the_route_around_a_wall_instead_of_blocking_it()
+    {
+        var (kit, _) = NightWithWave(r =>
+        {
+            r["groups"] = JsonNode.Parse("[{\"fromWave\":1,\"raiders\":[3,3],\"torchbearers\":[0,0],\"shamans\":[0,0]}]");
+            r["houses"] = JsonNode.Parse("[{\"name\":\"the Baker's house\",\"door\":[20,20],\"tree\":[20,17],\"lightGroup\":\"h1\"}]");
+        });
+        using var _k = kit;
+        for (int x = 8; x <= 32; x++) kit.Map.SetTile(x, 25, new BlockedTile());
+        var snatcher = Snatcher(kit);
+        var tree = kit.Tree(0);
+
+        int closest = int.MaxValue;
+        for (int i = 0; i < 70 && closest > 2; i++)
+        {
+            kit.MoveAll();
+            closest = Math.Min(closest, Tiles.Walk(kit.Map, snatcher, tree));
+        }
+
+        Assert.True(closest <= 2, $"snatcher only got to {snatcher.MapX},{snatcher.MapY}");
+    }
+
+    [Fact]
     public void Escort_walks_the_fleeing_snatcher_out()
     {
         var (kit, _) = NightWithWave();
