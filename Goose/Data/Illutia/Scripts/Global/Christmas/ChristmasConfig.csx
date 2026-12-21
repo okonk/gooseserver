@@ -74,6 +74,16 @@ public sealed class RaidShamanConfig
     public int[] HealAnimation { get; set; } = [];
 }
 
+public sealed class RaidWarScreamConfig
+{
+    public double At { get; set; } = 0.5;
+    public double Seconds { get; set; } = 20;
+    public double CooldownSeconds { get; set; } = 30;
+    public double DamageMultiplier { get; set; } = 2;
+    public double DamageTaken { get; set; } = 0.5;
+    public int[] Animation { get; set; } = [];
+}
+
 public sealed class RaidTreeConfig
 {
     public int Template { get; set; }
@@ -135,6 +145,7 @@ public sealed class ChristmasRaidConfig
     public RaidEscortConfig Escort { get; set; } = new();
     public RaidReachConfig Reach { get; set; } = new();
     public RaidShamanConfig Shaman { get; set; } = new();
+    public RaidWarScreamConfig WarScream { get; set; } = new();
     public RaidTreeConfig Tree { get; set; } = new();
     public RaidPresentsConfig Presents { get; set; } = new();
     public RaidShelterConfig Shelter { get; set; } = new();

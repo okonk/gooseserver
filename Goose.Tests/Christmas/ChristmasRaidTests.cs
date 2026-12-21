@@ -288,6 +288,54 @@ public class ChristmasRaidTests
         Assert.Equal(raider.MaxHP - ChristmasRaidKit.Cap, raider.CurrentHP);
     }
 
+    private static (ChristmasRaidKit Kit, NPC Captain, NPC Raider, Player Fighter) CaptainWave()
+    {
+        var (kit, _) = NightWithWave(raid => raid["captainAfterHour"] = 20);
+        var captain = Assert.Single(kit.Npcs(ChristmasRaidKit.CaptainId));
+        var raider = kit.Npcs(ChristmasRaidKit.RaiderId).First();
+        var fighter = kit.PlayerAt(raider.MapX + 1, raider.MapY, "Fighter");
+        fighter.MaxStats.HP = 100000;
+        fighter.CurrentHP = 100000;
+        return (kit, captain, raider, fighter);
+    }
+
+    private static void Swing(ChristmasRaidKit kit, NPC raider, Player target)
+    {
+        raider.AggroTarget = target;
+        raider.AttackEvent = null;
+        raider.OnAttackEvent(kit.World);
+    }
+
+    [Fact]
+    public void Captain_war_scream_doubles_his_goblins_damage_and_halves_what_they_take()
+    {
+        var (kit, captain, raider, fighter) = CaptainWave();
+        using var _k = kit;
+        captain.CurrentHP = captain.MaxHP / 2;
+        kit.Tick();
+
+        Swing(kit, raider, fighter);
+        Assert.Equal(100000 - 8000, fighter.CurrentHP);
+
+        kit.Hit(raider, fighter, 1_000_000);
+        Assert.Equal(raider.MaxHP - ChristmasRaidKit.Cap / 2, raider.CurrentHP);
+    }
+
+    [Fact]
+    public void Captain_above_half_health_does_not_scream()
+    {
+        var (kit, captain, raider, fighter) = CaptainWave();
+        using var _k = kit;
+        captain.CurrentHP = captain.MaxHP / 2 + 1;
+        kit.Tick();
+
+        Swing(kit, raider, fighter);
+        Assert.Equal(100000 - 4000, fighter.CurrentHP);
+
+        kit.Hit(raider, fighter, 1_000_000);
+        Assert.Equal(raider.MaxHP - ChristmasRaidKit.Cap, raider.CurrentHP);
+    }
+
     [Fact]
     public void Fleeing_snatcher_walks_around_its_own_escort()
     {

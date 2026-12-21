@@ -28,6 +28,8 @@ public sealed class RaidMob
     public long NextHealAt { get; set; }
     public long StrayingSince { get; set; }
     public long BlockedSince { get; set; }
+    public long NextScreamAt { get; set; }
+    public long EmpoweredUntil { get; set; }
 }
 
 public sealed class HouseRaid
@@ -146,6 +148,9 @@ public class ChristmasRaidController : BaseGlobalScript
                 AttackTree(world, cfg, map, mob, house, now);
             else if (mob.Role == RaidRole.Shaman && now >= mob.NextHealAt)
                 Heal(world, cfg, mob, now);
+            else if (mob.Role == RaidRole.Captain && now >= mob.NextScreamAt && mob.Npc.MaxHP > 0 &&
+                     (double)mob.Npc.CurrentHP / mob.Npc.MaxHP <= cfg.WarScream.At)
+                WarScream(world, cfg, map, mob, now);
         }
 
         if (Current is not null)
@@ -487,6 +492,22 @@ public class ChristmasRaidController : BaseGlobalScript
         if (!string.IsNullOrEmpty(group)) map.SetLightGroup(group, on, world);
     }
 
+    private void WarScream(GameWorld world, ChristmasRaidConfig cfg, Map map, RaidMob captain, long now)
+    {
+        var goblins = mobs.Values.Where(m => m != captain && m.Role != RaidRole.Tree && m.Npc.State == NPC.States.Alive).ToList();
+        if (goblins.Count == 0) return;
+        captain.NextScreamAt = now + Ticks(world, cfg.WarScream.CooldownSeconds);
+        foreach (var goblin in goblins)
+        {
+            goblin.EmpoweredUntil = now + Ticks(world, cfg.WarScream.Seconds);
+            GoblinMagic.ShowSpell(world, goblin.Npc, cfg.WarScream.Animation);
+        }
+        world.SendToMap(map, P.Attack(captain.Npc));
+        Announce(world, map, "The Raid Captain lets out a war scream! His goblins hit twice as hard and shrug off blows!");
+    }
+
+    private static bool Empowered(GameWorld world, RaidMob mob) => world.TimeNow < mob.EmpoweredUntil;
+
     private void Heal(GameWorld world, ChristmasRaidConfig cfg, RaidMob shaman, long now)
     {
         shaman.NextHealAt = now + Ticks(world, cfg.Shaman.HealSeconds);
@@ -603,7 +624,8 @@ public class ChristmasRaidController : BaseGlobalScript
 
         var player = attacker as Player ?? (attacker as Pet)?.Owner;
         if (player is not null) mob.House?.Defenders.Add(player);
-        return Math.Min(damage, cfg.Mob(Key(mob.Role)).CapPerHit);
+        long capped = Math.Min(damage, cfg.Mob(Key(mob.Role)).CapPerHit);
+        return Empowered(world, mob) ? Math.Max(1, (long)Math.Round(capped * cfg.WarScream.DamageTaken)) : capped;
     }
 
     public bool MobMove(NPC npc, GameWorld world)
@@ -925,7 +947,7 @@ public class ChristmasRaidController : BaseGlobalScript
         if (RaidTiles.Chebyshev(target, npc) <= Math.Max(1, npc.AttackRange))
         {
             var cfg = Config(world);
-            double percent = cfg.Mob(Key(mob.Role)).HitPercent;
+            double percent = cfg.Mob(Key(mob.Role)).HitPercent * (Empowered(world, mob) ? cfg.WarScream.DamageMultiplier : 1);
             if (percent > 0)
                 PercentHit(world, cfg, mob, target, percent);
             else if (mob.Role != RaidRole.Torchbearer)
