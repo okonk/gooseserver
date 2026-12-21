@@ -2322,6 +2322,10 @@ namespace Goose
             if (this.Map is not null)
                 this.WarpTo(world, respawn?.Map ?? this.BoundMap, respawn?.X ?? this.BoundX, respawn?.Y ?? this.BoundY);
 
+            // A same-map warp skips the map reload whose MKC would clear the client's death state
+            if (this.Map is not null)
+                this.SendCHPString(world);
+
             this.AddRegenEvent(world);
             world.Send(this, P.VitalsPercentage(this));
             world.Send(this, P.StatusInfo(this));

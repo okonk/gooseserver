@@ -127,6 +127,23 @@ public class ReviveDeathTests
     }
 
     [Fact]
+    public void Respawn_on_the_death_map_tells_the_client_it_is_alive()
+    {
+        using var kit = new ReviveTestKit();
+        var p = kit.PlayerAt(5, 5);
+        p.BoundMap = kit.Map;
+        p.BoundX = 10;
+        p.BoundY = 10;
+        kit.Kill(p);
+        p.Sent.Clear();
+
+        new RespawnRequestEvent { Player = p }.Ready(kit.World);
+
+        Assert.Same(kit.Map, p.Map);
+        Assert.Contains(p.Sent, s => s.StartsWith("CHP" + p.LoginID + ",") && s.TrimEnd('\x01').EndsWith(",0"));
+    }
+
+    [Fact]
     public void Timeout_during_cross_map_load_respawns_at_the_warp_destination()
     {
         using var kit = new ReviveTestKit();
