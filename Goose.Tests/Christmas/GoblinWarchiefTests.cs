@@ -35,7 +35,7 @@ public class GoblinWarchiefTests : IDisposable
         warchiefTemplate = fixture.AddNpcTemplate(WarchiefId, "Goblin Warchief", t =>
         {
             t.Script = script;
-            t.ScriptParams = $"{{\"guards\": [{WarriorId}, {WarriorId}, {FirethrowerId}, {HexerId}], \"reinforcements\": [{WarriorId}, {WarriorId}, {FirethrowerId}], \"enrageAttackSpeed\": 1.0, \"capPerHit\": 200000, \"hitsPerPlayer\": 60, \"range\": 12, \"hitPercent\": 0.08, \"enragedHitPercent\": 0.12, \"resetSeconds\": 30, \"quakeSeconds\": 20, \"quakeSize\": 3, \"quakeDuration\": 3, \"quakePercent\": 0.1, \"quakeRootEffect\": {RootId}, \"bloodlustAt\": 0.15, \"bloodlustHitPercent\": 0.3, \"bloodlustHealPercent\": 0.05}}";
+            t.ScriptParams = $"{{\"guards\": [{WarriorId}, {WarriorId}, {FirethrowerId}, {HexerId}], \"reinforcements\": [{WarriorId}, {WarriorId}, {FirethrowerId}], \"enrageAttackSpeed\": 1.0, \"capPerHit\": 200000, \"hitsPerPlayer\": 60, \"range\": 12, \"hitPercent\": 0.08, \"enragedHitPercent\": 0.12, \"resetSeconds\": 30, \"quakeSeconds\": 20, \"quakeSize\": 3, \"quakeDuration\": 3, \"quakePercent\": 0.1, \"quakeRootEffect\": {RootId}, \"bloodlustAt\": 0.15, \"bloodlustHitPercent\": 0.3, \"bloodlustHealPercent\": 0.04, \"bloodlustAnimation\": [815024, 0]}}";
             t.AggroRange = 0;
             t.AttackSpeed = 1.5;
             t.AttackRange = 1;
@@ -171,7 +171,7 @@ public class GoblinWarchiefTests : IDisposable
     }
 
     [Fact]
-    public void Bloodlust_hits_for_thirty_percent_and_heals_him_on_each_hit()
+    public void Bloodlust_hits_for_thirty_percent_and_heals_him_four_percent_on_each_hit()
     {
         var boss = SpawnWarchief();
         var player = Fighter(boss.MapX, boss.MapY - 1, "Tank");
@@ -183,8 +183,37 @@ public class GoblinWarchiefTests : IDisposable
         boss.OnAttackEvent(fixture.World);
 
         Assert.Equal(100000 - 30000, player.CurrentHP);
-        Assert.Equal(before + (long)Math.Ceiling(boss.MaxHP * 0.05), boss.CurrentHP);
+        Assert.Equal(before + (long)Math.Ceiling(boss.MaxHP * 0.04), boss.CurrentHP);
         Assert.Equal(1.0, boss.AttackSpeed);
+    }
+
+    [Fact]
+    public void No_quakes_while_in_bloodlust()
+    {
+        var boss = SpawnWarchief();
+        var player = Fighter(30, 30, "Target");
+        HitTo(boss, 0.1, player);
+        var start = (boss.MapX, boss.MapY);
+
+        Quake(boss);
+
+        Assert.Empty(map.GroundZones.All);
+        Assert.Equal(start, (boss.MapX, boss.MapY));
+    }
+
+    [Fact]
+    public void Bloodlust_plays_the_berserker_animation_on_him_while_it_lasts()
+    {
+        var boss = SpawnWarchief();
+        var player = Fighter(boss.MapX + 2, boss.MapY, "Watcher");
+        string berserk = P.SpellPlayer(boss.LoginID, 815024, 0);
+
+        HitTo(boss, 0.1, player);
+        Assert.Contains(player.Sent, m => m.Contains(berserk));
+
+        player.Sent.Clear();
+        Tick(boss);
+        Assert.Contains(player.Sent, m => m.Contains(berserk));
     }
 
     [Fact]

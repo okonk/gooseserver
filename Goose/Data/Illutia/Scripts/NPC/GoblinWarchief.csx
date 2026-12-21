@@ -29,6 +29,7 @@ public sealed class WarchiefParams : BossSettings
     public double BloodlustHitPercent { get; set; } = 0.3;
     public double BloodlustHealPercent { get; set; } = 0.05;
     public int[] BloodlustHealAnimation { get; set; } = [];
+    public int[] BloodlustAnimation { get; set; } = [];
 }
 
 public class GoblinWarchief : BaseNPCScript
@@ -67,6 +68,11 @@ public class GoblinWarchief : BaseNPCScript
         if (ChristmasBoss.Tick(npc, p, world))
         {
             Reset(npc, p, world);
+            return;
+        }
+        if (npc.Properties.GetProperty(PhaseTag, 0) >= BloodlustPhase)
+        {
+            GoblinMagic.ShowSpell(world, npc, p.BloodlustAnimation);
             return;
         }
         if (ChristmasBoss.PlayersNear(npc, p.Range) == 0 || p.QuakeSeconds <= 0) return;
@@ -171,6 +177,7 @@ public class GoblinWarchief : BaseNPCScript
             npc.Properties[PhaseTag] = BloodlustPhase;
             npc.AttackSpeed = p.EnrageAttackSpeed;
             Say(npc, world, "The Warchief is consumed by bloodlust! Every blow he lands heals him!");
+            GoblinMagic.ShowSpell(world, npc, p.BloodlustAnimation);
         }
     }
 
