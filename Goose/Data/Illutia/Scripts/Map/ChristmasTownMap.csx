@@ -1,6 +1,7 @@
 #load "../Global/Christmas/ChristmasConfig.csx"
 #load "../Global/Christmas/RaidTiles.csx"
 #load "../Global/Christmas/HallDoors.csx"
+#load "../Global/Christmas/ChristmasItemSweep.csx"
 using Goose;
 using Goose.Scripting;
 
@@ -14,6 +15,7 @@ public class ChristmasTownMap : BaseMapScript
     {
         map.ScriptStore = new MapScriptData();
         loading = Shelter(world);
+        ChristmasItemSweep.Start(map, world);
     }
 
     public override void OnLoadTile(Map map, int x, int y, int layerNumber, int graphic, short sheet, int flags, GameWorld world)
