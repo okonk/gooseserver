@@ -77,7 +77,7 @@ namespace Goose.Tests
             {
                 fixture.RunCommand(player, "/rank");
 
-                Assert.Contains(player.Sent, s => s.Contains("Usage: /rank [all, gold, <classname>]"));
+                Assert.Contains(player.Sent, s => s.Contains("Usage: /rank [all, gold, playtime, afk, pets, <classname>]"));
                 Assert.Empty(player.Windows);
             }
         }
@@ -147,9 +147,80 @@ namespace Goose.Tests
             {
                 fixture.RunCommand(player, "/rank ghost");
 
-                Assert.Contains(player.Sent, s => s.Contains("Usage: /rank [all, gold, <classname>]"));
+                Assert.Contains(player.Sent, s => s.Contains("Usage: /rank [all, gold, playtime, afk, pets, <classname>]"));
                 Assert.Empty(player.Windows);
             }
+        }
+
+        [Theory]
+        [InlineData("/rank playtime", "Playtime Ranks")]
+        [InlineData("/rank afk", "AFK Time Ranks")]
+        [InlineData("/rank pets", "Pet Experience Ranks")]
+        public void Rank_new_lists_open_their_windows(string command, string title)
+        {
+            var (fixture, player, _) = WorldAndPlayer();
+            using (fixture)
+            {
+                fixture.RunCommand(player, command);
+
+                var window = Assert.Single(player.Windows);
+                Assert.Equal(Window.WindowTypes.Rank, window.Type);
+                Assert.Equal(title, window.Title);
+            }
+        }
+
+        [Fact]
+        public void Playtime_and_afk_ranks_order_by_time_and_skip_non_normal_players()
+        {
+            var (fixture, _, map) = WorldAndPlayer();
+            using (fixture)
+            {
+                fixture.Settings.NumberOfRanks = 3;
+                RegisterRanked(fixture, map, "Alice", Player.AccessStatus.Normal, playtime: 3600, afk: 90061);
+                RegisterRanked(fixture, map, "Bob", Player.AccessStatus.Normal, playtime: 7200, afk: 60);
+                RegisterRanked(fixture, map, "Gm", Player.AccessStatus.GameMaster, playtime: 999999, afk: 999999);
+
+                var playtime = new Ranks(Ranks.RankTypes.Playtime);
+                playtime.Update(fixture.World);
+                var afk = new Ranks(Ranks.RankTypes.AfkTime);
+                afk.Update(fixture.World);
+
+                Assert.Equal(["1. Bob, 0d 2h 0m", "2. Alice, 0d 1h 0m", "3. "], playtime.GetRanks(fixture.World));
+                Assert.Equal(["1. Alice, 1d 1h 1m", "2. Bob, 0d 0h 1m", "3. "], afk.GetRanks(fixture.World));
+            }
+        }
+
+        [Fact]
+        public void Pet_ranks_order_individual_pets_by_experience_sold_with_owner()
+        {
+            var (fixture, _, map) = WorldAndPlayer();
+            using (fixture)
+            {
+                fixture.Settings.NumberOfRanks = 3;
+                var alice = RegisterRanked(fixture, map, "Alice", Player.AccessStatus.Normal);
+                alice.AddPet(new Pet { Name = "Fluffy", ExperienceSold = 500 });
+                alice.AddPet(new Pet { Name = "Rex", ExperienceSold = 2500 });
+                var gm = RegisterRanked(fixture, map, "Gm", Player.AccessStatus.GameMaster);
+                gm.AddPet(new Pet { Name = "Godpet", ExperienceSold = 999999 });
+
+                var pets = new Ranks(Ranks.RankTypes.PetExperience);
+                pets.Update(fixture.World);
+
+                Assert.Equal(
+                    ["1. Rex (Alice), " + Utils.FormatNumber(2500) + " xp", "2. Fluffy (Alice), " + Utils.FormatNumber(500) + " xp", "3. "],
+                    pets.GetRanks(fixture.World));
+            }
+        }
+
+        private static Player RegisterRanked(TestWorldFixture fixture, Map map, string name, Player.AccessStatus access, long playtime = 0, long afk = 0)
+        {
+            var player = fixture.PlayerOn(map, 1, 1);
+            player.Name = name;
+            player.Access = access;
+            player.TotalPlayTime = playtime;
+            player.TotalAfkTime = afk;
+            fixture.RegisterDatabasePlayer(player);
+            return player;
         }
 
         private static ItemTemplate PotionTemplate(TestWorldFixture fixture, int id = 900)

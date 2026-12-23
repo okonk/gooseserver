@@ -1,51 +1,45 @@
 namespace Goose.Commands
 {
-    [Command("/rank", Section = "General", Help = "Show rank lists for all, gold, or a specific class.")]
+    [Command("/rank", Section = "General", Help = "Show rank lists for all, gold, playtime, afk, pets, or a specific class.")]
     public sealed class RankCommand : BaseCommand
     {
+        private const string Usage = "Usage: /rank [all, gold, playtime, afk, pets, <classname>]";
+
         public void Execute(CommandContext ctx, string? arg = null)
         {
             var world = ctx.World;
 
             if (arg is null)
             {
-                world.Send(ctx.Player, P.ServerMessage("Usage: /rank [all, gold, <classname>]"));
+                world.Send(ctx.Player, P.ServerMessage(Usage));
                 return;
             }
 
-            Window window;
             var argumentLower = arg.ToLowerInvariant();
-            switch (argumentLower)
+            (string title, Ranks? ranks) = argumentLower switch
             {
-                case "all":
-                    window = new Window();
-                    window.Type = Window.WindowTypes.Rank;
-                    window.Title = "All Ranks";
-                    window.Buttons = "0,0,0,0,0";
-                    window.Data = world.RankHandler.All;
-                    break;
-                case "gold":
-                    window = new Window();
-                    window.Type = Window.WindowTypes.Rank;
-                    window.Title = "Gold Ranks";
-                    window.Buttons = "0,0,0,0,0";
-                    window.Data = world.RankHandler.Gold;
-                    break;
-                default:
-                    if (!world.RankHandler.ClassRanks.TryGetValue(argumentLower, out Ranks? classRank))
-                    {
-                        world.Send(ctx.Player, P.ServerMessage("Usage: /rank [all, gold, <classname>]"));
-                        return;
-                    }
+                "all" => ("All Ranks", world.RankHandler.All),
+                "gold" => ("Gold Ranks", world.RankHandler.Gold),
+                "playtime" => ("Playtime Ranks", world.RankHandler.Playtime),
+                "afk" => ("AFK Time Ranks", world.RankHandler.AfkTime),
+                "pets" => ("Pet Experience Ranks", world.RankHandler.PetExperience),
+                _ => ($"{System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(argumentLower)} Ranks",
+                    world.RankHandler.ClassRanks.GetValueOrDefault(argumentLower)),
+            };
 
-                    window = new Window();
-                    window.Type = Window.WindowTypes.Rank;
-                    window.Title = $"{System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(argumentLower)} Ranks";
-                    window.Buttons = "0,0,0,0,0";
-                    window.Data = classRank;
-
-                    break;
+            if (ranks is null)
+            {
+                world.Send(ctx.Player, P.ServerMessage(Usage));
+                return;
             }
+
+            var window = new Window
+            {
+                Type = Window.WindowTypes.Rank,
+                Title = title,
+                Buttons = "0,0,0,0,0",
+                Data = ranks,
+            };
 
             ctx.Player.Windows.Add(window);
             window.Create(ctx.Player, world);

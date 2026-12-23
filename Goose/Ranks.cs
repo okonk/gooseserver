@@ -12,7 +12,10 @@ namespace Goose
         {
             All = 0,
             Gold,
-            Class
+            Class,
+            Playtime,
+            AfkTime,
+            PetExperience
         }
         public RankTypes Type { get; set; }
 
@@ -81,6 +84,25 @@ namespace Goose
                               orderby p.ExperienceSold descending
                               select p).Take(world.Settings.NumberOfRanks).ToList();
                     break;
+                case RankTypes.Playtime:
+                    result = (from p in world.PlayerHandler.GetAllPlayerData()
+                              where p.Access == Player.AccessStatus.Normal
+                              orderby p.TotalPlayTime descending
+                              select p).Take(world.Settings.NumberOfRanks).ToList();
+                    break;
+                case RankTypes.AfkTime:
+                    result = (from p in world.PlayerHandler.GetAllPlayerData()
+                              where p.Access == Player.AccessStatus.Normal
+                              orderby p.TotalAfkTime descending
+                              select p).Take(world.Settings.NumberOfRanks).ToList();
+                    break;
+                case RankTypes.PetExperience:
+                    result = (from p in world.PlayerHandler.GetAllPlayerData()
+                              where p.Access == Player.AccessStatus.Normal
+                              from pet in p.Pets
+                              orderby pet.ExperienceSold descending
+                              select (Player)pet).Take(world.Settings.NumberOfRanks).ToList();
+                    break;
             }
 
             this.RanksList = result;
@@ -98,6 +120,10 @@ namespace Goose
                         ", " + Utils.FormatNumber(player.ExperienceSold) + " xp",
                     RankTypes.Gold => i + ". " + player.Name + ", " +
                         Utils.FormatNumber(player.Gold) + " gp",
+                    RankTypes.Playtime => i + ". " + player.Name + ", " + FormatDuration(player.TotalPlayTime),
+                    RankTypes.AfkTime => i + ". " + player.Name + ", " + FormatDuration(player.TotalAfkTime),
+                    RankTypes.PetExperience => i + ". " + player.Name + " (" + ((Pet)player).Owner.Name + "), " +
+                        Utils.FormatNumber(player.ExperienceSold) + " xp",
                     _ => line,
                 };
                 i++;
@@ -110,6 +136,12 @@ namespace Goose
             }
 
             this.lastUpdated = world.TimeNow;
+        }
+
+        public static string FormatDuration(long totalSeconds)
+        {
+            var span = TimeSpan.FromSeconds(totalSeconds);
+            return $"{(long)span.TotalDays}d {span.Hours}h {span.Minutes}m";
         }
     }
 }
