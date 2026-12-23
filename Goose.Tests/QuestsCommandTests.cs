@@ -76,7 +76,7 @@ public class QuestsCommandTests
         Assert.Single(player.Windows);
         var list = Assert.IsType<OptionListWindow>(player.Windows[0]);
         Assert.Null(list.NPC);
-        Assert.Equal(["WNF1001,1,Quest One (Giver)|0|0|0|0|*", "WNF1001,2,Quest Two|0|0|0|0|*"],
+        Assert.Equal(["WNF1001,1,Quest One (Giver)|0|0|30000|2|*\x01", "WNF1001,2,Quest Two|0|0|30000|2|*\x01"],
             player.Sent.Where(s => s.StartsWith("WNF")).ToArray());
     }
 

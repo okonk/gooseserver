@@ -63,7 +63,7 @@ public class QuestOptionListTests
         Assert.Equal(npc, list.NPC);
         Assert.Equal(["WNL1001,Welcome, adventurer!"],
             player.Sent.Where(s => s.StartsWith("WNL")).ToArray());
-        Assert.Equal(["WNF1001,1,Quest One|0|0|0|0|*", "WNF1001,2,Quest Two|0|0|0|0|*", "WNF1001,3,Quest Three|0|0|0|0|*"],
+        Assert.Equal(["WNF1001,1,Quest One|0|0|30000|1|*\x01", "WNF1001,2,Quest Two|0|0|30000|1|*\x01", "WNF1001,3,Quest Three|0|0|30000|1|*\x01"],
             player.Sent.Where(s => s.StartsWith("WNF")).ToArray());
         Assert.Empty(player.QuestsStarted);
     }
@@ -195,7 +195,7 @@ public class QuestOptionListTests
 
         var list = player.Windows[0];
         Assert.Equal("0,1,1,0,0", list.Buttons);
-        Assert.Equal(["WNF1001,1,Quest 9|0|0|0|0|*"], player.Sent.Where(s => s.StartsWith("WNF")).ToArray());
+        Assert.Equal(["WNF1001,1,Quest 9|0|0|30000|1|*\x01"], player.Sent.Where(s => s.StartsWith("WNF")).ToArray());
     }
 
     [Fact]

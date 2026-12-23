@@ -42,7 +42,8 @@ namespace Goose.Commands
             {
                 list = new OptionListWindow(p, w, "Active Quests", lines,
                     (line, pp, ww) => new QuestInfoWindow(active[line], pp, ww,
-                        (bp, bw) => OpenList(bp, bw, list!.Page)), null, page);
+                        (bp, bw) => OpenList(bp, bw, list!.Page)), null, page,
+                    lineGraphics: active.Select(q => QuestWindow.ListIcon(q, p, w)).ToList());
             }
 
             OpenList(player, world, 0);

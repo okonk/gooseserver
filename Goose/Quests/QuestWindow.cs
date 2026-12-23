@@ -86,8 +86,23 @@ namespace Goose.Quests
                         new QuestWindow(npc, p, quest, w);
                     },
                     npc,
+                    lineGraphics: quests.Select(q => ListIcon(q, player, world)).ToList(),
                     openingLine: "Welcome, adventurer!");
             }
+        }
+
+        internal static (int Sheet, int Graphic, int R, int G, int B, int A) ListIcon(Quest quest, Player player, GameWorld world)
+        {
+            if (QuestStateResolver.IsActive(quest, player))
+            {
+                return QuestStateResolver.MeetsRequirements(quest, player, world)
+                    ? (world.Settings.QuestReadyIconSheet, world.Settings.QuestReadyIconGraphic, 0, 0, 0, 0)
+                    : (0, 0, 0, 0, 0, 0);
+            }
+
+            return QuestStateResolver.IsAvailable(quest, player, world)
+                ? (world.Settings.QuestAvailableIconSheet, world.Settings.QuestAvailableIconGraphic, 0, 0, 0, 0)
+                : (0, 0, 0, 0, 0, 0);
         }
 
         internal static List<Quest> GetActiveQuests(Player player)
