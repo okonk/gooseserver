@@ -15,6 +15,7 @@ public sealed class ChaseParams
     public double IdleSeconds { get; set; } = 15;
     public double IdleCheckSeconds { get; set; } = 1;
     public double TagPauseSeconds { get; set; } = 3;
+    public double ItSpeedMultiplier { get; set; } = 0.8;
 }
 
 public class ChildChase : BaseNPCScript
@@ -71,8 +72,9 @@ public class ChildChase : BaseNPCScript
             return;
         }
 
-        npc.MoveSpeed = Math.Max(0.1, p.Speed);
-        if (IsIt(npc, p))
+        bool it = IsIt(npc, p);
+        npc.MoveSpeed = Math.Max(0.1, p.Speed * (it ? p.ItSpeedMultiplier : 1));
+        if (it)
         {
             if (partner is not null) Chase(npc, p, partner, world);
         }
@@ -90,7 +92,7 @@ public class ChildChase : BaseNPCScript
             Face(npc, runner.MapX, runner.MapY, world);
             return;
         }
-        if (Distance(npc.MapX, npc.MapY, runner.MapX, runner.MapY) > 1)
+        if (Math.Max(Math.Abs(npc.MapX - runner.MapX), Math.Abs(npc.MapY - runner.MapY)) > 1)
         {
             Step(npc, p, runner.MapX, runner.MapY, world);
             return;

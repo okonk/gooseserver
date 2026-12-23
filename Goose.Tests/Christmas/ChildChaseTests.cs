@@ -143,6 +143,32 @@ public class ChildChaseTests : IDisposable
         Assert.True(Distance(pip, holly) >= 3, $"pip stayed at {pip.MapX},{pip.MapY}");
     }
 
+    [Fact]
+    public void Whoever_is_it_runs_a_little_faster()
+    {
+        var pip = Spawn(PipId, 15, 15, Params("chaser", HollyId));
+        var holly = Spawn(HollyId, 16, 15, Params("runner", PipId));
+
+        pip.OnMoveEvent(fixture.World);
+        holly.OnMoveEvent(fixture.World);
+        pip.OnMoveEvent(fixture.World);
+
+        Assert.Equal(0.4 * 0.8, holly.MoveSpeed, 3);
+        Assert.Equal(0.4, pip.MoveSpeed, 3);
+    }
+
+    [Fact]
+    public void A_diagonal_touch_counts_as_a_tag()
+    {
+        var pip = Spawn(PipId, 15, 15, Params("chaser", HollyId));
+        var holly = Spawn(HollyId, 16, 16, Params("runner", PipId));
+
+        pip.OnMoveEvent(fixture.World);
+
+        Assert.True(holly.Properties.TryGetProperty<bool>("chaseIsIt", out var it) && it);
+        Assert.Equal((15, 15), (pip.MapX, pip.MapY));
+    }
+
     private static string Fast(string role, int partner) =>
         $"{{\"role\":\"{role}\",\"partner\":{partner},\"area\":[5,5,25,25],\"speed\":0.05,\"tagPauseSeconds\":0.2,\"chaseSeconds\":1000,\"idleSeconds\":0}}";
 }
