@@ -216,6 +216,7 @@ public class ChristmasRaidController : BaseGlobalScript
         nightDefenders.Clear();
         EnsureTrees(world, cfg, map);
         Announce(world, map, "Night falls. Goblins are coming down the pass to steal the presents!");
+        world.SendToAll(P.ServerMessage("[Event] Night has fallen on Hollybrook. The goblin raids have begun!"));
         BeginShelter(world, cfg, map);
     }
 

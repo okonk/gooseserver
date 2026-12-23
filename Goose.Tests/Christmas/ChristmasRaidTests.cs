@@ -672,6 +672,22 @@ public class ChristmasRaidTests
     }
 
     [Fact]
+    public void Nightfall_announces_the_raids_to_everyone_in_chat()
+    {
+        using var kit = new ChristmasRaidKit();
+        var player = kit.PlayerAt(10, 10);
+        using var sock = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp);
+        player.Sock = sock;
+        kit.World.PlayerHandler.AddPlayer(player, kit.World);
+        player.State = Player.States.Ready;
+        kit.Tick();
+        kit.SetHour(20);
+        kit.Tick();
+
+        Assert.Contains(player.Sent, m => m.Contains("[Event] Night has fallen on Hollybrook. The goblin raids have begun!"));
+    }
+
+    [Fact]
     public void Raid_goblins_do_not_regenerate()
     {
         var (kit, tp) = NightWithWave();
