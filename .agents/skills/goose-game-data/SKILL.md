@@ -135,8 +135,8 @@ commands.
 | Combinations | combinations | 7 | combination_id |
 | Combination Item Required | combination_item_required | 2 | — |
 | Combination Item Result | combination_item_results | 2 | — |
-| Titles | item_titles | 11 | id |
-| Surnames | item_surnames | 11 | id |
+| Titles | item_titles | 12 | id |
+| Surnames | item_surnames | 12 | id |
 | Classes | classes | 5 | class_id |
 | Class Info | class_info | 26 | — |
 | Class Levelup Spells | classes_levelup_spells | 3 | — |

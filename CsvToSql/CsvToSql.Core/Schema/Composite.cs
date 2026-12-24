@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace CsvToSql.Core.Schema
 {
-    public enum CompositeKind { Graphic, Rgba, Bitmask, IdList, EquipSlots }
+    public enum CompositeKind { Graphic, Rgba, Bitmask, IdList, EquipSlots, Color }
 
     /// <summary>An editor-facing control spanning one or more columns. Purely an annotation —
     /// the flat Column[] list is unchanged, because worksheet cells are read positionally.</summary>
@@ -36,5 +36,8 @@ namespace CsvToSql.Core.Schema
 
         public static Composite EquipSlots(string column) =>
             new Composite(CompositeKind.EquipSlots, null, column);
+
+        public static Composite Color(string column) =>
+            new Composite(CompositeKind.Color, null, column);
     }
 }

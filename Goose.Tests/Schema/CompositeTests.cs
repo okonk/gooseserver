@@ -46,4 +46,13 @@ public class CompositeTests
         Assert.Equal(CompositeKind.EquipSlots, e.Kind);
         Assert.Equal(new[] { "equipped_items" }, e.Columns);
     }
+
+    [Fact]
+    public void Color_covers_one_column()
+    {
+        var c = Composite.Color("color");
+
+        Assert.Equal(CompositeKind.Color, c.Kind);
+        Assert.Equal(new[] { "color" }, c.Columns);
+    }
 }
