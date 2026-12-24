@@ -385,6 +385,29 @@ test('colour leaves the stored text VERBATIM until the user touches the control'
   assert.equal(swatchOf(open('banana')).getAttribute('data-color'), '#ffffff');
 });
 
+test('the readout rejects a colour the server would reject, and the preview falls back with it', () => {
+  // ItemModifier.NormalizeColor accepts exactly '#' + six hex digits. '6fd36f' and a padded
+  // hex parse as colours here, so the swatch still shows what was most likely meant — but the
+  // server loads both as blank, so the readout must not call them valid and the preview must
+  // not tint.
+  const node = colorNode({ name: 'The Bold', color: '6fd36f' });
+  assert.equal(named(node, 'color').value, '6fd36f');
+  assert.equal(node.querySelector('[class="readout"]').textContent, 'invalid: 6fd36f');
+  assert.equal(node.querySelector('[class="color-preview"]').style.color, '');
+  assert.equal(swatchOf(node).getAttribute('data-color'), '#6fd36f');
+
+  const padded = colorNode({ name: 'The Bold', color: ' #123456 ' });
+  assert.equal(named(padded, 'color').value, ' #123456 ');
+  assert.equal(padded.querySelector('[class="readout"]').textContent, 'invalid:  #123456 ');
+  assert.equal(padded.querySelector('[class="color-preview"]').style.color, '');
+  assert.equal(swatchOf(padded).getAttribute('data-color'), '#123456');
+
+  const long = colorNode({ name: 'The Bold', color: '#12345678' });
+  assert.equal(long.querySelector('[class="readout"]').textContent, 'invalid: #12345678');
+  assert.equal(long.querySelector('[class="color-preview"]').style.color, '');
+  assert.equal(swatchOf(long).getAttribute('data-color'), '#ffffff');
+});
+
 test('a colour pick writes #rrggbb and fires one bubbling event', () => {
   const node = colorNode({ name: 'The Bold', color: '#6fd36f' });
   const seen = mounted(node);

@@ -222,7 +222,7 @@ var Composites = (function () {
 
     function describe() {
       var text = str(hidden.value);
-      var parsed = text === '' ? null : ColorPicker.parseHex(text);
+      var parsed = /^#[0-9a-fA-F]{6}$/.test(text) ? ColorPicker.parseHex(text) : null;
       var hex = parsed ? ColorPicker.formatHex(parsed.r, parsed.g, parsed.b) : null;
       readout.textContent = text === '' ? 'no colour'
         : hex ? hex : 'invalid: ' + text;
