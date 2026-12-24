@@ -12,8 +12,7 @@ public class ItemNameConversionAuditTests
         string? dbPath = Environment.GetEnvironmentVariable("GOOSE_AUDIT_DB");
         if (dbPath is null)
         {
-            // xunit v2 has no runtime skip (Assert.Skip is v3-only; a thrown SkipException
-            // fails the test), so an unset GOOSE_AUDIT_DB no-ops the audit instead.
+            // xunit v2 has no runtime skip, so an unset GOOSE_AUDIT_DB no-ops the audit instead.
             Console.WriteLine("GOOSE_AUDIT_DB is not set; item name audit not run");
             return;
         }
@@ -30,8 +29,10 @@ public class ItemNameConversionAuditTests
         RegisterAuditModifiers(audit, fixture.World);
 
         var stats = new AuditStats();
-        ItemSlot?[] LegacyBlob(string raw) => JsonHelper.Deserialize<ItemSlot?[]>(raw);
-        ItemSlot?[] NonNullableBlob(string raw) => JsonHelper.Deserialize<ItemSlot[]>(raw);
+        // A "null" JSON literal deserializes to null rather than throwing; treat it as an
+        // empty blob, the way LoadSlots treats missing data.
+        ItemSlot?[] LegacyBlob(string raw) => JsonHelper.Deserialize<ItemSlot?[]>(raw) ?? [];
+        ItemSlot?[] NonNullableBlob(string raw) => JsonHelper.Deserialize<ItemSlot[]>(raw) ?? [];
 
         AuditSlots(audit, "inventory", "SELECT serialized_data FROM inventory", LegacyBlob, fixture.World, stats);
         AuditSlots(audit, "equipped", "SELECT serialized_data FROM equipped", LegacyBlob, fixture.World, stats);
@@ -99,7 +100,6 @@ public class ItemNameConversionAuditTests
                     continue;
 
                 stats.Items++;
-                string saved = item.Name;
 
                 // ConvertLegacyName keys off the resolved modifier refs, so resolve them the
                 // way AttachLoadedItem does (ItemHandler.cs:303) before converting.
@@ -115,6 +115,10 @@ public class ItemNameConversionAuditTests
                     if (surname is not null)
                         item.SetModifierRef(ItemProperty.SurnameId, surname);
                 }
+
+                // Captured after ref resolution: for a converted (BaseName-set) item, Name
+                // composes the title/surname text only from the resolved refs.
+                string saved = item.Name;
 
                 // The loaders convert only unconverted (BaseName-null) items (ItemHandler.cs:329);
                 // re-parsing a converted name could split off text the player sees.
