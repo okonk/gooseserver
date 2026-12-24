@@ -352,16 +352,13 @@ var Layout = (function () {
   //   LoadNPCs         -> npc_spawns (NPCHandler.cs:263)
   //   LoadCombinations -> combinations, combination_item_required, combination_item_results
   //                       (CombinationHandler.cs:22,48,85)
-  // Titles and surnames are in here for a different reason: LoadTitles/LoadSurnames are only
-  // called from GameWorld startup (GameWorld.cs:276,289) and /reloadsql never touches them.
   //
   // Conversely npc_drops and npc_vendor_items are read from inside LoadNPCTemplates
   // (NPCHandler.cs:154,172), and quest requirements/rewards from inside LoadQuests
   // (QuestHandler.cs:40,61) — those sheets ARE live.
   var RESTART_ONLY = ['Maps', 'Warptiles', 'Map Required Items', 'Classes', 'Class Info',
                       'Class Levelup Spells', 'NPC Spawns', 'Combinations',
-                      'Combination Item Required', 'Combination Item Result', 'Titles',
-                      'Surnames'];
+                      'Combination Item Required', 'Combination Item Result'];
 
   // The longest shared leading text of every name, cut back to the last '_' it contains and
   // with that '_' dropped: ['graphic_r','graphic_g','graphic_b','graphic_a'] -> 'graphic'.
