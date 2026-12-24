@@ -20,7 +20,8 @@ public class CommunityGoalReloadTests : IDisposable
         db.Execute(conn => RunSql(conn, File.ReadAllText(
             Path.Combine(AppContext.BaseDirectory, "sql", "community_goals_state.sql"))));
         db.Execute(conn => RunSql(conn, SchemaDdl.ForAll(
-            "spell_effects", "spells", "item_templates", "quests", "quest_requirements", "quest_rewards",
+            "spell_effects", "spells", "item_templates", "item_titles", "item_surnames",
+            "quests", "quest_requirements", "quest_rewards",
             "npc_templates", "npc_drops", "npc_vendor_items", "community_goals")));
     }
 
