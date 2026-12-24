@@ -66,7 +66,7 @@ public class BundleArtifactTests
         return File.ReadAllText(path);
     }
 
-    /// <summary>The test binary sits at tools/Tools.Tests/bin/&lt;config&gt;/net10.0.</summary>
+    /// <summary>The test binary sits at tools/Tools.Tests/bin/&lt;config&gt;/net11.0.</summary>
     private static string RepoRoot()
     {
         var root = Path.GetFullPath(

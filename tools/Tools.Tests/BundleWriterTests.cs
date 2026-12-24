@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Goose.Tools.SpriteBundle;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 
 namespace Tools.Tests;
 
@@ -10,7 +9,7 @@ public class BundleWriterTests
     [Fact]
     public void Renders_a_self_contained_html_fragment()
     {
-        using var img = new Image<Rgba32>(4, 4);
+        using var img = new RgbaImage(4, 4);
         var rects = new Dictionary<string, SpriteRect> { ["a:1"] = new(0, 0, 2, 2) };
 
         var html = BundleWriter.Render("icons", img, rects);
@@ -26,8 +25,8 @@ public class BundleWriterTests
     [Fact]
     public void Base64_payload_decodes_to_a_valid_png()
     {
-        using var img = new Image<Rgba32>(8, 8);
-        img[3, 3] = new Rgba32(10, 20, 30, 255);
+        using var img = new RgbaImage(8, 8);
+        img[3, 3] = new SKColor(10, 20, 30, 255);
 
         var html = BundleWriter.Render("icons", img, new Dictionary<string, SpriteRect>());
 
@@ -36,15 +35,15 @@ public class BundleWriterTests
         var end = html.IndexOf('"', start);
         var bytes = Convert.FromBase64String(html[start..end]);
 
-        using var decoded = Image.Load<Rgba32>(bytes);
+        using var decoded = RgbaImage.Decode(bytes);
         Assert.Equal(8, decoded.Width);
-        Assert.Equal(new Rgba32(10, 20, 30, 255), decoded[3, 3]);
+        Assert.Equal(new SKColor(10, 20, 30, 255), decoded[3, 3]);
     }
 
     [Fact]
     public void Does_not_overwrite_other_bundles_on_the_global()
     {
-        using var img = new Image<Rgba32>(2, 2);
+        using var img = new RgbaImage(2, 2);
 
         var html = BundleWriter.Render("parts", img, new Dictionary<string, SpriteRect>());
 
@@ -55,7 +54,7 @@ public class BundleWriterTests
     [Fact]
     public void Reports_the_atlas_dimensions()
     {
-        using var img = new Image<Rgba32>(6, 3);
+        using var img = new RgbaImage(6, 3);
 
         var html = BundleWriter.Render("icons", img, new Dictionary<string, SpriteRect>());
 
@@ -69,7 +68,7 @@ public class BundleWriterTests
     [Fact]
     public void Emits_keys_in_ordinal_order_with_no_trailing_comma()
     {
-        using var img = new Image<Rgba32>(2, 2);
+        using var img = new RgbaImage(2, 2);
         var rects = new Dictionary<string, SpriteRect>
         {
             ["b"] = new(1, 1, 1, 1),
@@ -88,7 +87,7 @@ public class BundleWriterTests
     [Fact]
     public void Escapes_quotes_and_backslashes_in_keys()
     {
-        using var img = new Image<Rgba32>(2, 2);
+        using var img = new RgbaImage(2, 2);
         var rects = new Dictionary<string, SpriteRect> { ["a\"b\\c"] = new(1, 2, 3, 4) };
 
         var html = BundleWriter.Render("icons", img, rects);
@@ -103,7 +102,7 @@ public class BundleWriterTests
     [Fact]
     public void Escapes_a_key_that_would_close_the_script_tag()
     {
-        using var img = new Image<Rgba32>(2, 2);
+        using var img = new RgbaImage(2, 2);
         var rects = new Dictionary<string, SpriteRect> { ["</script>"] = new(0, 0, 1, 1) };
 
         var html = BundleWriter.Render("icons", img, rects);
@@ -116,7 +115,7 @@ public class BundleWriterTests
     [Fact]
     public void Escapes_the_bundle_name_too()
     {
-        using var img = new Image<Rgba32>(2, 2);
+        using var img = new RgbaImage(2, 2);
 
         var html = BundleWriter.Render("od\"d", img, new Dictionary<string, SpriteRect>());
 
@@ -126,7 +125,7 @@ public class BundleWriterTests
     [Fact]
     public void Emits_sheet_tags_when_given()
     {
-        using var img = new Image<Rgba32>(2, 2);
+        using var img = new RgbaImage(2, 2);
 
         var html = BundleWriter.Render("icons", img, new Dictionary<string, SpriteRect>(),
                                        new SheetTags([3, 5]));
@@ -138,7 +137,7 @@ public class BundleWriterTests
     [Fact]
     public void Omits_sheet_tags_by_default()
     {
-        using var img = new Image<Rgba32>(2, 2);
+        using var img = new RgbaImage(2, 2);
 
         var body = Body(BundleWriter.Render("parts", img, new Dictionary<string, SpriteRect>()));
 

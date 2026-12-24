@@ -55,7 +55,7 @@ return typeof(T);
     }
 
     /// <summary>Locates the real Data/Illutia directory without assuming the process working
-    /// directory: walk up from the test output (Goose.Tests/bin/Debug/net10.0/) until a directory
+    /// directory: walk up from the test output (Goose.Tests/bin/Debug/net11.0/) until a directory
     /// containing Data/Illutia is found, falling back to the Goose/ source tree copy.</summary>
     private static string FindIllutiaDataDirectory()
     {

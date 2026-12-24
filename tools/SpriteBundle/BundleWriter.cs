@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 
 namespace Goose.Tools.SpriteBundle;
 
@@ -11,13 +9,11 @@ namespace Goose.Tools.SpriteBundle;
 /// on the way out, so the wire cost is close to the PNG size.</summary>
 public static class BundleWriter
 {
-    public static string Render(string name, Image<Rgba32> atlas,
+    public static string Render(string name, RgbaImage atlas,
                                IReadOnlyDictionary<string, SpriteRect> rects,
                                SheetTags? tags = null)
     {
-        using var ms = new MemoryStream();
-        atlas.SaveAsPng(ms);
-        var b64 = Convert.ToBase64String(ms.ToArray());
+        var b64 = Convert.ToBase64String(atlas.EncodePng());
 
         var sb = new StringBuilder();
         sb.Append("<script>\n");

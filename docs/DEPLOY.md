@@ -51,7 +51,7 @@ settings later, edit it (see step 7) rather than the repo copy.
 docker compose up -d --build
 ```
 
-First build downloads the .NET 10 SDK/runtime images and NuGet packages, so give
+First build downloads the .NET 11 SDK/runtime images and NuGet packages, so give
 it a few minutes. Watch the first start:
 
 ```sh
