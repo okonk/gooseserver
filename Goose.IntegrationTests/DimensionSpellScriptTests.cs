@@ -493,6 +493,7 @@ public class DimensionSpellScriptTests
         var handler = fixture.World.SpellHandler;
         var town = fixture.World.MapHandler.GetMap(1)!;
         var npc = new NPC { Map = town, MapX = 10, MapY = 10 };
+        npc.NPCTemplate = new NPCTemplate { Name = "Test NPC" };   // RemoveBuff consults the NPC script (NPC.cs:393)
         npc.MaxStats = new AttributeSet();
         npc.Buffs = new List<Buff>();   // parameterless NPC ctor leaves both null
 

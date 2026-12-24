@@ -32,10 +32,9 @@ public class PacketCurrencyTests
     }
 
     /// <summary>The extra-stats payload, the minimum experience, and the bound flag are
-    /// appended after the currency name, so the name is the fourth-from-last field of an
-    /// item slot packet. Vendor stock carries no bound flag, so a vendor name stays
-    /// third from the end.</summary>
-    private static string CurrencyName(string packet) => packet.Split('|')[^4];
+    /// appended after the currency name, which sits at index 43 of an item slot packet.
+    /// Vendor stock carries no bound flag, so a vendor name stays third from the end.</summary>
+    private static string CurrencyName(string packet) => packet.Split('|')[43];
 
     private static string VendorCurrencyName(string packet) => packet.Split('|')[^3];
 
@@ -113,7 +112,7 @@ public class PacketCurrencyTests
 
         var fields = P.ItemSlot(item, fixture.World, 1, 1).Split('|');
 
-        Assert.Equal("123", fields[^5]);
-        Assert.Equal("gold", fields[^4]);
+        Assert.Equal("123", fields[42]);
+        Assert.Equal("gold", fields[43]);
     }
 }
