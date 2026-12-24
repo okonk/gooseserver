@@ -11,7 +11,7 @@ namespace CsvToSql
         {
             Col.Id("id", SqlType.Integer).PrimaryKey(),
             Col.Text("name"),
-            Col.Int("min_level", SqlType.Int, def: 1).Nullable(),
+            Col.Int("min_level", SqlType.Int, def: 0).Nullable(),
             Col.Int("max_level", SqlType.Int, def: 50).Nullable(),
             Col.Int("min_experience", SqlType.BigInt, def: 0).Nullable(),
             Col.Int("max_experience", SqlType.BigInt, def: 0).Nullable(),

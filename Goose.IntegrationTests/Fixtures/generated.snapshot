@@ -803,15 +803,15 @@ TABLE: item_surnames
   COL: max_experience BIGINT DEFAULT 0
   COL: max_level INT DEFAULT 50
   COL: min_experience BIGINT DEFAULT 0
-  COL: min_level INT DEFAULT 1
+  COL: min_level INT DEFAULT 0
   COL: name TEXT NOT NULL
   COL: script_params TEXT DEFAULT '' NOT NULL
   COL: script_path TEXT DEFAULT '' NOT NULL
-chance=0.5|id=1|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=1|name=of Vitality|script_params=[{ "type": "hp", "min": 10, "max": 20 }]|script_path=Scripts/Item/ItemModifierScript.csx
-chance=0.5|id=2|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=1|name=of Intelligence|script_params=[{ "type": "int", "min": 1, "max": 10 }]|script_path=Scripts/Item/ItemModifierScript.csx
-chance=0.5|id=3|item_slot=20|item_usetype=3|max_experience=0|max_level=50|min_experience=0|min_level=1|name=of the Bear|script_params=[{ "type": "str", "min": 1, "max": 10 }]|script_path=Scripts/Item/ItemModifierScript.csx
-chance=0.5|id=4|item_slot=20|item_usetype=2|max_experience=0|max_level=50|min_experience=0|min_level=1|name=of the Turtle|script_params=[{ "type": "ac", "min": 1, "max": 10 }]|script_path=Scripts/Item/ItemModifierScript.csx
-chance=0.5|id=5|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=1|name=of Spell Damage|script_params=[{ "type": "spellDamage", "min": 1, "max": 10 }]|script_path=Scripts/Item/ItemModifierScript.csx
+chance=0.5|id=1|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=0|name=of Vitality|script_params=[{ "type": "hp", "min": 10, "max": 20 }]|script_path=Scripts/Item/ItemModifierScript.csx
+chance=0.5|id=2|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=0|name=of Intelligence|script_params=[{ "type": "int", "min": 1, "max": 10 }]|script_path=Scripts/Item/ItemModifierScript.csx
+chance=0.5|id=3|item_slot=20|item_usetype=3|max_experience=0|max_level=50|min_experience=0|min_level=0|name=of the Bear|script_params=[{ "type": "str", "min": 1, "max": 10 }]|script_path=Scripts/Item/ItemModifierScript.csx
+chance=0.5|id=4|item_slot=20|item_usetype=2|max_experience=0|max_level=50|min_experience=0|min_level=0|name=of the Turtle|script_params=[{ "type": "ac", "min": 1, "max": 10 }]|script_path=Scripts/Item/ItemModifierScript.csx
+chance=0.5|id=5|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=0|name=of Spell Damage|script_params=[{ "type": "spellDamage", "min": 1, "max": 10 }]|script_path=Scripts/Item/ItemModifierScript.csx
 TABLE: item_templates
   COL: bindonequip CHAR(1) DEFAULT '0' NOT NULL
   COL: bindonpickup CHAR(1) DEFAULT '0' NOT NULL
@@ -1518,14 +1518,14 @@ TABLE: item_titles
   COL: max_experience BIGINT DEFAULT 0
   COL: max_level INT DEFAULT 50
   COL: min_experience BIGINT DEFAULT 0
-  COL: min_level INT DEFAULT 1
+  COL: min_level INT DEFAULT 0
   COL: name TEXT NOT NULL
   COL: script_params TEXT DEFAULT '' NOT NULL
   COL: script_path TEXT DEFAULT '' NOT NULL
-chance=0.5|id=1|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=1|name=Powerful|script_params=[{ "type": "statMultiplier", "value": 2.0 }]|script_path=Scripts/Item/ItemModifierScript.csx
-chance=0.5|id=2|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=1|name=Strong|script_params=[{ "type": "statMultiplier", "value": 1.5 }]|script_path=Scripts/Item/ItemModifierScript.csx
-chance=0.5|id=3|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=1|name=Broken|script_params=[{ "type": "statMultiplier", "value": 0.5 }]|script_path=Scripts/Item/ItemModifierScript.csx
-chance=0.5|id=4|item_slot=20|item_usetype=3|max_experience=0|max_level=50|min_experience=0|min_level=1|name=Sharp|script_params=[{ "type": "weaponDamage", "min": 5, "max": 10 }]|script_path=Scripts/Item/ItemModifierScript.csx
+chance=0.5|id=1|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=0|name=Powerful|script_params=[{ "type": "statMultiplier", "value": 2.0 }]|script_path=Scripts/Item/ItemModifierScript.csx
+chance=0.5|id=2|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=0|name=Strong|script_params=[{ "type": "statMultiplier", "value": 1.5 }]|script_path=Scripts/Item/ItemModifierScript.csx
+chance=0.5|id=3|item_slot=20|item_usetype=0|max_experience=0|max_level=50|min_experience=0|min_level=0|name=Broken|script_params=[{ "type": "statMultiplier", "value": 0.5 }]|script_path=Scripts/Item/ItemModifierScript.csx
+chance=0.5|id=4|item_slot=20|item_usetype=3|max_experience=0|max_level=50|min_experience=0|min_level=0|name=Sharp|script_params=[{ "type": "weaponDamage", "min": 5, "max": 10 }]|script_path=Scripts/Item/ItemModifierScript.csx
 TABLE: map_required_items
   COL: item_template_id INT NOT NULL
   COL: map_id INT NOT NULL

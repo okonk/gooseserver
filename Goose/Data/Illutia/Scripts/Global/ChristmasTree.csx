@@ -1,6 +1,8 @@
 #load "Christmas/ChristmasConfig.csx"
 #load "Christmas/TreeGoal.csx"
+#load "Christmas/ModifierRolls.csx"
 using System;
+using System.Collections.Generic;
 using Goose;
 using Goose.Scripting;
 
@@ -8,6 +10,11 @@ public class ChristmasTree : BaseGlobalScript
 {
     private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan RefreshPeriod = TimeSpan.FromSeconds(30);
+
+    private readonly ModifierRolls modifierRolls = new();
+
+    public override void OnNPCKilled(NPC npc, ICharacter killer, IReadOnlyList<Player> credited, GameWorld world) =>
+        modifierRolls.Apply(npc, world);
 
     public override void OnLoaded(GameWorld world)
     {

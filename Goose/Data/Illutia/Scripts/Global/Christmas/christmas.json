@@ -7,13 +7,15 @@
     // Tier amounts after the first and their rewards are placeholders until agreed.
     "tiers": [
       { "at": 15000, "xpBonus": 0.5, "message": "The tree glows and everyone earns +50% experience!" },
-      { "at": 30000, "xpBonus": 0, "message": "The tree grows taller!" },
+      { "at": 30000, "xpBonus": 0, "modifierRollChance": 1, "message": "The tree grows taller and gear dropped in the Christmas lands is twice as likely to carry a title or surname!" },
       { "at": 60000, "xpBonus": 0.5, "message": "The tree sparkles with lights and everyone earns another +50% experience!" },
       { "at": 100000, "xpBonus": 0, "dropBonus": 10, "message": "The tree is complete! Fireworks light up the sky and the bosses drop their treasures more often!" }
     ],
     "fireworksAnimation": [],
     // Boss trophies whose drop rate (in percent) rises by each reached tier's dropBonus.
-    "bonusDropItems": [968, 969, 970, 971, 972, 973, 974, 975, 976, 977]
+    "bonusDropItems": [968, 969, 970, 971, 972, 973, 974, 975, 976, 977],
+    // Maps where a reached tier's modifierRollChance (0 to 1) replaces the server's first title/surname check.
+    "modifierRollMaps": [65, 66, 67, 68]
   },
   "raid": {
     "enabled": true,
