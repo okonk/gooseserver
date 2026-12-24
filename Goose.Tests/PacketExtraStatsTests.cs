@@ -26,10 +26,11 @@ public class PacketExtraStatsTests
         using var fixture = new VendorFixture();
         var item = fixture.Carry(Template());
 
-        var packet = P.ItemSlot(item, fixture.World, 1, 1);
+        var fields = P.ItemSlot(item, fixture.World, 1, 1).Split('|');
 
-        Assert.Equal("", ExtraStatsField(packet));
-        Assert.EndsWith("|0|0", packet);
+        Assert.Equal("", fields[44]);
+        Assert.Equal("0", fields[45]);
+        Assert.Equal("0", fields[46]);
     }
 
     [Fact]

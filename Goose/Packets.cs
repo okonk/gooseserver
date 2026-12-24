@@ -335,30 +335,37 @@ namespace Goose
 
         public static Func<ItemTile, string> MakeObject = (tile) =>
         {
+            var item = tile.ItemSlot.Item;
             string rgba = "*";
-            if (tile.ItemSlot.Item.GraphicA != 0)
+            if (item.GraphicA != 0)
             {
-                rgba = tile.ItemSlot.Item.GraphicR + "," +
-                tile.ItemSlot.Item.GraphicG + "," +
-                tile.ItemSlot.Item.GraphicB + "," +
-                tile.ItemSlot.Item.GraphicA;
+                rgba = item.GraphicR + "," +
+                item.GraphicG + "," +
+                item.GraphicB + "," +
+                item.GraphicA;
             }
 
+            string titleText = item.HideModifierNames ? "" : item.Title?.Name ?? "";
+            string surnameText = item.HideModifierNames ? "" : item.Surname?.Name ?? "";
+
             return "DOB" +
-                   tile.ItemSlot.Item.GraphicTile + "," +
-                   tile.ItemSlot.Item.GraphicFile + "," +
+                   item.GraphicTile + "," +
+                   item.GraphicFile + "," +
                    0 + "," + // sound id
                    0 + "," + // sound file
                    tile.X + "," +
                    tile.Y + "," +
-                   "," + // title
-                   tile.ItemSlot.Item.Name + "," +
-                   "," + // surname
+                   titleText + "," + // title
+                   (item.BaseName ?? "") + "," +
+                   surnameText + "," + // surname
                    tile.ItemSlot.Stack + "," +
-                   (int)tile.ItemSlot.Item.Type + "," +
-                   tile.ItemSlot.Item.Flags + "," +
+                   (int)item.Type + "," +
+                   item.Flags + "," +
                    (false ? 1 : 0) + "," + // drop animation if 1
-                   rgba;
+                   rgba + "," +
+                   (item.Title?.Color ?? "") + "," +
+                   (item.Surname?.Color ?? "") + "," +
+                   item.EnchantLevel;
         };
 
         public static Func<ItemTile, string> EraseObject = (tile) =>
@@ -553,12 +560,15 @@ namespace Goose
                 spellEffectChance = 100;
             }
 
+            string titleText = item.HideModifierNames ? "" : item.Title?.Name ?? "";
+            string surnameText = item.HideModifierNames ? "" : item.Surname?.Name ?? "";
+
             return slotId + "|" +
                     item.GraphicTile + "|" +
                     item.GraphicFile + "|" +
-                    "" + "|" + // title
-                    item.Name + "|" +
-                    "" + "|" + //surname
+                    titleText + "|" + // title
+                    (item.BaseName ?? "") + "|" +
+                    surnameText + "|" + //surname
                     stack + "|" +
                     item.Value + "|" +
                     item.Flags + "|" +
@@ -599,12 +609,16 @@ namespace Goose
                     // since an item override wins wherever it is traded (CurrencyHandler.cs:41).
                     world.CurrencyHandler.Resolve(item.Template, null).Name + "|" +
                     ExtraStatsPayload(item.TotalStats) + "|" +
-                    // Both trailing fields are appended so clients predating them keep parsing.
+                    // Trailing fields are appended so clients predating them keep parsing.
                     // MinExperience gates on Experience + ExperienceSold >= MinExperience
                     // (Player.cs:1586); the bound flag feeds the client's tooltip and the
-                    // confirm before enchanting an unbound item.
+                    // confirm before enchanting an unbound item; then the title colour,
+                    // surname colour and enchant level for the client's name parts and glow.
                     item.MinExperience + "|" +
-                    (item.IsBound ? 1 : 0);
+                    (item.IsBound ? 1 : 0) + "|" +
+                    (item.Title?.Color ?? "") + "|" +
+                    (item.Surname?.Color ?? "") + "|" +
+                    item.EnchantLevel;
         };
 
         /// <summary>The vendor is threaded in only to name the currency: a credit dealer's
