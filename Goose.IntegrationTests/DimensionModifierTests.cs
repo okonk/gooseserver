@@ -32,6 +32,11 @@ public class DimensionModifierTests
         Assert.Equal("of Speed", fixture.World.ItemHandler.GetSurname(900005)!.Name);
         Assert.Equal("Legendary", fixture.World.ItemHandler.GetTitle(900100)!.Name);
         Assert.Equal("Stunted", fixture.World.ItemHandler.GetTitle(900101)!.Name);
+
+        Assert.Equal("FFA21A", fixture.World.ItemHandler.GetTitle(900100)!.Color);
+        Assert.Equal("", fixture.World.ItemHandler.GetTitle(900101)!.Color);
+        for (int i = 0; i < 6; i++)
+            Assert.Equal("3FD6C6", fixture.World.ItemHandler.GetSurname(900000 + i)!.Color);
     }
 
     [Theory]

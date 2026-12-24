@@ -36,6 +36,8 @@ namespace Goose.Commands
                         world.SpellHandler.LoadSpellEffects(world);
                         world.SpellHandler.LoadSpells(world);
                         world.ItemHandler.LoadTemplates(world);
+                        world.ItemHandler.LoadTitles(world);
+                        world.ItemHandler.LoadSurnames(world);
                         world.ItemHandler.RefreshItemStats(world);
                         world.QuestHandler.LoadQuests(world);
                         world.CommunityGoals.LoadDefinitions(world);
@@ -64,6 +66,8 @@ namespace Goose.Commands
             {
                 SpellEffects = ScriptPaths(conn, "spell_effects"),
                 Items = ScriptPaths(conn, "item_templates"),
+                Titles = ScriptPaths(conn, "item_titles"),
+                Surnames = ScriptPaths(conn, "item_surnames"),
                 Npcs = ScriptPaths(conn, "npc_templates"),
                 Quests = ScriptPaths(conn, "quest_requirements").Concat(ScriptPaths(conn, "quest_rewards")).Distinct().ToList(),
                 CommunityGoals = ScriptPaths(conn, "community_goals"),
@@ -72,6 +76,8 @@ namespace Goose.Commands
 
             foreach (var path in paths.SpellEffects) world.ScriptHandler.GetScript<ISpellEffectScript>(path);
             foreach (var path in paths.Items) world.ScriptHandler.GetScript<IItemScript>(path);
+            foreach (var path in paths.Titles) world.ScriptHandler.GetScript<IItemModifierScript>(path);
+            foreach (var path in paths.Surnames) world.ScriptHandler.GetScript<IItemModifierScript>(path);
             foreach (var path in paths.Npcs) world.ScriptHandler.GetScript<INPCScript>(path);
             foreach (var path in paths.Quests) world.ScriptHandler.GetScript<IQuestScript>(path);
             foreach (var path in paths.CommunityGoals) world.ScriptHandler.GetScript<ICommunityGoalScript>(path);

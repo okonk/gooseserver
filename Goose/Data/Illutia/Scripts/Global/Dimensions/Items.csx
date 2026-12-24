@@ -32,6 +32,7 @@ public partial class Dimensions
                 Name = SurnameNames[i],
                 Chance = 0,
                 Slot = ItemTemplate.ItemSlots.Misc,   // ModifierAppliesToItem treats Misc as "any slot"
+                Color = "3FD6C6",
                 Script = surnameScript,
                 ScriptParams = i.ToString(),
             });
@@ -44,12 +45,14 @@ public partial class Dimensions
         {
             Id = TitleIdBase, Name = "Legendary", Chance = 0,
             Slot = ItemTemplate.ItemSlots.Misc,
+            Color = "FFA21A",
             Script = rarityScript, ScriptParams = "1.25",
         });
         world.ItemHandler.AddTitle(new ItemModifier
         {
             Id = TitleIdBase + 1, Name = "Stunted", Chance = 0,
             Slot = ItemTemplate.ItemSlots.Misc,
+            Color = "",
             Script = rarityScript, ScriptParams = "0.5",
         });
     }
