@@ -10,9 +10,9 @@ Updated Goose Server. New features:
 
 ### 1. Install .NET
 
-Download and install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (not .NET 8).
+Download and install the [.NET 11 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/11.0).
 
-Verify with `dotnet --version` (e.g. `10.0.x`).
+Verify with `dotnet --version` (e.g. `11.0.x`).
 
 ### 2. Copy the data sheet
 

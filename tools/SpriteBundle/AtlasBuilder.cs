@@ -1,6 +1,3 @@
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-
 namespace Goose.Tools.SpriteBundle;
 
 /// <summary>One sprite to pull into a bundle. Key is what the editor looks up by.</summary>
@@ -19,7 +16,7 @@ public sealed record SkippedSprite(string Key, int Sheet, string Reason);
 
 public sealed class BuiltAtlas : IDisposable
 {
-    public required Image<Rgba32> Image { get; init; }
+    public required RgbaImage Image { get; init; }
     public required IReadOnlyDictionary<string, SpriteRect> Rects { get; init; }
     public required IReadOnlyList<SkippedSprite> Skipped { get; init; }
 
@@ -28,12 +25,10 @@ public sealed class BuiltAtlas : IDisposable
 
 /// <summary>Crops sprites out of the client's sheet PNGs and packs them into one atlas.
 ///
-/// Uses direct pixel assignment rather than ctx.DrawImage: DrawImage is not pixel-exact, it
-/// rewrites fully transparent pixels to Rgba32(0,0,0,0), discarding whatever RGB the source
-/// carried under a zero alpha (the client's sheets do contain such pixels, e.g. Rgba32(1,0,0,0)
-/// in sheet 20107). Invisible when drawn, but it defeats exact verification. The per-pixel loop
-/// is fast enough not to matter: measured at roughly 40 MPx/s including PNG decode, so every
-/// sprite in the client manifest at once (336 MPx) copies in about 8s.
+/// Copies raw rows rather than drawing onto a canvas: drawing is not pixel-exact, it discards
+/// whatever RGB the source carried under a zero alpha (the client's sheets do contain such
+/// pixels, e.g. (1,0,0,0) in sheet 20107). Invisible when drawn, but it defeats exact
+/// verification.
 ///
 /// Anything that cannot be packed is reported through Skipped rather than thrown: the client
 /// corpus contains hundreds of sprites whose manifest rect overruns its own sheet, and one bad
@@ -99,7 +94,7 @@ public static class AtlasBuilder
                 var probePath = manifest.SheetPath(s.Sheet);
                 if (File.Exists(probePath))
                 {
-                    var info = ReadPng(probePath, () => Image.Identify(probePath));
+                    var info = ReadPng(probePath, () => RgbaImage.Identify(probePath));
                     size = (info.Width, info.Height);
                 }
                 else
@@ -119,7 +114,7 @@ public static class AtlasBuilder
             }
 
             // Guards the whole family, not just the overrun the client corpus actually exhibits:
-            // a negative origin throws the same opaque ImageSharp range error, and a non-positive
+            // a negative origin throws the same opaque range error, and a non-positive
             // extent would skip the copy loop silently while still recording a nonsense rect and
             // feeding a bogus row height to the packer.
             if (rect.X < 0 || rect.Y < 0 || rect.W <= 0 || rect.H <= 0 ||
@@ -148,8 +143,8 @@ public static class AtlasBuilder
         var packed = ShelfPacker.Pack(
             resolved.Select(r => (r.Rect.W, r.Rect.H)).ToList(), width);
 
-        // An empty source list packs to height 0, and ImageSharp rejects a zero dimension.
-        var atlas = new Image<Rgba32>(packed.Width, Math.Max(packed.Height, 1));
+        // An empty source list packs to height 0, and RgbaImage rejects a zero dimension.
+        var atlas = new RgbaImage(packed.Width, Math.Max(packed.Height, 1));
         var rects = new Dictionary<string, SpriteRect>(resolved.Count);
 
         try
@@ -158,15 +153,14 @@ public static class AtlasBuilder
             foreach (var group in packed.Placements.GroupBy(p => resolved[p.Index].Sheet))
             {
                 var sheetPath = manifest.SheetPath(group.Key);
-                using var sheet = ReadPng(sheetPath, () => Image.Load<Rgba32>(sheetPath));
+                using var sheet = ReadPng(sheetPath, () => RgbaImage.Load(sheetPath));
 
                 foreach (var p in group)
                 {
                     var src = resolved[p.Index].Rect;
 
                     for (int y = 0; y < src.H; y++)
-                    for (int x = 0; x < src.W; x++)
-                        atlas[p.X + x, p.Y + y] = sheet[src.X + x, src.Y + y];
+                        sheet.Row(src.Y + y).Slice(src.X, src.W).CopyTo(atlas.Row(p.Y + y)[p.X..]);
 
                     rects[resolved[p.Index].Key] = new SpriteRect(p.X, p.Y, src.W, src.H);
                 }
@@ -184,10 +178,7 @@ public static class AtlasBuilder
     }
 
     /// <summary>Names the sheet in an unreadable-PNG failure, the way Manifest.Load names its
-    /// file. ImageFormatException — the base of ImageSharp's unknown-format and invalid-content
-    /// errors — is not an IOException, so it escaped the CLI's catch as an unhandled stack trace,
-    /// and its message carries no path, so catching it up there could not have said which of
-    /// thousands of sheets was bad.
+    /// file; the decoder's own message carries no path.
     ///
     /// A truncated PNG is the realistic input: the sheets come from a separate client checkout and
     /// an interrupted fetch truncates rather than deletes, so the graceful skip for a missing file
@@ -199,7 +190,7 @@ public static class AtlasBuilder
         {
             return read();
         }
-        catch (ImageFormatException ex)
+        catch (InvalidDataException ex)
         {
             throw new InvalidDataException($"{path} is not a readable PNG: {ex.Message}", ex);
         }

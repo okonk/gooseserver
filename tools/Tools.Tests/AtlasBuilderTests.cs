@@ -1,6 +1,5 @@
 using Goose.Tools.SpriteBundle;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 
 namespace Tools.Tests;
 
@@ -25,8 +24,8 @@ public class AtlasBuilderTests : IDisposable
         Skip.If(ManifestTests.AssetRoot is null, "client assets not available");
         var manifest = Manifest.Load(ManifestTests.AssetRoot!);
 
-        // Sheet 20107 contains fully transparent pixels whose RGB is (1,0,0). ImageSharp's
-        // DrawImage zeroes those; direct pixel copy must preserve them.
+        // Sheet 20107 contains fully transparent pixels whose RGB is (1,0,0). Drawing
+        // onto a canvas zeroes those; direct pixel copy must preserve them.
         var sources = new[]
         {
             new SpriteRef("20107:810003", 20107, 810003),
@@ -35,7 +34,7 @@ public class AtlasBuilderTests : IDisposable
 
         using var built = AtlasBuilder.Build(manifest, sources, width: 2048);
 
-        using var sheet = Image.Load<Rgba32>(manifest.SheetPath(20107));
+        using var sheet = RgbaImage.Load(manifest.SheetPath(20107));
 
         foreach (var (key, graphic) in new[] { ("20107:810003", 810003), ("20107:810004", 810004) })
         {
@@ -92,14 +91,14 @@ public class AtlasBuilderTests : IDisposable
     // the behaviour that does not need real art is exercised against hand-built fixtures:
     // temp dir + generated manifest.json + tiny solid-colour PNGs, cleaned up in Dispose.
 
-    private static readonly Rgba32 Red = new(255, 0, 0, 255);
-    private static readonly Rgba32 Green = new(0, 255, 0, 255);
-    private static readonly Rgba32 Blue = new(0, 0, 255, 255);
+    private static readonly SKColor Red = new(255, 0, 0, 255);
+    private static readonly SKColor Green = new(0, 255, 0, 255);
+    private static readonly SKColor Blue = new(0, 0, 255, 255);
 
     /// <summary>Writes a manifest plus one solid-colour PNG per sheet. A null size writes the
     /// manifest entry but no PNG, which is how the missing-sheet branch is reached.</summary>
     private Manifest WriteAssets(
-        params (int Sheet, int? W, int? H, Rgba32 Colour, (int Graphic, SpriteRect Rect)[] Graphics)[] sheets)
+        params (int Sheet, int? W, int? H, SKColor Colour, (int Graphic, SpriteRect Rect)[] Graphics)[] sheets)
     {
         var dir = NewAssetDir();
 
@@ -116,8 +115,8 @@ public class AtlasBuilderTests : IDisposable
         foreach (var s in sheets)
         {
             if (s.W is not { } w || s.H is not { } h) continue;
-            using var img = new Image<Rgba32>(w, h, s.Colour);
-            img.Save(Path.Combine(dir, "sheets", $"{s.Sheet}.png"));
+            using var img = new RgbaImage(w, h, s.Colour);
+            File.WriteAllBytes(Path.Combine(dir, "sheets", $"{s.Sheet}.png"), img.EncodePng());
         }
 
         return Manifest.Load(dir);
@@ -135,7 +134,7 @@ public class AtlasBuilderTests : IDisposable
         [(graphic, new SpriteRect(x, y, w, h))];
 
     /// <summary>Exercises the Math.Max(height, 1) branch: nothing to pack means a zero-height
-    /// pack result, and ImageSharp refuses to construct a zero-dimension image.</summary>
+    /// pack result, and RgbaImage refuses to construct a zero-dimension image.</summary>
     [Fact]
     public void Empty_source_list_produces_a_usable_empty_atlas()
     {
@@ -168,7 +167,7 @@ public class AtlasBuilderTests : IDisposable
         Assert.Equal(Blue, PixelAt(built, "c"));
     }
 
-    private static Rgba32 PixelAt(BuiltAtlas built, string key)
+    private static SKColor PixelAt(BuiltAtlas built, string key)
     {
         var r = built.Rects[key];
         return built.Image[r.X, r.Y];
@@ -199,7 +198,7 @@ public class AtlasBuilderTests : IDisposable
     }
 
     /// <summary>The live case: the client corpus has hundreds of rects that overrun their own
-    /// sheet. Before the guard this threw a bare ImageSharp range exception.</summary>
+    /// sheet. Before the guard this threw a bare range exception.</summary>
     [Fact]
     public void Skips_and_explains_a_rect_that_overruns_its_sheet()
     {
@@ -236,8 +235,7 @@ public class AtlasBuilderTests : IDisposable
     }
 
     /// <summary>A missing sheet is a graceful skip, so a truncated one — what an interrupted fetch
-    /// of the client checkout actually leaves — is the case that used to stack-trace: ImageSharp's
-    /// ImageFormatException is not an IOException and escaped the CLI's catch.</summary>
+    /// of the client checkout actually leaves — must fail naming the file.</summary>
     [Fact]
     public void A_truncated_sheet_png_names_the_file()
     {
@@ -265,13 +263,14 @@ public class AtlasBuilderTests : IDisposable
         // Past the IHDR and short of the IEND, so the damage lands in the compressed pixel data
         // and leaves the dimensions readable.
         var bytes = File.ReadAllBytes(path);
-        for (var i = 40; i < bytes.Length - 12; i++)
+        var pixelData = bytes.AsSpan().IndexOf("IDAT"u8) + 4;
+        for (var i = pixelData; i < bytes.Length - 12; i++)
             bytes[i] ^= 0xFF;
         File.WriteAllBytes(path, bytes);
 
         // Guards the point of the test: if this ever starts throwing, the corruption has moved
         // into the header and the case has silently collapsed into the truncation one above.
-        Assert.Equal(8, Image.Identify(path).Width);
+        Assert.Equal(8, RgbaImage.Identify(path).Width);
 
         var e = Assert.Throws<InvalidDataException>(
             () => AtlasBuilder.Build(manifest, [new SpriteRef("a", 1, 10)], width: 64));
@@ -338,12 +337,12 @@ public class AtlasBuilderTests : IDisposable
         var dir = NewAssetDir();
 
         // One 8x8 sheet, left half red, right half green.
-        using (var img = new Image<Rgba32>(8, 8))
+        using (var img = new RgbaImage(8, 8))
         {
             for (int y = 0; y < 8; y++)
             for (int x = 0; x < 8; x++)
                 img[x, y] = x < 4 ? Red : Green;
-            img.Save(Path.Combine(dir, "sheets", "1.png"));
+            File.WriteAllBytes(Path.Combine(dir, "sheets", "1.png"), img.EncodePng());
         }
 
         File.WriteAllText(Path.Combine(dir, "manifest.json"),
@@ -375,12 +374,12 @@ public class AtlasBuilderTests : IDisposable
     {
         var dir = NewAssetDir();
 
-        using (var img = new Image<Rgba32>(8, 8))
+        using (var img = new RgbaImage(8, 8))
         {
             for (int y = 0; y < 8; y++)
             for (int x = 0; x < 8; x++)
                 img[x, y] = x < 4 ? Red : Green;
-            img.Save(Path.Combine(dir, "sheets", "1.png"));
+            File.WriteAllBytes(Path.Combine(dir, "sheets", "1.png"), img.EncodePng());
         }
 
         // The manifest has no graphics at all: BuildFromFrames must not consult it for rects.
@@ -424,7 +423,7 @@ public class AtlasBuilderTests : IDisposable
     }
 
     /// <summary>The plan's original BuildFromFrames validated only File.Exists, so an out-of-
-    /// bounds .tres rect would have thrown an opaque ImageSharp range error mid-copy.</summary>
+    /// bounds .tres rect would have thrown an opaque range error mid-copy.</summary>
     [Fact]
     public void Frames_skip_and_explain_a_rect_that_overruns_its_sheet()
     {

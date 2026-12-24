@@ -3150,7 +3150,7 @@ var GOOSE_SCHEMA = {
           "name": "min_level",
           "kind": "Int",
           "sql": "INT",
-          "default": "1",
+          "default": "0",
           "required": false,
           "pk": false
         },
@@ -3318,7 +3318,7 @@ var GOOSE_SCHEMA = {
           "name": "min_level",
           "kind": "Int",
           "sql": "INT",
-          "default": "1",
+          "default": "0",
           "required": false,
           "pk": false
         },

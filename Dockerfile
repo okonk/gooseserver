@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- build stage ----
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
 # Restore first for layer caching. Goose references CsvToSql.Core, so both
@@ -14,9 +14,9 @@ COPY . .
 RUN dotnet publish Goose/Goose.csproj -c Release -o /app/publish --no-restore
 
 # ---- runtime stage ----
-# glibc-based Ubuntu 24.04 (NOT alpine): System.Data.SQLite ships a glibc native
+# glibc-based Ubuntu 26.04 (NOT alpine): System.Data.SQLite ships a glibc native
 # library under runtimes/linux-x64, which won't load on musl.
-FROM mcr.microsoft.com/dotnet/runtime:10.0
+FROM mcr.microsoft.com/dotnet/runtime:11.0
 WORKDIR /app
 
 # sqlite3 is handy for inspecting / editing the game DB from inside the
