@@ -18,6 +18,7 @@ namespace Goose
         private Dictionary<int, Item> items;
         private Dictionary<int, ItemModifier> titles;
         private Dictionary<int, ItemModifier> surnames;
+        private readonly HashSet<int> unknownModifierIds = new();
 
         private int currentid = 5002;
 
@@ -291,6 +292,95 @@ namespace Goose
         }
 
         /**
+         * AttachLoadedItem, resolves a deserialized slot against the live world.
+         *
+         * item and template must be non-null; the caller already handled discards.
+         * Publishes the item last so no other code sees a half-resolved item. Sends no
+         * packets and saves nothing.
+         *
+         */
+        public void AttachLoadedItem(Item item, ItemTemplate template, GameWorld world)
+        {
+            item.Template = template;
+
+            if (item.HasProperty(ItemProperty.TitleId))
+            {
+                int id = item.GetProperty<int>(ItemProperty.TitleId);
+                ItemModifier? title = GetTitle(id);
+                if (title is null)
+                    this.LogUnknownModifier("title", id);
+                else
+                    item.SetModifierRef(ItemProperty.TitleId, title);
+            }
+
+            if (item.HasProperty(ItemProperty.SurnameId))
+            {
+                int id = item.GetProperty<int>(ItemProperty.SurnameId);
+                ItemModifier? surname = GetSurname(id);
+                if (surname is null)
+                    this.LogUnknownModifier("surname", id);
+                else
+                    item.SetModifierRef(ItemProperty.SurnameId, surname);
+            }
+
+            // Convert only unconverted (old-format) items: re-parsing an already
+            // converted item's composed name could split off text the player sees.
+            if (item.BaseName is null)
+                ConvertLegacyName(item);
+
+            item.RefreshStats(world.Settings);
+            this.AddItem(item, world);
+        }
+
+        /// <summary>Splits a pre-conversion saved name into BaseName plus modifier ids.
+        /// Only called while BaseName is still null; the visible name must not change.</summary>
+        public void ConvertLegacyName(Item item)
+        {
+            string saved = item.SavedName;
+
+            string levelStripped = saved;
+            int level = Enchanting.Level(item);
+            if (level > 0)
+            {
+                string suffix = $" +{level}";
+                if (saved.EndsWith(suffix))
+                    levelStripped = saved[..^suffix.Length];
+            }
+
+            string stripped = levelStripped;
+            bool hide = false;
+
+            if (item.HasProperty(ItemProperty.TitleId))
+            {
+                if (item.Title is { } title && levelStripped.StartsWith(title.Name + " "))
+                    stripped = levelStripped[(title.Name.Length + 1)..];
+                else
+                    hide = true;
+            }
+
+            if (item.HasProperty(ItemProperty.SurnameId))
+            {
+                if (item.Surname is { } surname && stripped.EndsWith(" " + surname.Name))
+                    stripped = stripped[..^(surname.Name.Length + 1)];
+                else
+                    hide = true;
+            }
+
+            // A modifier renamed or deleted before conversion keeps its old text in the
+            // base name: the player still sees it today, and hiding the modifier names
+            // stops the resolved reference from rewriting it.
+            item.BaseName = hide ? levelStripped : stripped;
+            item.HideModifierNames = hide;
+        }
+
+        private void LogUnknownModifier(string kind, int id)
+        {
+            // The id is kept so a restored modifier resolves again; warn once per id.
+            if (this.unknownModifierIds.Add(id))
+                log.Warn("loaded item references unknown {0} id {1}; kept the id so it resolves again if the modifier is restored", kind, id);
+        }
+
+        /**
          * GetGold, returns item for gold
          *
          */
@@ -332,13 +422,13 @@ namespace Goose
         /// is independent of the title/surname reroll, and the +N suffix is re-applied from them.</summary>
         public void ResetModifiers(Item item, GooseSettings settings)
         {
-            item.Name = item.Template.Name;
+            item.SetModifierRef(ItemProperty.TitleId, null);
+            item.SetModifierRef(ItemProperty.SurnameId, null);
+            item.BaseName = item.Template.Name;
+            item.HideModifierNames = false;
             item.BaseStats = new AttributeSet();
             item.WeaponDamage = 0;
             item.StatMultiplier = 1;
-            item.ItemProperties.Remove(ItemProperty.TitleId);
-            item.ItemProperties.Remove(ItemProperty.SurnameId);
-            Enchanting.ApplySuffix(item);
             item.RefreshStats(settings);
         }
 
@@ -347,35 +437,16 @@ namespace Goose
             ItemModifier? title = kind == ItemProperty.TitleId ? modifier : CurrentModifier(item, ItemProperty.TitleId);
             ItemModifier? surname = kind == ItemProperty.SurnameId ? modifier : CurrentModifier(item, ItemProperty.SurnameId);
 
-            // Strips by name rather than resetting to the template name so a custom item's name survives.
-            // The +N enchant suffix is stripped first: the surname EndsWith below would fail on "... of the Bear +7".
-            item.Name = Enchanting.StripSuffix(item);
-            if (CurrentModifier(item, ItemProperty.TitleId) is { } oldTitle && item.Name.StartsWith(oldTitle.Name + " "))
-                item.Name = item.Name[(oldTitle.Name.Length + 1)..];
-            if (CurrentModifier(item, ItemProperty.SurnameId) is { } oldSurname && item.Name.EndsWith(" " + oldSurname.Name))
-                item.Name = item.Name[..^(oldSurname.Name.Length + 1)];
-
             item.BaseStats = new AttributeSet();
             item.WeaponDamage = 0;
             item.StatMultiplier = 1;
-            item.ItemProperties.Remove(ItemProperty.TitleId);
-            item.ItemProperties.Remove(ItemProperty.SurnameId);
 
-            if (surname is not null)
-            {
-                item.Name = $"{item.Name} {surname.Name}";
-                item.ItemProperties[ItemProperty.SurnameId] = surname.Id;
-                surname.ApplyStats(item, world);
-            }
+            item.SetModifierRef(ItemProperty.SurnameId, surname);
+            item.SetModifierRef(ItemProperty.TitleId, title);
 
-            if (title is not null)
-            {
-                item.Name = $"{title.Name} {item.Name}";
-                item.ItemProperties[ItemProperty.TitleId] = title.Id;
-                title.ApplyStats(item, world);
-            }
+            surname?.ApplyStats(item, world);
+            title?.ApplyStats(item, world);
 
-            Enchanting.ApplySuffix(item);
             item.RefreshStats(world.Settings);
         }
 
@@ -413,8 +484,7 @@ namespace Goose
                 var surname = RollModifier(item, surnames.Values, world);
                 if (surname is not null)
                 {
-                    item.Name = $"{item.Name} {surname.Name}";
-                    item.ItemProperties[ItemProperty.SurnameId] = surname.Id;
+                    item.SetModifierRef(ItemProperty.SurnameId, surname);
                     surname.ApplyStats(item, world);
                 }
             }
@@ -424,8 +494,7 @@ namespace Goose
                 var title = RollModifier(item, titles.Values, world);
                 if (title is not null)
                 {
-                    item.Name = $"{title.Name} {item.Name}";
-                    item.ItemProperties[ItemProperty.TitleId] = title.Id;
+                    item.SetModifierRef(ItemProperty.TitleId, title);
                     title.ApplyStats(item, world);
                 }
             }

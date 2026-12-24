@@ -82,7 +82,7 @@ public class EquipModifierCommandTests
     public void Execute_CustomName_IsKept()
     {
         var s = Setup();
-        Equipped(s).Name = "Excalibur";
+        Equipped(s).BaseName = "Excalibur";
 
         new EquipSurnameCommand().Execute(s.Ctx, "weapon", 20);
         new EquipSurnameCommand().Execute(s.Ctx, "weapon", 21);

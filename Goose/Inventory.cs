@@ -103,7 +103,7 @@ namespace Goose
 
             item.Template = template;
             item.TemplateID = template.ID;
-            item.Name = template.Name;
+            item.BaseName = template.Name;
             item.GraphicEquipped = template.GraphicEquipped;
             item.GraphicTile = template.GraphicTile;
             item.GraphicFile = template.GraphicFile;
@@ -1352,9 +1352,7 @@ namespace Goose
                         continue;
                     }
 
-                    world.ItemHandler.AddItem(invSlot.Item, world);
-                    invSlot.Item.Template = template;
-                    invSlot.Item.RefreshStats(world.Settings);
+                    world.ItemHandler.AttachLoadedItem(invSlot.Item, template, world);
                 }
 
                 this.equipped = this.LoadSlots(conn, playerId, "equipped", this.settings.EquippedSize + 1);
@@ -1381,9 +1379,7 @@ namespace Goose
                         continue;
                     }
 
-                    world.ItemHandler.AddItem(equipSlot.Item, world);
-                    equipSlot.Item.Template = template;
-                    equipSlot.Item.RefreshStats(world.Settings);
+                    world.ItemHandler.AttachLoadedItem(equipSlot.Item, template, world);
 
                     this.player.AddStats(equipSlot.Item.TotalStats, world);
                     // Login is always dismounted, so the mount's item buff is not restored here.
@@ -1489,9 +1485,7 @@ namespace Goose
                 return false;
             }
 
-            world.ItemHandler.AddItem(slot.Item, world);
-            slot.Item.Template = template;
-            slot.Item.RefreshStats(world.Settings);
+            world.ItemHandler.AttachLoadedItem(slot.Item, template, world);
             return true;
         }
 

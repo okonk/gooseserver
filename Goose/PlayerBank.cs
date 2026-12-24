@@ -79,9 +79,7 @@ namespace Goose
                             continue;
                         }
 
-                        world.ItemHandler.AddItem(containerSlot.Item, world);
-                        containerSlot.Item.Template = template;
-                        containerSlot.Item.RefreshStats(world.Settings);
+                        world.ItemHandler.AttachLoadedItem(containerSlot.Item, template, world);
 
                         container.SetSlot(i, containerSlot);
                     }

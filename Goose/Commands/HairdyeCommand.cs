@@ -155,7 +155,7 @@ namespace Goose.Commands
                 return;
             }
 
-            potion.Name = itemName;
+            potion.BaseName = itemName;
             // The prefix is load-bearing: Item.Custom keys off it (Item.cs:129), and
             // DestroyItemEvent reads that flag.
             potion.Description = "Custom created by " + ctx.Player.Name;

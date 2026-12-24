@@ -10,7 +10,7 @@ namespace Goose
      */
     public interface IItem
     {
-        string Name { get; set; }
+        string Name { get; }
         string Description { get; set; }
 
         int GraphicEquipped { get; set; }

@@ -38,7 +38,78 @@ namespace Goose
         [JsonIgnore]
         public ItemTemplate Template { get; set; } = null!;
 
-        public string Name { get; set; } = null!;
+        public string? BaseName { get; set; }
+        public bool HideModifierNames { get; set; }
+
+        [JsonIgnore]
+        public ItemModifier? Title { get; internal set; }
+        [JsonIgnore]
+        public ItemModifier? Surname { get; internal set; }
+
+        [JsonIgnore]
+        public int EnchantLevel => Enchanting.Level(this);
+
+        // When BaseName is null (an old-format slot the loaders did not convert, e.g. a
+        // discarded slot) the loaded text is all that is left to show.
+        [JsonIgnore]
+        public string Name
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(this.BaseName))
+                    return this.LoadedName ?? "";
+
+                string name = this.BaseName;
+                if (!this.HideModifierNames)
+                {
+                    if (this.Title is { Name.Length: > 0 } title)
+                        name = title.Name + " " + name;
+                    if (this.Surname is { Name.Length: > 0 } surname)
+                        name = name + " " + surname.Name;
+                }
+                if (this.EnchantLevel > 0)
+                    name += $" +{this.EnchantLevel}";
+
+                return name;
+            }
+        }
+
+        private string? LoadedName;
+
+        // Serializes under the historical "Name" field: the full display name, so an old
+        // server reading the new JSON still shows what the player sees.
+        [JsonPropertyName("Name")]
+        public string SavedName
+        {
+            get => this.Name;
+            set => this.LoadedName = value;
+        }
+
+        /// <summary>Sets or removes the id and the modifier reference together. Does not
+        /// touch stats; the caller applies or resets them.</summary>
+        public void SetModifierRef(ItemProperty kind, ItemModifier? modifier)
+        {
+            if (kind == ItemProperty.TitleId)
+            {
+                this.Title = modifier;
+                if (modifier is null)
+                    this.ItemProperties.Remove(ItemProperty.TitleId);
+                else
+                    this.ItemProperties[ItemProperty.TitleId] = modifier.Id;
+            }
+            else if (kind == ItemProperty.SurnameId)
+            {
+                this.Surname = modifier;
+                if (modifier is null)
+                    this.ItemProperties.Remove(ItemProperty.SurnameId);
+                else
+                    this.ItemProperties[ItemProperty.SurnameId] = modifier.Id;
+            }
+            else
+            {
+                throw new ArgumentOutOfRangeException(nameof(kind));
+            }
+        }
         [JsonPropertyName("desc")]
         [DefaultValue("")]
         public string Description { get; set; } = "";
@@ -167,7 +238,7 @@ namespace Goose
 
             this.TotalWeaponDamage = this.Template.WeaponDamage;
 
-            this.Name = this.Template.Name;
+            this.BaseName = this.Template.Name;
             this.Description = this.Template.Description;
             this.GraphicEquipped = this.Template.GraphicEquipped;
             this.GraphicTile = this.Template.GraphicTile;
@@ -205,7 +276,10 @@ namespace Goose
             copy.Template = this.Template;
             copy.TemplateID = this.TemplateID;
 
-            copy.Name = this.Name;
+            copy.BaseName = this.BaseName;
+            copy.HideModifierNames = this.HideModifierNames;
+            copy.Title = this.Title;
+            copy.Surname = this.Surname;
             copy.Description = this.Description;
 
             copy.GraphicEquipped = this.GraphicEquipped;
