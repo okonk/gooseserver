@@ -759,9 +759,6 @@ public class ChristmasRaidController : BaseGlobalScript
         return mob.PatrolSpot.Value;
     }
 
-    private static bool Step(GameWorld world, NPC npc, int x, int y) =>
-        npc.PathStepTo(x, y, world) is Direction direction && npc.StepTo(direction, world);
-
     // Goblins are walked around, or swapped with when they box the Snatcher in; a player (or pet) on
     // the next two tiles counts as a body block, which holds the Snatcher for blinkStuckSeconds
     // before it blinks to the first free tile past them, at most blinkTiles from where it stands.
@@ -830,7 +827,7 @@ public class ChristmasRaidController : BaseGlobalScript
         snatcher.Map.SetCharacter(snatcher, gx, gy);
     }
 
-    private static void StepOnto(GameWorld world, NPC npc, (int X, int Y) tile) =>
+    private static bool StepOnto(GameWorld world, NPC npc, (int X, int Y) tile) =>
         npc.StepTo(tile.X > npc.MapX ? Direction.Right : tile.X < npc.MapX ? Direction.Left :
                    tile.Y > npc.MapY ? Direction.Down : Direction.Up, world);
 
@@ -895,7 +892,7 @@ public class ChristmasRaidController : BaseGlobalScript
                 return;
             }
             npc.AggroTarget = null;
-            EscortStep(world, npc, exitX, exitY);
+            WalkOrBlink(world, cfg, mob, exitX, exitY, now);
             return;
         }
 
@@ -944,17 +941,7 @@ public class ChristmasRaidController : BaseGlobalScript
         bool inRange = target is not null && RaidTiles.Chebyshev(target, npc) <= Math.Max(1, npc.AttackRange);
         bool holding = inRange && !escorting;
         if (distance > stepUntil && !holding)
-        {
-            bool stepped = escorting ? EscortStep(world, npc, anchorX, anchorY) : Step(world, npc, anchorX, anchorY);
-            if (stepped) mob.BlockedSince = 0;
-            else if (mob.BlockedSince == 0) mob.BlockedSince = now;
-            else if (now - mob.BlockedSince >= Ticks(world, cfg.Escort.StuckSeconds) && now >= mob.NextBlinkAt &&
-                     BlinkPast(map, npc, anchorX, anchorY, cfg.Escort.BlinkTiles) is { } past)
-            {
-                Blink(world, cfg.Escort.BlinkAnimation, mob, past.X, past.Y, now, cfg.Escort.BlinkCooldownSeconds);
-                mob.BlockedSince = 0;
-            }
-        }
+            WalkOrBlink(world, cfg, mob, anchorX, anchorY, now);
         else
         {
             mob.BlockedSince = 0;
@@ -973,6 +960,38 @@ public class ChristmasRaidController : BaseGlobalScript
             mob.StrayingSince = 0;
             npc.MoveSpeed = pace;
         }
+    }
+
+    private static void WalkOrBlink(GameWorld world, ChristmasRaidConfig cfg, RaidMob mob, int x, int y, long now)
+    {
+        var npc = mob.Npc;
+        if (Walk(world, npc, x, y))
+        {
+            mob.BlockedSince = 0;
+            return;
+        }
+        if (mob.BlockedSince == 0) mob.BlockedSince = now;
+        else if (now - mob.BlockedSince >= Ticks(world, cfg.Escort.StuckSeconds) && now >= mob.NextBlinkAt &&
+            BlinkPast(npc.Map, npc, x, y, cfg.Escort.BlinkTiles) is { } past)
+        {
+            Blink(world, cfg.Escort.BlinkAnimation, mob, past.X, past.Y, now, cfg.Escort.BlinkCooldownSeconds);
+            mob.BlockedSince = 0;
+        }
+    }
+
+    private const int WalkDetourTiles = 8;
+    private const int WalkSearchNodes = 4000;
+
+    // Routing around every body fails outright when a player or a crowd plugs a chokepoint further
+    // on, so the goblin then walks the plain route and queues at the block, where BlinkPast takes over.
+    private static bool Walk(GameWorld world, NPC npc, int x, int y)
+    {
+        var map = npc.Map;
+        var direct = map.FindPath(npc.MapX, npc.MapY, x, y, null);
+        if (direct is not [var first, ..]) return false;
+        var around = map.FindPath(npc.MapX, npc.MapY, x, y, (bx, by) => map.GetCharacterAt(bx, by) is not null, WalkSearchNodes);
+        var next = around is [var detour, ..] && around.Count <= direct.Count + WalkDetourTiles ? detour : first;
+        return StepOnto(world, npc, next);
     }
 
     private static (int X, int Y)? BlinkPast(Map map, NPC npc, int x, int y, int maxTiles)
@@ -1034,10 +1053,6 @@ public class ChristmasRaidController : BaseGlobalScript
         house.Heading = (fx, fy);
         return house.Heading;
     }
-
-    private static bool EscortStep(GameWorld world, NPC npc, int x, int y) =>
-        npc.PathStepTo(x, y, world, (bx, by) => npc.Map.GetCharacterAt(bx, by) is not null) is Direction direction &&
-        npc.StepTo(direction, world);
 
     private static Player? TorchTarget(ChristmasRaidConfig cfg, List<Player> players, NPC npc)
     {

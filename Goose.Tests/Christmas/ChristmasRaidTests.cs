@@ -672,6 +672,54 @@ public class ChristmasRaidTests
     }
 
     [Fact]
+    public void An_escort_walks_up_to_a_block_further_down_a_corridor_instead_of_freezing()
+    {
+        var (kit, _) = NightWithWave(raid => raid["escort"]!["stuckSeconds"] = 100);
+        using var _k = kit;
+        var raider = kit.Npcs(ChristmasRaidKit.RaiderId).First();
+        for (int x = 3; x <= 12; x++)
+        {
+            kit.Map.SetTile(x, 29, new BlockedTile());
+            kit.Map.SetTile(x, 31, new BlockedTile());
+        }
+        kit.Map.SetTile(3, 30, new BlockedTile());
+        kit.Teleport(raider, 4, 30);
+        kit.PlayerAt(10, 30, "Blocker");
+
+        for (int i = 0; i < 8; i++) raider.OnMoveEvent(kit.World);
+
+        Assert.Equal((9, 30), (raider.MapX, raider.MapY));
+    }
+
+    [Fact]
+    public void A_retreating_escort_blinks_past_a_player_blocking_its_way_out()
+    {
+        var (kit, tp) = NightWithWave(raid => raid["escort"]!["stuckSeconds"] = 0);
+        using var _k = kit;
+        HouseUnderAttack(kit);
+        var snatcher = Snatcher(kit);
+        var raider = Assert.Single(kit.Npcs(ChristmasRaidKit.RaiderId));
+        kit.Map.SetCharacter(null, tp.MapX, tp.MapY);
+        tp.MapX = snatcher.MapX + 1;
+        tp.MapY = snatcher.MapY;
+        kit.Map.SetCharacter(tp, tp.MapX, tp.MapY);
+        for (int i = 0; i < 3; i++) kit.Hit(snatcher, tp, 1_000_000);
+        for (int y = 30; y <= 37; y++)
+        {
+            kit.Map.SetTile(19, y, new BlockedTile());
+            kit.Map.SetTile(21, y, new BlockedTile());
+        }
+        kit.Map.SetTile(20, 30, new BlockedTile());
+        kit.Teleport(raider, 20, 31);
+        kit.PlayerAt(20, 32, "Blocker");
+
+        raider.OnMoveEvent(kit.World);
+        raider.OnMoveEvent(kit.World);
+
+        Assert.Equal((20, 33), (raider.MapX, raider.MapY));
+    }
+
+    [Fact]
     public void Nightfall_announces_the_raids_to_everyone_in_chat()
     {
         using var kit = new ChristmasRaidKit();
