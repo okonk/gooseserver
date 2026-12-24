@@ -25,6 +25,12 @@ public class ResetModifiersTests
         return item;
     }
 
+    private static void AddModifiers(TestWorldFixture fixture)
+    {
+        fixture.World.ItemHandler.AddTitle(new ItemModifier { Id = 900100, Name = "Legendary" });
+        fixture.World.ItemHandler.AddSurname(new ItemModifier { Id = 900005, Name = "of Speed" });
+    }
+
     /// <summary>ResetModifiers must return the item to template state. Item.cs:14-18 has
     /// exactly two ItemProperty members, both of which a modifier sets — and
     /// ItemModifierScript.csx:67 also writes item.WeaponDamage, which RefreshStats folds
@@ -34,12 +40,14 @@ public class ResetModifiersTests
     {
         using var fixture = new TestWorldFixture();
         var item = ItemWithModifiers(fixture);
-        item.Name = "Legendary Sword of Speed";
+        AddModifiers(fixture);
+        item.BaseName = "Sword";
         item.BaseStats.Strength = 50;
         item.WeaponDamage = 40;
         item.StatMultiplier = 1.25;
-        item.ItemProperties[ItemProperty.TitleId] = 900100;
-        item.ItemProperties[ItemProperty.SurnameId] = 900005;
+        item.SetModifierRef(ItemProperty.TitleId, fixture.World.ItemHandler.GetTitle(900100));
+        item.SetModifierRef(ItemProperty.SurnameId, fixture.World.ItemHandler.GetSurname(900005));
+        Assert.Equal("Legendary Sword of Speed", item.Name);
 
         fixture.World.ItemHandler.ResetModifiers(item, fixture.World.Settings);
 
@@ -83,13 +91,15 @@ public class ResetModifiersTests
     {
         using var fixture = new TestWorldFixture();
         var item = ItemWithModifiers(fixture);
-        item.Name = "Legendary Sword of Speed +3";
+        AddModifiers(fixture);
+        item.BaseName = "Sword";
         item.BaseStats.Strength = 50;
         item.WeaponDamage = 40;
         item.StatMultiplier = 1.25;
-        item.ItemProperties[ItemProperty.TitleId] = 900100;
-        item.ItemProperties[ItemProperty.SurnameId] = 900005;
+        item.SetModifierRef(ItemProperty.TitleId, fixture.World.ItemHandler.GetTitle(900100));
+        item.SetModifierRef(ItemProperty.SurnameId, fixture.World.ItemHandler.GetSurname(900005));
         item.ItemProperties[ItemProperty.EnchantEarth] = 3;
+        Assert.Equal("Legendary Sword of Speed +3", item.Name);
 
         fixture.World.ItemHandler.ResetModifiers(item, fixture.World.Settings);
 
@@ -104,8 +114,9 @@ public class ResetModifiersTests
     {
         using var fixture = new TestWorldFixture();
         var item = ItemWithModifiers(fixture);
-        item.Name = "Sword +3";
+        item.BaseName = "Sword";
         item.ItemProperties[ItemProperty.EnchantEarth] = 3;
+        Assert.Equal("Sword +3", item.Name);
 
         fixture.World.ItemHandler.ResetModifiers(item, fixture.World.Settings);
         fixture.World.ItemHandler.ResetModifiers(item, fixture.World.Settings);

@@ -37,7 +37,7 @@ namespace Goose.Commands
             }
             item.ItemID = world.Settings.ItemIDStartpoint + world.Settings.GoldItemID;
             item.ScriptParams = npcId.ToString();
-            item.Name = npc.Name;
+            item.BaseName = npc.Name;
             item.GraphicR = rng.Next(0, 256);
             item.GraphicG = rng.Next(0, 256);
             item.GraphicB = rng.Next(0, 256);

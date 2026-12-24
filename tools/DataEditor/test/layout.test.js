@@ -85,17 +85,17 @@ test('the sheets the commented-out loaders reach are all restart-only', () => {
   // ClassHandler.LoadClasses reads classes, class_info AND classes_levelup_spells
   // (ClassHandler.cs:47,66,117); MapHandler.LoadMaps reads maps then Map.LoadData, which reads
   // warptiles and map_required_items (MapHandler.cs:41,78 / Map.cs:488,507);
-  // NPCHandler.LoadNPCs reads npc_spawns (NPCHandler.cs:263). Titles and surnames are only ever
-  // loaded from GameWorld startup (GameWorld.cs:276,289), never from /reloadsql.
-  ['Class Levelup Spells', 'Warptiles', 'Map Required Items', 'NPC Spawns', 'Titles', 'Surnames']
+  // NPCHandler.LoadNPCs reads npc_spawns (NPCHandler.cs:263).
+  ['Class Levelup Spells', 'Warptiles', 'Map Required Items', 'NPC Spawns']
     .forEach((s) => assert.equal(Layout.needsRestart(s), true, s));
 });
 
 test('sheets the live loaders do reach are not flagged', () => {
-  // npc_drops and npc_vendor_items are read inside LoadNPCTemplates (NPCHandler.cs:154,172), and
-  // quest requirements/rewards inside LoadQuests (QuestHandler.cs:40,61) — all reloadable.
+  // npc_drops and npc_vendor_items are read inside LoadNPCTemplates (NPCHandler.cs:154,172), quest
+  // requirements/rewards inside LoadQuests (QuestHandler.cs:40,61), and titles and surnames by
+  // ItemHandler (ReloadSqlCommand.cs) — all reloadable.
   ['Spells', 'Spell Effects', 'Quests', 'Quest Reqs', 'Quest Rewards', 'NPC Drops',
-    'NPC Vendor Items'].forEach((s) => assert.equal(Layout.needsRestart(s), false, s));
+    'NPC Vendor Items', 'Titles', 'Surnames'].forEach((s) => assert.equal(Layout.needsRestart(s), false, s));
 });
 
 test('every schema sheet is classified, and RESTART_ONLY names real sheets', () => {
@@ -109,13 +109,13 @@ test('every schema sheet is classified, and RESTART_ONLY names real sheets', () 
   assert.deepEqual([...Layout.RESTART_ONLY].sort(), [
     'Class Info', 'Class Levelup Spells', 'Classes', 'Combination Item Required',
     'Combination Item Result', 'Combinations', 'Map Required Items', 'Maps', 'NPC Spawns',
-    'Surnames', 'Titles', 'Warptiles',
+    'Warptiles',
   ]);
   // Spread: arrays built inside the vm context have that context's Array.prototype, which strict
   // deepEqual rejects against a host-realm literal.
   assert.deepEqual([...names.filter((s) => !Layout.needsRestart(s))].sort(), [
     'Community Goals', 'Currencies', 'Items', 'NPC Drops', 'NPC Vendor Items', 'NPCs', 'Quest Reqs',
-    'Quest Rewards', 'Quests', 'Spell Effects', 'Spells',
+    'Quest Rewards', 'Quests', 'Spell Effects', 'Spells', 'Surnames', 'Titles',
   ]);
 });
 

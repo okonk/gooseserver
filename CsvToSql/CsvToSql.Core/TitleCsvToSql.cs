@@ -20,6 +20,12 @@ namespace CsvToSql
             Col.Double("chance", scale: 4, max: 9.9999),
             Col.Text("script_path", def: "''"),
             Col.Text("script_params", def: "''"),
+            Col.Text("color", def: "''"),
+        };
+
+        public override Composite[] GetComposites() => new[]
+        {
+            Composite.Color("color"),
         };
     }
 }

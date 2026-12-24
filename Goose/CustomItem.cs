@@ -88,13 +88,15 @@ namespace Goose
             item.GraphicTile = lookItem.GraphicTile;
             item.GraphicFile = lookItem.GraphicFile;
 
-            item.Name = name;
+            item.BaseName = name;
+            item.HideModifierNames = true;
             item.Description = "Custom created by " + playerName;
             item.IsBound = statsItem.IsBound;
             item.ScriptParams = statsItem.ScriptParams;
 
             item.ItemProperties = new Dictionary<ItemProperty, object>(statsItem.ItemProperties);
-            Enchanting.ApplySuffix(item);
+            item.Title = statsItem.Title;
+            item.Surname = statsItem.Surname;
 
             return item;
         }

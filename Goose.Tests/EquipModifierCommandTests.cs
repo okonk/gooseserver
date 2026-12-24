@@ -1,5 +1,6 @@
 using Goose;
 using Goose.Commands;
+using Goose.Scripting;
 using Goose.Testing;
 using Xunit;
 using static Goose.Inventory;
@@ -82,12 +83,51 @@ public class EquipModifierCommandTests
     public void Execute_CustomName_IsKept()
     {
         var s = Setup();
-        Equipped(s).Name = "Excalibur";
+        Equipped(s).BaseName = "Excalibur";
 
         new EquipSurnameCommand().Execute(s.Ctx, "weapon", 20);
         new EquipSurnameCommand().Execute(s.Ctx, "weapon", 21);
 
         Assert.Equal("Excalibur of the Wolf", Equipped(s).Name);
+    }
+
+    [Fact]
+    public void Execute_TitleOnCustomItem_KeepsTheName_AppliesTheStatsAndSwapsTheReference()
+    {
+        var s = Setup();
+        var item = Equipped(s);
+        item.BaseName = "Excalibur";
+        item.HideModifierNames = true;
+        Assert.Null(item.Title);
+
+        AddScriptedTitle(s.World, 30, "Legendary");
+
+        new EquipTitleCommand().Execute(s.Ctx, "weapon", 30);
+
+        Assert.Equal("Excalibur", item.Name);
+        Assert.NotNull(item.Title);
+        Assert.Equal(30, item.Title!.Id);
+        Assert.Equal(30, item.GetProperty<int>(ItemProperty.TitleId));
+        Assert.Equal(5, item.BaseStats.Strength);
+    }
+
+    private static void AddScriptedTitle(TestWorldFixture fixture, int id, string name)
+    {
+        const string relativePath = "Scripts/ItemModifier/T.csx";
+        var directory = Path.Combine(fixture.DataDirectory, "Scripts", "ItemModifier");
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "T.csx"), """
+            using Goose;
+            using Goose.Scripting;
+            public class ModifierScript : BaseItemModifierScript
+            {
+                public override void OnExecuteEvent(ItemModifier modifier, Item item, GameWorld world) => item.BaseStats.Strength += 5;
+            }
+            return typeof(ModifierScript);
+            """);
+        var title = new ItemModifier { Id = id, Name = name };
+        title.Script = fixture.World.ScriptHandler.GetScript<IItemModifierScript>(relativePath);
+        fixture.World.ItemHandler.AddTitle(title);
     }
 
     [Fact]

@@ -17,8 +17,8 @@ public class PacketExtraStatsTests
     }
 
     /// <summary>The minimum experience and the bound flag are appended after the
-    /// extra-stats list, so the list is the fourth field from the end.</summary>
-    private static string ExtraStatsField(string packet) => packet.Split('|')[^3];
+    /// extra-stats list, which sits at index 44.</summary>
+    private static string ExtraStatsField(string packet) => packet.Split('|')[44];
 
     [Fact]
     public void ItemSlot_sends_nothing_extra_for_an_ordinary_item()
@@ -26,10 +26,11 @@ public class PacketExtraStatsTests
         using var fixture = new VendorFixture();
         var item = fixture.Carry(Template());
 
-        var packet = P.ItemSlot(item, fixture.World, 1, 1);
+        var fields = P.ItemSlot(item, fixture.World, 1, 1).Split('|');
 
-        Assert.Equal("", ExtraStatsField(packet));
-        Assert.EndsWith("|0|0", packet);
+        Assert.Equal("", fields[44]);
+        Assert.Equal("0", fields[45]);
+        Assert.Equal("0", fields[46]);
     }
 
     [Fact]
@@ -42,8 +43,8 @@ public class PacketExtraStatsTests
 
         var fields = P.ItemSlot(item, fixture.World, 1, 1).Split('|');
 
-        Assert.Equal("gold", fields[^4]);
-        Assert.Equal("400", fields[^3]);
+        Assert.Equal("gold", fields[43]);
+        Assert.Equal("400", fields[44]);
     }
 
     [Fact]

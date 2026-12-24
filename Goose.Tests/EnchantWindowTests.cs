@@ -223,7 +223,6 @@ public class EnchantWindowTests
             player.Sent.Clear();
             var item = PlaceItem(player, sword, 1);
             item.ItemProperties[ItemProperty.EnchantEarth] = 2;
-            item.Name = "Iron Sword +2";
             PlaceItem(player, essence, 2, stack: 3);
             PlaceItem(player, protection, 3);
 
@@ -269,7 +268,6 @@ public class EnchantWindowTests
             player.Sent.Clear();
             var item = PlaceItem(player, sword, 1);
             item.ItemProperties[ItemProperty.EnchantEarth] = 10;
-            item.Name = "Iron Sword +10";
             PlaceItem(player, essence, 2, stack: 20);
 
             Assert.True(fixture.RunCommand(player, "EWS1,2,0"));
@@ -293,7 +291,6 @@ public class EnchantWindowTests
             player.Sent.Clear();
             var item = PlaceItem(player, sword, 1);
             item.ItemProperties[ItemProperty.EnchantEarth] = 5;
-            item.Name = "Iron Sword +5";
             PlaceItem(player, essence, 2, stack: 6);
             PlaceItem(player, protection, 3);
 
@@ -369,7 +366,6 @@ public class EnchantWindowTests
             player.Sent.Clear();
             var item = PlaceItem(player, sword, 1);
             item.ItemProperties[ItemProperty.EnchantEarth] = 2;
-            item.Name = "Iron Sword +2";
             PlaceItem(player, essence, 2, stack: 2);
 
             Assert.True(fixture.RunCommand(player, "EWS1,2,0"));

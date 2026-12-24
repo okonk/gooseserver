@@ -108,6 +108,28 @@ public class DimensionItemScriptTests
     }
 
     [Fact]
+    public void RollDrop_sets_the_modifier_reference_along_with_the_id()
+    {
+        using var fixture = Run();
+
+        // Roll until a suffix lands - the roll is random by design.
+        Item item = null!;
+        for (int i = 0; i < 200 && item is null; i++)
+        {
+            var candidate = ItemOf(fixture, 300050);
+            fixture.World.ItemHandler.RollTitleAndSurname(candidate, fixture.World);
+            if (candidate.HasProperty(ItemProperty.SurnameId)) item = candidate;
+        }
+
+        // The name is built from the reference, so if the script ever writes ItemProperties
+        // directly the reference stays null and the name silently loses the suffix.
+        Assert.NotNull(item.Surname);
+        Assert.Equal(item.GetProperty<int>(ItemProperty.SurnameId), item.Surname!.Id);
+        if (item.HasProperty(ItemProperty.TitleId))
+            Assert.Equal(item.GetProperty<int>(ItemProperty.TitleId), item.Title!.Id);
+    }
+
+    [Fact]
     public void Suppresses_the_native_rolls_on_dimension_items()
     {
         using var fixture = Run();

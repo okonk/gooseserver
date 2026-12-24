@@ -362,6 +362,77 @@ test('rgba has no native colour input or range slider left', () => {
   assert.equal(node.querySelector('[type="range"]'), null);
 });
 
+// --- colorControl ---------------------------------------------------------------------------
+
+const COLOR = { kind: 'Color', columns: ['color'] };
+
+function colorNode(values) {
+  return Composites.control({
+    comp: COLOR, byName: byName(COLOR.columns), values: values, ctx: ctx(),
+  });
+}
+
+test('colour leaves the stored text VERBATIM until the user touches the control', () => {
+  // The one rule: opening a record must not change it. 'banana' is not a colour and must not
+  // be normalised, blanked or replaced — the cell holds it verbatim until a pick lands.
+  const open = (stored) => colorNode(stored === '' ? { name: 'The Bold' } : { name: 'The Bold', color: stored });
+  assert.equal(named(open('#6fd36f'), 'color').value, '#6fd36f');
+  assert.equal(named(open(''), 'color').value, '');
+  assert.equal(named(open('banana'), 'color').value, 'banana');
+  // The picker is seeded from the stored colour, or white when there is none to seed.
+  assert.equal(swatchOf(open('#6fd36f')).getAttribute('data-color'), '#6fd36f');
+  assert.equal(swatchOf(open('')).getAttribute('data-color'), '#ffffff');
+  assert.equal(swatchOf(open('banana')).getAttribute('data-color'), '#ffffff');
+});
+
+test('the readout rejects a colour the server would reject, and the preview falls back with it', () => {
+  // ItemModifier.NormalizeColor accepts exactly '#' + six hex digits. '6fd36f' and a padded
+  // hex parse as colours here, so the swatch still shows what was most likely meant — but the
+  // server loads both as blank, so the readout must not call them valid and the preview must
+  // not tint.
+  const node = colorNode({ name: 'The Bold', color: '6fd36f' });
+  assert.equal(named(node, 'color').value, '6fd36f');
+  assert.equal(node.querySelector('[class="readout"]').textContent, 'invalid: 6fd36f');
+  assert.equal(node.querySelector('[class="color-preview"]').style.color, '');
+  assert.equal(swatchOf(node).getAttribute('data-color'), '#6fd36f');
+
+  const padded = colorNode({ name: 'The Bold', color: ' #123456 ' });
+  assert.equal(named(padded, 'color').value, ' #123456 ');
+  assert.equal(padded.querySelector('[class="readout"]').textContent, 'invalid:  #123456 ');
+  assert.equal(padded.querySelector('[class="color-preview"]').style.color, '');
+  assert.equal(swatchOf(padded).getAttribute('data-color'), '#123456');
+
+  const long = colorNode({ name: 'The Bold', color: '#12345678' });
+  assert.equal(long.querySelector('[class="readout"]').textContent, 'invalid: #12345678');
+  assert.equal(long.querySelector('[class="color-preview"]').style.color, '');
+  assert.equal(swatchOf(long).getAttribute('data-color'), '#ffffff');
+});
+
+test('a colour pick writes #rrggbb and fires one bubbling event', () => {
+  const node = colorNode({ name: 'The Bold', color: '#6fd36f' });
+  const seen = mounted(node);
+  setColour(node, '#a4331f');
+  assert.equal(named(node, 'color').value, '#a4331f');
+  assert.deepEqual(seen, { input: 1, change: 0 });
+});
+
+test('clear writes blank and fires one bubbling event', () => {
+  const node = colorNode({ name: 'The Bold', color: '#6fd36f' });
+  const seen = mounted(node);
+  fire(node.querySelector('[class="clear"]'), 'click');
+  assert.equal(named(node, 'color').value, '');
+  assert.deepEqual(seen, { input: 0, change: 1 });
+});
+
+test('a colour can be picked again after clear', () => {
+  // The picker has no set(): clear replaces its node with a freshly built one, and that one
+  // must be wired to the cell — this fails if it is only a visual stand-in.
+  const node = colorNode({ name: 'The Bold', color: '#6fd36f' });
+  fire(node.querySelector('[class="clear"]'), 'click');
+  setColour(node, '#123456');
+  assert.equal(named(node, 'color').value, '#123456');
+});
+
 // --- bitmaskControl -------------------------------------------------------------------------
 
 function boxes(node) {
@@ -1228,7 +1299,7 @@ test('an unknown composite kind still renders every one of its columns', () => {
 
 test('every composite kind in the schema is handled', () => {
   // The default branch is a safety net, not a shipping path.
-  const kinds = ['Graphic', 'Rgba', 'Bitmask', 'IdList', 'EquipSlots'];
+  const kinds = ['Graphic', 'Rgba', 'Bitmask', 'IdList', 'EquipSlots', 'Color'];
   assert.deepEqual(Composites.KINDS, kinds);
 });
 

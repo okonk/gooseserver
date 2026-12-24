@@ -2742,17 +2742,17 @@ test('a sheet the server refuses is reported rather than aborting the run', () =
   assert.equal(serverCalls(h.run, 'readSheet').some((c) => c.args[0] === 'Surnames'), true);
 });
 
-test('the restart warning names all twelve sheets, whatever the result', () => {
+test('the restart warning names all ten sheets, whatever the result', () => {
   const h = boot({ Items: [ITEM(1, 'Gold')] });
   fire(h.get('publish-check'), 'click');
   h.settle();
 
   const text = h.get('publish-results').textContent;
-  assert.equal(Layout.RESTART_ONLY.length, 12);
-  assert.match(text, /These 12 sheets need a full server restart/);
+  assert.equal(Layout.RESTART_ONLY.length, 10);
+  assert.match(text, /These 10 sheets need a full server restart/);
   Layout.RESTART_ONLY.forEach((sheet) => assert.ok(text.indexOf(sheet) !== -1, sheet));
-  // The four the plan's list forgot, spelled out so a regression is unmissable.
-  ['Class Levelup Spells', 'Warptiles', 'Titles', 'Surnames'].forEach((sheet) => {
+  // The two the plan's list forgot, spelled out so a regression is unmissable.
+  ['Class Levelup Spells', 'Warptiles'].forEach((sheet) => {
     assert.ok(text.indexOf(sheet) !== -1, sheet);
   });
 });

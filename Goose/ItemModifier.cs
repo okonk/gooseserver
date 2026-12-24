@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Linq;
 using Goose.Scripting;
 
 namespace Goose
@@ -16,6 +17,7 @@ namespace Goose
         public ItemTemplate.UseTypes UseType { get; set; }
         public ItemTemplate.ItemSlots Slot { get; set; }
         public double Chance { get; set; }
+        public string Color { get; set; } = "";
         public Script<IItemModifierScript>? Script { get; set; }
         public string ScriptParams { get; set; } = null!;
 
@@ -37,6 +39,12 @@ namespace Goose
             modifier.Slot = (ItemTemplate.ItemSlots)reader.GetInt32("item_slot");
             modifier.Chance = reader.GetDouble("chance");
 
+            bool hasColor = Enumerable.Range(0, reader.FieldCount).Any(i => reader.GetName(i) == "color");
+            string rawColor = hasColor ? reader.GetString("color") : "";
+            modifier.Color = string.IsNullOrWhiteSpace(rawColor) ? "" : NormalizeColor(rawColor);
+            if (modifier.Color.Length == 0 && !string.IsNullOrWhiteSpace(rawColor))
+                log.Warn("item modifier {0} ({1}): bad color value {2}", modifier.Name, modifier.Id, rawColor);
+
             string scriptPath = reader.GetString("script_path");
             if (!string.IsNullOrEmpty(scriptPath))
             {
@@ -46,6 +54,18 @@ namespace Goose
             modifier.ScriptParams = reader.GetString("script_params");
 
             return modifier;
+        }
+
+        public static string NormalizeColor(string? value)
+        {
+            if (value is null || value.Length != 7 || value[0] != '#')
+                return "";
+
+            foreach (char c in value.AsSpan(1))
+                if (!(c is >= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F'))
+                    return "";
+
+            return value.AsSpan(1).ToString().ToUpperInvariant();
         }
 
         public bool ModifierAppliesToItem(Item item, GameWorld world)

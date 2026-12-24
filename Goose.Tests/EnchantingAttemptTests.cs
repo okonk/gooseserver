@@ -178,7 +178,6 @@ public class EnchantingAttemptTests
         using var fixture = new TestWorldFixture();
         var (item, settings) = Arrange(fixture);
         item.ItemProperties[ItemProperty.EnchantEarth] = 5;
-        Enchanting.ApplySuffix(item);
 
         var outcome = Enchanting.Resolve(item, EnchantElement.Earth, true, settings, new SequenceRandom(10));
 
@@ -196,6 +195,7 @@ public class EnchantingAttemptTests
         var (item, settings) = Arrange(fixture);
         item.ItemProperties[ItemProperty.EnchantEarth] = 5;
         item.ItemProperties[ItemProperty.EnchantFire] = 2;
+        string nameBefore = item.Name;
 
         var outcome = Enchanting.Resolve(item, EnchantElement.Water, false, settings, new SequenceRandom(5));
 
@@ -205,7 +205,7 @@ public class EnchantingAttemptTests
         Assert.Equal(2, Enchanting.Count(item, EnchantElement.Fire));
         Assert.Equal(0, Enchanting.Count(item, EnchantElement.Water));
         Assert.Equal(10, Enchanting.Max(item, settings));
-        Assert.Equal("Sword", item.Name);
+        Assert.Equal(nameBefore, item.Name);
     }
 
     [Fact]
@@ -215,7 +215,6 @@ public class EnchantingAttemptTests
         var (item, settings) = Arrange(fixture);
         item.ItemProperties[ItemProperty.EnchantEarth] = 3;
         item.ItemProperties[ItemProperty.EnchantFire] = 2;
-        Enchanting.ApplySuffix(item);
 
         var outcome = Enchanting.Resolve(item, EnchantElement.Water, false, settings, new SequenceRandom(50));
 
@@ -232,7 +231,6 @@ public class EnchantingAttemptTests
         var (item, settings) = Arrange(fixture);
         item.ItemProperties[ItemProperty.EnchantEarth] = 7;
         item.ItemProperties[ItemProperty.EnchantMaxLoss] = 1;
-        Enchanting.ApplySuffix(item);
         Assert.Equal(9, Enchanting.Max(item, settings));
 
         var outcome = Enchanting.Resolve(item, EnchantElement.Earth, true, settings, new SequenceRandom(5));

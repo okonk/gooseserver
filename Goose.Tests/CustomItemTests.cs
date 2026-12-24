@@ -361,6 +361,84 @@ namespace Goose.Tests
         }
 
         [Fact]
+        public void BuildCustomItem_titled_and_enchanted_source_reads_base_name_plus_level_and_keeps_enchanting()
+        {
+            var (fixture, _) = WorldAndPlayer();
+            using (fixture)
+            {
+                var statsTemplate = fixture.AddBaseItemTemplate(900, "Steel Sword", ItemTemplate.UseTypes.Weapon, t =>
+                {
+                    t.Slot = ItemTemplate.ItemSlots.OneHanded;
+                });
+                var lookTemplate = fixture.AddBaseItemTemplate(901, "Shadow Sword", ItemTemplate.UseTypes.Weapon, t =>
+                {
+                    t.Slot = ItemTemplate.ItemSlots.OneHanded;
+                });
+
+                var title = new ItemModifier { Id = 10, Name = "Ancient" };
+                var surname = new ItemModifier { Id = 20, Name = "of the Bear" };
+                fixture.World.ItemHandler.AddTitle(title);
+                fixture.World.ItemHandler.AddSurname(surname);
+
+                var statsItem = LoadItem(statsTemplate);
+                statsItem.SetModifierRef(ItemProperty.TitleId, title);
+                statsItem.SetModifierRef(ItemProperty.SurnameId, surname);
+                statsItem.ItemProperties[ItemProperty.EnchantEarth] = 3;
+                Assert.Equal("Ancient Steel Sword of the Bear +3", statsItem.Name);
+
+                Item item = CustomItem.BuildCustomItem(statsItem, LoadItem(lookTemplate), 0, 0, 0, 255, "My Sword", "Tester")!;
+
+                Assert.Equal("My Sword +3", item.Name);
+                Assert.True(item.HideModifierNames);
+                Assert.Same(title, item.Title);
+                Assert.Same(surname, item.Surname);
+                Assert.Equal(10, item.ItemProperties[ItemProperty.TitleId]);
+                Assert.Equal(20, item.ItemProperties[ItemProperty.SurnameId]);
+
+                var outcome = Enchanting.Resolve(item, EnchantElement.Earth, true, fixture.World.Settings.Enchanting, new Random());
+
+                Assert.Equal(EnchantOutcome.Success, outcome);
+                Assert.Equal("My Sword +4", item.Name);
+                Assert.Same(title, item.Title);
+            }
+        }
+
+        [Fact]
+        public void ResetModifiers_on_custom_restores_the_template_name_and_clears_the_flag()
+        {
+            var (fixture, _) = WorldAndPlayer();
+            using (fixture)
+            {
+                var statsTemplate = fixture.AddBaseItemTemplate(900, "Steel Sword", ItemTemplate.UseTypes.Weapon, t =>
+                {
+                    t.Slot = ItemTemplate.ItemSlots.OneHanded;
+                });
+                var lookTemplate = fixture.AddBaseItemTemplate(901, "Shadow Sword", ItemTemplate.UseTypes.Weapon, t =>
+                {
+                    t.Slot = ItemTemplate.ItemSlots.OneHanded;
+                });
+
+                var title = new ItemModifier { Id = 10, Name = "Ancient" };
+                fixture.World.ItemHandler.AddTitle(title);
+
+                var statsItem = LoadItem(statsTemplate);
+                statsItem.SetModifierRef(ItemProperty.TitleId, title);
+                statsItem.ItemProperties[ItemProperty.EnchantEarth] = 3;
+
+                Item item = CustomItem.BuildCustomItem(statsItem, LoadItem(lookTemplate), 0, 0, 0, 255, "My Sword", "Tester")!;
+                Assert.Equal("My Sword +3", item.Name);
+
+                fixture.World.ItemHandler.ResetModifiers(item, fixture.World.Settings);
+
+                Assert.Equal("Steel Sword +3", item.Name);
+                Assert.False(item.HideModifierNames);
+                Assert.Null(item.Title);
+                Assert.Null(item.Surname);
+                Assert.False(item.HasProperty(ItemProperty.TitleId));
+            }
+        }
+
+        [Fact]
         public void Make_with_invalid_stats_template_aborts_silently_without_consuming_items()
         {
             var (fixture, player) = WorldAndPlayer();

@@ -238,7 +238,7 @@ namespace Goose.Tests
         {
             var item = new Item();
             item.LoadFromTemplate(template);
-            item.Name = name;
+            item.BaseName = name;
             item.Description = "Custom created by Tester";
             item.GraphicR = r;
             item.GraphicG = g;

@@ -372,7 +372,7 @@ public class CommunityChestSyncTests
         var chest = SpawnChest(fixture, ChestAId);
 
         var blob = new ItemSlot[40];
-        blob[39] = new ItemSlot { Item = new Item { ItemID = 9001, TemplateID = Sword, Name = "Sword" } };
+        blob[39] = new ItemSlot { Item = new Item { ItemID = 9001, TemplateID = Sword, BaseName = "Sword" } };
         fixture.World.WorldState.LoadRows(new[]
         {
             new KeyValuePair<string, string>("chest:" + ChestAId, JsonHelper.Serialize(blob)),

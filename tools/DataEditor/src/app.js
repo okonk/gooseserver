@@ -2224,8 +2224,8 @@ var App = (function () {
         }
       }
 
-      // All twelve, from Layout.RESTART_ONLY rather than a list repeated here — /reloadsql
-      // reloads five loaders only, and LoadTitles/LoadSurnames are never called by it at all.
+      // All ten, from Layout.RESTART_ONLY rather than a list repeated here — /reloadsql covers
+      // everything else, titles and surnames included (ReloadSqlCommand.cs).
       panel.appendChild(Forms.el('p', { class: 'warn' },
         'These ' + Layout.RESTART_ONLY.length + ' sheets need a full server restart rather ' +
         'than /reloadsql: ' + Layout.RESTART_ONLY.join(', ')));

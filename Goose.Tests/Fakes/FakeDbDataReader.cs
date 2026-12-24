@@ -5,16 +5,22 @@ namespace Goose.Tests.Fakes;
 
 /// <summary>Drives the various FromReader methods, which only ever index by column name.
 /// The extension helpers (GetInt32/GetString etc.) route through the name indexer and do not throw;
-/// only direct typed/ordinal accessor calls fail loudly rather than silently return a default.</summary>
+/// GetName and FieldCount reflect the supplied keys in insertion order; only direct typed
+/// or ordinal value accessors fail loudly rather than silently return a default.</summary>
 public sealed class FakeDbDataReader : DbDataReader
 {
     private readonly Dictionary<string, object> values;
+    private readonly string[] names;
 
-    public FakeDbDataReader(Dictionary<string, object> values) => this.values = values;
+    public FakeDbDataReader(Dictionary<string, object> values)
+    {
+        this.values = values;
+        this.names = values.Keys.ToArray();
+    }
 
     public override object this[string name] => values[name];
 
-    public override int FieldCount => values.Count;
+    public override int FieldCount => names.Length;
     public override bool HasRows => true;
     public override bool IsClosed => false;
     public override int Depth => 0;
@@ -38,7 +44,7 @@ public sealed class FakeDbDataReader : DbDataReader
     public override short GetInt16(int i) => throw new NotSupportedException();
     public override int GetInt32(int i) => throw new NotSupportedException();
     public override long GetInt64(int i) => throw new NotSupportedException();
-    public override string GetName(int i) => throw new NotSupportedException();
+    public override string GetName(int i) => names[i];
     public override int GetOrdinal(string name) => throw new NotSupportedException();
     public override string GetString(int i) => throw new NotSupportedException();
     public override object GetValue(int i) => throw new NotSupportedException();

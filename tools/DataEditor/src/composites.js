@@ -31,7 +31,7 @@
 var Composites = (function () {
   // The kinds SchemaGen emits. Pinned so a new kind arriving in schema.js is caught by a test
   // rather than by a designer finding an unrenderable field.
-  var KINDS = ['Graphic', 'Rgba', 'Bitmask', 'IdList', 'EquipSlots'];
+  var KINDS = ['Graphic', 'Rgba', 'Bitmask', 'IdList', 'EquipSlots', 'Color'];
 
   // class_restrictions is a BIGINT, but every bit above 52 is past Number's integer range and
   // could not be read back out of a spreadsheet cell faithfully anyway. Stopping here keeps the
@@ -203,6 +203,70 @@ var Composites = (function () {
     wrap.appendChild(readout);
     wrap.appendChild(Forms.el('div', { class: 'hint' }, cols.join(' ')));
     hidden.forEach(function (node) { wrap.appendChild(node); });
+    return wrap;
+  }
+
+  // Color: the title and surname colour the server reads back as #RRGGBB or blank. A blank cell
+  // is "no colour"; text parseHex rejects is not a colour the server will take, so the cell keeps
+  // it verbatim and the readout says it is invalid rather than the control guessing one.
+  function colorControl(comp, values) {
+    var column = comp.columns[0];
+    var wrap = Forms.el('div', { class: 'color' });
+    var hidden = cell(column, values);
+    var readout = Forms.el('span', { class: 'readout' });
+    var preview = Forms.el('span', { class: 'color-preview' }, str(values['name']));
+    // The picker's node is replaced on clear, and the host is what keeps its place: the host
+    // sits where the picker sat, and only its child changes.
+    var host = Forms.el('span');
+    var pickerChild = null;
+
+    function describe() {
+      var text = str(hidden.value);
+      var parsed = /^#[0-9a-fA-F]{6}$/.test(text) ? ColorPicker.parseHex(text) : null;
+      var hex = parsed ? ColorPicker.formatHex(parsed.r, parsed.g, parsed.b) : null;
+      readout.textContent = text === '' ? 'no colour'
+        : hex ? hex : 'invalid: ' + text;
+      preview.style.color = hex ? hex : '';
+    }
+
+    function buildPicker() {
+      // Seeded from the stored colour, or white — the picker has no "no colour" state, and white
+      // is the uncoloured default on the dark preview background below.
+      var parsed = ColorPicker.parseHex(hidden.value);
+      var picker = ColorPicker.control({
+        r: parsed ? parsed.r : 255,
+        g: parsed ? parsed.g : 255,
+        b: parsed ? parsed.b : 255,
+        onChange: function (colour) {
+          hidden.value = ColorPicker.formatHex(colour.r, colour.g, colour.b);
+          describe();
+          // No dispatch: ColorPicker.control fires a bubbling `input` from its own wrapper
+          // immediately after this returns, one signal per movement.
+        },
+      });
+      if (pickerChild) host.removeChild(pickerChild);
+      host.appendChild(picker.node);
+      pickerChild = picker.node;
+    }
+
+    var clear = Forms.el('button', { type: 'button', class: 'clear' }, 'clear');
+    // The picker has no set(), so a cleared cell gets a freshly built picker seeded white rather
+    // than the old one reset — the node is replaced in place, which keeps it where it sat.
+    clear.addEventListener('click', function () {
+      hidden.value = '';
+      describe();
+      buildPicker();
+      // The browser fires no input/change for a button click, so this is the redraw signal.
+      notify(wrap);
+    });
+
+    buildPicker();
+    describe();
+    wrap.appendChild(host);
+    wrap.appendChild(readout);
+    wrap.appendChild(preview);
+    wrap.appendChild(clear);
+    wrap.appendChild(hidden);
     return wrap;
   }
 
@@ -673,6 +737,7 @@ var Composites = (function () {
         });
         break;
       case 'Rgba': node = rgbaControl(comp, values); break;
+      case 'Color': node = colorControl(comp, values); break;
       case 'Bitmask': node = bitmaskControl(comp, values, ctx); break;
       case 'IdList': node = idListControl(comp, values, ctx); break;
       case 'EquipSlots':

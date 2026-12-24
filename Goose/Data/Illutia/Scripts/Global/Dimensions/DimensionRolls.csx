@@ -59,14 +59,11 @@ public static class DimensionRolls
         else if (rarity > 0.96) Apply(world.ItemHandler.GetTitle(DimensionConstants.TitleIdBase + 1), item, world, prefix: true);
     }
 
-    /// <summary>Mirrors ItemHandler.RollTitleAndSurname's own application: name, then
-    /// the id property, then the modifier's stats.</summary>
     private static void Apply(ItemModifier modifier, Item item, GameWorld world, bool prefix)
     {
         if (modifier == null) return;
 
-        item.Name = prefix ? modifier.Name + " " + item.Name : item.Name + " " + modifier.Name;
-        item.ItemProperties[prefix ? ItemProperty.TitleId : ItemProperty.SurnameId] = modifier.Id;
+        item.SetModifierRef(prefix ? ItemProperty.TitleId : ItemProperty.SurnameId, modifier);
         modifier.ApplyStats(item, world);
     }
 }

@@ -104,7 +104,6 @@ public class EnchantWindowConfirmTests
             var window = OpenWindow(fixture, player, npc);
             var item = PlaceItem(player, sword, 1);
             item.ItemProperties[ItemProperty.EnchantEarth] = 5;
-            item.Name = "Iron Sword +5";
             var essenceItem = PlaceItem(player, essence, 2, stack: 8);
             var protectionItem = PlaceItem(player, protection, 3);
             Assert.True(fixture.RunCommand(player, "EWS1,2,3"));
@@ -138,7 +137,6 @@ public class EnchantWindowConfirmTests
             var window = OpenWindow(fixture, player, npc);
             var item = PlaceItem(player, sword, 1);
             item.ItemProperties[ItemProperty.EnchantEarth] = 5;
-            item.Name = "Iron Sword +5";
             var essenceItem = PlaceItem(player, essence, 2, stack: 8);
             Assert.True(fixture.RunCommand(player, "EWS1,2,0"));
             player.Sent.Clear();
@@ -170,7 +168,6 @@ public class EnchantWindowConfirmTests
             var window = OpenWindow(fixture, player, npc);
             var item = PlaceItem(player, sword, 1);
             item.ItemProperties[ItemProperty.EnchantEarth] = 2;
-            item.Name = "Iron Sword +2";
             PlaceItem(player, essence, 2, stack: 3);
             var protectionItem = PlaceItem(player, protection, 3);
             Assert.True(fixture.RunCommand(player, "EWS1,2,3"));
@@ -246,7 +243,6 @@ public class EnchantWindowConfirmTests
             var window = OpenWindow(fixture, player, npc);
             var item = PlaceItem(player, sword, 1);
             item.ItemProperties[ItemProperty.EnchantEarth] = 9;
-            item.Name = "Iron Sword +9";
             PlaceItem(player, essence, 2, stack: 10);
             Assert.True(fixture.RunCommand(player, "EWS1,2,0"));
             player.Sent.Clear();
@@ -317,7 +313,6 @@ public class EnchantWindowConfirmTests
             var window = OpenWindow(fixture, player, npc);
             var item = PlaceItem(player, sword, 1);
             item.ItemProperties[ItemProperty.EnchantEarth] = 3;
-            item.Name = "Iron Sword +3";
             PlaceItem(player, essence, 2, stack: 6);
             Assert.True(fixture.RunCommand(player, "EWS1,2,0"));
 
@@ -337,7 +332,6 @@ public class EnchantWindowConfirmTests
             var window = OpenWindow(fixture, player, npc);
             var item = PlaceItem(player, sword, 1);
             item.ItemProperties[ItemProperty.EnchantEarth] = 3;
-            item.Name = "Iron Sword +3";
             PlaceItem(player, essence, 2, stack: 3);
             Assert.True(fixture.RunCommand(player, "EWS1,2,0"));
             player.Sent.Clear();

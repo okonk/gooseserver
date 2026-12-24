@@ -48,6 +48,25 @@ public class DimensionResetItemTests
 
     // ---- the paid reroll flow --------------------------------------------
 
+    [Fact]
+    public void Reroll_sets_the_modifier_reference_along_with_the_id()
+    {
+        var (fixture, player) = Loaded();
+        using var _ = fixture;
+        Carry(fixture, player, 50 + Offset * 3);
+
+        Assert.True(fixture.RunCommand(player, "/resetitem 1"));
+
+        var item = player.Inventory.GetSlot(1)!.Item;
+
+        // The name is built from the reference, so if the script ever writes ItemProperties
+        // directly the reference stays null and the name silently loses the suffix.
+        Assert.NotNull(item.Surname);
+        Assert.Equal(item.GetProperty<int>(ItemProperty.SurnameId), item.Surname!.Id);
+        if (item.HasProperty(ItemProperty.TitleId))
+            Assert.Equal(item.GetProperty<int>(ItemProperty.TitleId), item.Title!.Id);
+    }
+
     /// <summary>A drop rolls a 45% suffix chance; a paid reroll always lands one. That
     /// asymmetry is why DimensionRolls keeps RollDrop and Reroll as separate entry
     /// points. 200 rerolls of the same item against a 45% chance makes a false pass
