@@ -196,6 +196,29 @@ namespace Goose.Tests
         }
 
         [Fact]
+        public void TrySpawn_success_resets_owner_idle()
+        {
+            var (fixture, player, map) = WorldAndPlayer();
+            using (fixture)
+            {
+                map.CanSpawnPets = true;
+                fixture.Settings.IdleTimeout = 600;
+                fixture.Settings.PetIdleTimeout = 300;
+                var pet = MakePet(fixture, player, 1, "Rex");
+                player.LastActive = fixture.World.TimeNow - (601 * fixture.World.TimerFrequency);
+
+                Assert.True(player.IsIdle(fixture.World));
+                Assert.True(pet.IsOwnerIdle(fixture.World));
+
+                var r = PetOperations.TrySpawn(player, pet, fixture.World);
+
+                Assert.True(r.Ok);
+                Assert.False(player.IsIdle(fixture.World));
+                Assert.False(pet.IsOwnerIdle(fixture.World));
+            }
+        }
+
+        [Fact]
         public void TryDespawn_alive_pet_destroys_and_sets_cooldown()
         {
             var (fixture, player, map) = WorldAndPlayer();

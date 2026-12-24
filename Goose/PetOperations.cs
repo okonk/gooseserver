@@ -184,6 +184,7 @@ namespace Goose
             }
 
             pet.Spawn(world);
+            owner.UpdateIdleStatus(world);
             return new PetResult(true, pet.Name + " has been summoned.");
         }
 
