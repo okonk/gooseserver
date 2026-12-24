@@ -249,8 +249,8 @@ Commit: `feat(particles): add tile effects`
 - Test: `Goose.Tests/Particles/ParticleCommandTests.cs`
 
 Use `[Command("/particle", AccessPrivilege.ManageParticles, Section = "GM", …)]` with
-`Execute(CommandContext ctx, params string[] args)`. If the binder's `string[]` handling
-(`CommandBinder.cs:28`) and registry validation reject `params`, a plain `string[]` parameter is equivalent.
+`Execute(CommandContext ctx, string[] args)`, like `WhoCommand.cs:6`. The binder passes all remaining tokens
+(`CommandBinder.cs:28`).
 
 - `<name> [seconds]`, `off <name>`, `tile <x> <y> <name> [seconds]`, `tile <x> <y> off <name>`.
 - Parse numbers with invariant culture. Anything else sends `ctx.Usage`.
