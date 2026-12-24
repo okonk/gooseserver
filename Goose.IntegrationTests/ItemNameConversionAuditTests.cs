@@ -46,6 +46,9 @@ public class ItemNameConversionAuditTests
         if (stats.Unreadable.Count > 0)
             Console.WriteLine("unreadable blobs: " + string.Join(", ", stats.Unreadable.Distinct()));
 
+        foreach (string hidden in stats.HiddenItems)
+            Console.WriteLine("hidden: " + hidden);
+
         if (stats.Mismatches.Count > 0)
         {
             // Item text only: never a player name or id.
@@ -58,16 +61,16 @@ public class ItemNameConversionAuditTests
     private static void RegisterAuditModifiers(SQLiteConnection conn, GameWorld world)
     {
         using var titles = conn.CreateCommand();
-        titles.CommandText = "SELECT * FROM item_titles";
+        titles.CommandText = "SELECT id, name FROM item_titles";
         using (var reader = titles.ExecuteReader())
             while (reader.Read())
-                world.ItemHandler.AddTitle(ItemModifier.FromReader(reader, world, new Dictionary<int, ItemModifier>()));
+                world.ItemHandler.AddTitle(new ItemModifier { Id = reader.GetInt32(0), Name = reader.GetString(1) });
 
         using var surnames = conn.CreateCommand();
-        surnames.CommandText = "SELECT * FROM item_surnames";
+        surnames.CommandText = "SELECT id, name FROM item_surnames";
         using (var reader = surnames.ExecuteReader())
             while (reader.Read())
-                world.ItemHandler.AddSurname(ItemModifier.FromReader(reader, world, new Dictionary<int, ItemModifier>()));
+                world.ItemHandler.AddSurname(new ItemModifier { Id = reader.GetInt32(0), Name = reader.GetString(1) });
     }
 
     private static void AuditSlots(SQLiteConnection conn, string source, string query,
@@ -129,7 +132,10 @@ public class ItemNameConversionAuditTests
                 }
 
                 if (item.HideModifierNames)
+                {
                     stats.Hidden++;
+                    stats.HiddenItems.Add($"{source}: template {item.TemplateID}: \"{item.Name}\" hides title \"{item.Title?.Name}\", surname \"{item.Surname?.Name}\"");
+                }
                 if (item.HasProperty(ItemProperty.TitleId) && item.Title is null)
                     stats.UnknownIds++;
                 if (item.HasProperty(ItemProperty.SurnameId) && item.Surname is null)
@@ -148,6 +154,7 @@ public class ItemNameConversionAuditTests
         public int Hidden;
         public int UnknownIds;
         public List<string> Unreadable { get; } = [];
+        public List<string> HiddenItems { get; } = [];
         public List<(string Source, int Slot, int TemplateId, string Saved, string Converted)> Mismatches { get; } = [];
     }
 }
