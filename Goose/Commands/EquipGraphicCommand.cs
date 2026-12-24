@@ -72,7 +72,7 @@ namespace Goose.Commands
             {
                 foreach (var other in map.GetPlayersInRange(player))
                 {
-                    world.Send(other, updateCharacter);
+                    world.SendCharacterPacket(other, player, updateCharacter);
                 }
             }
 

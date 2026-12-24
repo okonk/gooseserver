@@ -504,7 +504,7 @@ namespace Goose
             List<Player> range = this.player.Map.GetPlayersInRange(this.player);
             foreach (var p in range)
             {
-                world.Send(p, updateCharacter);
+                world.SendCharacterPacket(p, this.player, updateCharacter);
             }
 
             if (slot.Item.IsBindOnEquip)
@@ -813,7 +813,7 @@ namespace Goose
             List<Player> range = this.player.Map.GetPlayersInRange(this.player);
             foreach (var p in range)
             {
-                world.Send(p, updateCharacter);
+                world.SendCharacterPacket(p, this.player, updateCharacter);
             }
 
             this.RefreshQuestIcons(world);

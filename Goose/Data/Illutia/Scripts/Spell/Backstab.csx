@@ -15,12 +15,15 @@ public class Backstab : BaseSpellEffectScript
             _ => (caster.MapX, caster.MapY)
         };
 
-        var packet = string.Join("\x1", P.Attack(caster),
-            P.SpellTile(x, y, thisEffect.Animation, thisEffect.AnimationFile));
+        var packets = new (ICharacter? Subject, string Packet)[]
+        {
+            (caster, P.Attack(caster)),
+            (null, P.SpellTile(x, y, thisEffect.Animation, thisEffect.AnimationFile))
+        };
         if (caster is Player player)
-            world.Send(player, packet);
+            world.SendCharacterPackets(player, packets);
         foreach (var nearbyPlayer in caster.Map.GetPlayersInRange(caster))
-            world.Send(nearbyPlayer, packet);
+            world.SendCharacterPackets(nearbyPlayer, packets);
 
         var occupant = caster.Map.GetCharacterAt(x, y);
         if (occupant is null || !thisEffect.CanCastSpell(caster, occupant))

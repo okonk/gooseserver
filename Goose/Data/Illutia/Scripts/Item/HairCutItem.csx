@@ -14,7 +14,7 @@ public class HairCutItem : BaseItemScript
 		world.Send(player, packet);
 		foreach (var p in player.Map.GetPlayersInRange(player))
 		{
-			world.Send(p, packet);
+			world.SendCharacterPacket(p, player, packet);
 		}
 
 		return true;

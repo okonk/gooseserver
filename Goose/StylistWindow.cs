@@ -91,7 +91,7 @@ namespace Goose
             world.Send(player, packet);
             foreach (var p in player.Map.GetPlayersInRange(player))
             {
-                world.Send(p, packet);
+                world.SendCharacterPacket(p, player, packet);
             }
 
             world.Send(player, P.Notice(NoticeType.Info, "Your new look cost " + cost + " gold."));

@@ -72,6 +72,28 @@ public class GroundZoneCastTests
     }
 
     [Fact]
+    public void Hidden_gm_zone_keeps_zone_packet_but_hides_cast_animation()
+    {
+        using var kit = new GroundZoneTestKit();
+        var caster = kit.PlayerAt(10, 10, "Gm");
+        var observer = kit.PlayerAt(12, 10, "Observer");
+        caster.Access = Player.AccessStatus.GameMaster;
+        Assert.True(caster.IsGMInvisible);
+        kit.NpcAt(11, 10);
+        Learn(kit, caster, kit.Zone(1, e => { e.DoCastAnimation = true; e.Effected = SpellEffect.SpellEffected.NPC; }),
+            Spell.SpellTargets.Self);
+        caster.Sent.Clear();
+        observer.Sent.Clear();
+
+        caster.CastSpell(1, caster, kit.World);
+
+        Assert.Single(kit.Map.GroundZones.All);
+        string observerPackets = string.Concat(observer.Sent);
+        Assert.Contains("ZADD", observerPackets);
+        Assert.DoesNotContain("CST" + caster.LoginID, observerPackets);
+    }
+
+    [Fact]
     public void Description_names_the_zone_and_its_tick()
     {
         using var kit = new GroundZoneTestKit();

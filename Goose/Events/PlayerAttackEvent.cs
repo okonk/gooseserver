@@ -66,7 +66,7 @@ namespace Goose.Events
                     string packet = P.Attack(this.Player);
                     foreach (var player in range)
                     {
-                        world.Send(player, packet);
+                        world.SendCharacterPacket(player, this.Player, packet);
                     }
 
                     this.Player.LastAttack = now;

@@ -25,7 +25,7 @@ namespace Goose.Events
                 world.Send(this.Player, packet);
                 foreach (var player in this.Player.Map.GetPlayersInRange(this.Player))
                 {
-                    world.Send(player, packet);
+                    world.SendCharacterPacket(player, this.Player, packet);
                 }
             }
         }

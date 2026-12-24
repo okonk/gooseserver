@@ -8,7 +8,7 @@ public class ChristmasThaw : BaseGlobalScript
     {
         if (attacker == target || attacker.IsDead || !KrampusFrost.IsFrozen(target)) return;
         KrampusFrost.Thaw(target, world);
-        world.SendToMap(target.Map, P.Notice(NoticeType.Info, attacker.Name + " smashes the ice around " + target.Name + "!"));
+        world.SendToMap(target.Map, P.Notice(NoticeType.Info, attacker.Name + " smashes the ice around " + target.Name + "!"), attacker, target);
     }
 }
 

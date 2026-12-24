@@ -28,7 +28,7 @@ public class IceArmor : BaseSpellEffectScript
         string packet = P.BattleTextHeal(player, -heal);
         world.Send(player, packet + "\x1" + P.VitalsPercentage(player));
         foreach (var other in player.Map.GetPlayersInRange(player))
-            world.Send(other, packet);
+            world.SendCharacterPacket(other, player, packet);
 
         return true;
     }

@@ -47,7 +47,7 @@ namespace Goose.Events
                     List<Player> range = player.Map.GetPlayersInRange(player);
                     foreach (var p in range)
                     {
-                        world.Send(p, P.EraseCharacter(player.LoginID));
+                        world.SendCharacterPacket(p, player, P.EraseCharacter(player.LoginID));
                     }
                     foreach (var npc in player.Map.GetNPCsInRange(player))
                     {

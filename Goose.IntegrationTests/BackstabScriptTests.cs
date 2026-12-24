@@ -99,6 +99,26 @@ public class BackstabScriptTests
     }
 
     [Fact]
+    public void Cast_hidden_gm_keeps_tile_animation_without_attack_animation()
+    {
+        using var fixture = CreateFixture();
+        var (map, effect, caster) = CreateScenario(fixture, Direction.Right);
+        caster.Access = Player.AccessStatus.GameMaster;
+        Assert.True(caster.IsGMInvisible);
+        var observer = CreatePlayer(fixture, map, 4, 5, "Observer", 303, Direction.Up);
+        map.AddPlayer(caster, fixture.World);
+        map.AddPlayer(observer, fixture.World);
+        caster.Sent.Clear();
+        observer.Sent.Clear();
+
+        var result = effect.Cast(caster, caster, fixture.World);
+
+        Assert.True(result);
+        Assert.Contains("SPA6,5,12,3\x1", observer.Sent);
+        Assert.DoesNotContain(observer.Sent, s => s.Contains($"ATT{caster.LoginID}"));
+    }
+
+    [Fact]
     public void Cast_sends_animation_for_an_out_of_bounds_front_tile()
     {
         using var fixture = CreateFixture();

@@ -242,7 +242,7 @@ public static class Halloween
             string packet = P.SpellPlayer(player.LoginID, shown.Animation, shown.AnimationFile);
             world.Send(player, packet);
             foreach (var p in map.GetPlayersInRange(player))
-                world.Send(p, packet);
+                world.SendCharacterPacket(p, player, packet);
         }
 
         if (tileEvent.Buff != 0 && world.SpellHandler.GetSpellEffect(tileEvent.Buff) is { } effect)
@@ -259,7 +259,7 @@ public static class Halloween
             string packet = P.BattleTextHeal(player, -healed) + "\x1" + P.VitalsPercentage(player);
             world.Send(player, packet);
             foreach (var p in map.GetPlayersInRange(player))
-                world.Send(p, packet);
+                world.SendCharacterPacket(p, player, packet);
             world.Send(player, P.StatusInfo(player));
         }
 

@@ -583,8 +583,8 @@ namespace Goose
 
             foreach (var p in this.Map.GetPlayersInRange(this))
             {
-                world.Send(p, packet);
-                world.Send(p, packet2);
+                world.SendCharacterPacket(p, this, packet);
+                world.SendCharacterPacket(p, this, packet2);
                 this.Group?.SendBuffSnapshotIfVisible(p, this, world);
             }
         }
@@ -1330,7 +1330,7 @@ namespace Goose
             world.Send(this, packet);
             foreach (var player in this.Map.GetPlayersInRange(this))
             {
-                world.Send(player, packet);
+                world.SendCharacterPacket(player, this, packet);
             }
             this.Turned(world);
         }
@@ -1508,7 +1508,7 @@ namespace Goose
                 if (!IsGMInvisible)
                     world.Send(player, erc);
 
-                world.Send(this, P.EraseCharacter(player.LoginID));
+                world.SendCharacterPacket(this, player, P.EraseCharacter(player.LoginID), requireRange: false);
             }
 
             // Erase old npcs
@@ -1543,7 +1543,7 @@ namespace Goose
                 if (!IsGMInvisible)
                     world.Send(player, erc);
 
-                world.Send(this, P.EraseCharacter(player.LoginID));
+                world.SendCharacterPacket(this, player, P.EraseCharacter(player.LoginID), requireRange: false);
             }
             foreach (var npc in this.Map.GetNPCsInRange(this))
             {
@@ -1775,7 +1775,7 @@ namespace Goose
             world.Send(this, chpstring);
             foreach (var player in this.Map.GetPlayersInRange(this))
             {
-                world.Send(player, chpstring);
+                world.SendCharacterPacket(player, this, chpstring);
             }
         }
 
@@ -1798,7 +1798,7 @@ namespace Goose
             string packet = P.UpdateCharacter(this);
             world.Send(this, packet);
             foreach (var p in this.Map.GetPlayersInRange(this))
-                world.Send(p, packet);
+                world.SendCharacterPacket(p, this, packet);
         }
 
         /**
@@ -1855,7 +1855,7 @@ namespace Goose
                         var range = this.Map.GetPlayersInRange(this);
                         foreach (var p in range)
                         {
-                            world.Send(p, updateCharacterPacket);
+                            world.SendCharacterPacket(p, this, updateCharacterPacket);
                         }
                     }
                 }
@@ -1907,7 +1907,7 @@ namespace Goose
                         var range = this.Map.GetPlayersInRange(this);
                         foreach (var p in range)
                         {
-                            world.Send(p, updateCharacterPacket);
+                            world.SendCharacterPacket(p, this, updateCharacterPacket);
                         }
                     }
                 }
@@ -2148,7 +2148,7 @@ namespace Goose
                 List<Player> range = this.Map.GetPlayersInRange(this);
                 foreach (var player in range)
                 {
-                    world.Send(player, packet);
+                    world.SendCharacterPacket(player, this, packet);
                 }
             }
 
@@ -2185,7 +2185,7 @@ namespace Goose
                 world.Send(this, packet);
                 foreach (var p in range)
                 {
-                    world.Send(p, packet);
+                    world.SendCharacterPacket(p, this, packet);
                 }
                 return;
             }
@@ -2198,7 +2198,7 @@ namespace Goose
                     world.Send(this, packet);
                     foreach (var p in range)
                     {
-                        world.Send(p, packet);
+                        world.SendCharacterPacket(p, this, packet);
                     }
                     return;
                 }
@@ -2214,7 +2214,7 @@ namespace Goose
 
             if (this.CurrentHP <= 0)
             {
-                world.SendToMap(this.Map, P.ServerMessage(this.Name + " was slain by " + character.Name + "."));
+                world.SendToMap(this.Map, P.ServerMessage(this.Name + " was slain by " + character.Name + "."), this, character);
                 this.Die(character, world);
             }
             else
@@ -2227,7 +2227,7 @@ namespace Goose
             world.Send(this, packet);
             foreach (var p in range)
             {
-                world.Send(p, packet);
+                world.SendCharacterPacket(p, this, packet);
             }
 
             if (damage > 0)
@@ -2274,7 +2274,7 @@ namespace Goose
         {
             if (this.State != States.Ready || this.IsDead) return;
 
-            world.SendToMap(this.Map, P.ServerMessage(this.Name + " was slain by " + killer.Name + "."));
+            world.SendToMap(this.Map, P.ServerMessage(this.Name + " was slain by " + killer.Name + "."), this, killer);
             this.Die(killer, world);
         }
 
@@ -2347,7 +2347,10 @@ namespace Goose
             this.AddRegenEvent(world);
             this.SendCHPString(world);
             this.SendVitals(world);
-            world.Send(this, P.Notice(NoticeType.Info, reviver.Name + " revived you."));
+            if (Map.CanSeeCharacter(this, reviver))
+                world.Send(this, P.Notice(NoticeType.Info, reviver.Name + " revived you."));
+            else
+                world.Send(this, P.Notice(NoticeType.Info, "You have been revived."));
             this.Map.GroundZones.RecheckBuffs(this, world);
         }
 
@@ -2405,7 +2408,7 @@ namespace Goose
             world.Send(this, P.StatusInfo(this));
             foreach (var player in this.Map.GetPlayersInRange(this))
             {
-                world.Send(player, vitals);
+                world.SendCharacterPacket(player, this, vitals);
             }
         }
 
@@ -2602,7 +2605,7 @@ namespace Goose
                         world.Send(this, P.StatusInfo(this));
                         foreach (var player in this.Map.GetPlayersInRange(this))
                         {
-                            world.Send(player, packet);
+                            world.SendCharacterPacket(player, this, packet);
                         }
                     }
                 }
@@ -2614,7 +2617,7 @@ namespace Goose
                     world.Send(this, P.SpellCooldownRemaining(spellslot, 0));
                     foreach (var player in this.Map.GetPlayersInRange(this))
                     {
-                        world.Send(player, packet);
+                        world.SendCharacterPacket(player, this, packet);
                     }
                 }
             }
@@ -2780,7 +2783,7 @@ namespace Goose
                 world.Send(this, packet);
                 foreach (var player in range)
                 {
-                    world.Send(player, packet);
+                    world.SendCharacterPacket(player, this, packet);
                 }
             }
 
@@ -2848,7 +2851,7 @@ namespace Goose
                 world.Send(this, packet);
                 foreach (var player in range)
                 {
-                    world.Send(player, packet);
+                    world.SendCharacterPacket(player, this, packet);
                 }
             }
 
@@ -3005,7 +3008,7 @@ namespace Goose
                     world.Send(this, packet);
                     foreach (var player in range)
                     {
-                        world.Send(player, packet);
+                        world.SendCharacterPacket(player, this, packet);
                     }
                 }
             }

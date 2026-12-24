@@ -36,7 +36,7 @@ public class DimensionTeleport : BaseSpellEffectScript
             var range = target.Map.GetPlayersInRange(target);
             string packet = P.SpellPlayer(target.LoginID, thisEffect.Animation, thisEffect.AnimationFile);
             world.Send(player, packet);
-            foreach (var other in range) world.Send(other, packet);
+            foreach (var other in range) world.SendCharacterPacket(other, target, packet);
         }
 
         Map map = ResolveDestination(thisEffect, caster, world);

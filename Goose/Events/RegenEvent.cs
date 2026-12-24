@@ -94,7 +94,7 @@ namespace Goose.Events
                     world.Send(player, P.StatusInfo(player));
                     foreach (var p in range)
                     {
-                        world.Send(p, packet);
+                        world.SendCharacterPacket(p, player, packet);
                     }
 
                     player.RegenEventExists = false;

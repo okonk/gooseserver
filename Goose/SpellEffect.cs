@@ -722,7 +722,7 @@ namespace Goose
             out long hpChange, out long hpCritMultiplier)
         {
             var range = target.Map.GetPlayersInRange(target);
-            var packets = new List<string>();
+            var packets = new List<(ICharacter? Subject, string Packet)>();
 
             var (hpresult, mpresult) = this.CalculateFormulaResults(
                 this.HPFormula, this.MPFormula, caster, target, world, out hpCritMultiplier);
@@ -734,7 +734,7 @@ namespace Goose
             }
             else
             {
-                packets.Add(P.VitalsPercentage(target));
+                packets.Add((target, P.VitalsPercentage(target)));
 
                 if (target is Player)
                 {
@@ -742,8 +742,8 @@ namespace Goose
                 }
             }
 
-            if (animate && this.Animation != 0) packets.Add(P.SpellPlayer(target.LoginID, this.Animation, this.AnimationFile));
-            if (animate && this.DoCastAnimation) packets.Add(P.Cast(caster));
+            if (animate && this.Animation != 0) packets.Add((target, P.SpellPlayer(target.LoginID, this.Animation, this.AnimationFile)));
+            if (animate && this.DoCastAnimation) packets.Add((caster, P.Cast(caster)));
 
             if (target is NPC npc && this.TauntAggro > 0)
             {
@@ -751,18 +751,16 @@ namespace Goose
                 npc.AddAggro(taunter, this.TauntAggro, true, world);
 
                 if (npc.AggroTargetToValue.TryGetValue(taunter, out var aggro))
-                    packets.Add(P.BattleTextYellow(target, $"Taunted ({Utils.FormatNumber(aggro.Taunt + aggro.Damage)})"));
+                    packets.Add((target, P.BattleTextYellow(target, $"Taunted ({Utils.FormatNumber(aggro.Taunt + aggro.Damage)})")));
             }
 
             if (packets.Count == 0)
                 return;
 
-            var packet = string.Join("\x1", packets);
-
-            if (target is Player) world.Send((Player)target, packet);
+            if (target is Player) world.SendCharacterPackets((Player)target, packets.ToArray());
             foreach (var player in range)
             {
-                world.Send(player, packet);
+                world.SendCharacterPackets(player, packets.ToArray());
             }
         }
 
@@ -825,16 +823,19 @@ namespace Goose
             ((Player)target).BoundY = target.MapY;
 
             List<Player> range = target.Map.GetPlayersInRange(target);
-            string packet = P.BattleTextYellow(target, "Bound");
+            var packets = new List<(ICharacter? Subject, string Packet)>
+            {
+                (target, P.BattleTextYellow(target, "Bound"))
+            };
 
-            if (this.Animation != 0) packet += "\x1" + P.SpellPlayer(target.LoginID, this.Animation, this.AnimationFile);
-            if (this.DoCastAnimation) packet += "\x1" + P.Cast(caster);
+            if (this.Animation != 0) packets.Add((target, P.SpellPlayer(target.LoginID, this.Animation, this.AnimationFile)));
+            if (this.DoCastAnimation) packets.Add((caster, P.Cast(caster)));
 
             world.Send((Player)target, P.Notice(NoticeType.Info, "Your soul has been bound to this spot."));
-            world.Send((Player)target, packet);
+            world.SendCharacterPackets((Player)target, packets.ToArray());
             foreach (var player in range)
             {
-                world.Send(player, packet);
+                world.SendCharacterPackets(player, packets.ToArray());
             }
 
             return true;
@@ -846,16 +847,15 @@ namespace Goose
 
             target.Revive(caster, world);
 
-            List<string> packets = [];
-            if (this.Animation != 0) packets.Add(P.SpellPlayer(target.LoginID, this.Animation, this.AnimationFile));
-            if (this.DoCastAnimation) packets.Add(P.Cast(caster));
+            var packets = new List<(ICharacter? Subject, string Packet)>();
+            if (this.Animation != 0) packets.Add((target, P.SpellPlayer(target.LoginID, this.Animation, this.AnimationFile)));
+            if (this.DoCastAnimation) packets.Add((caster, P.Cast(caster)));
             if (packets.Count == 0) return true;
 
-            string packet = string.Join("\x1", packets);
-            world.Send(target, packet);
+            world.SendCharacterPackets(target, packets.ToArray());
             foreach (var player in target.Map.GetPlayersInRange(target))
             {
-                world.Send(player, packet);
+                world.SendCharacterPackets(player, packets.ToArray());
             }
 
             return true;
@@ -902,17 +902,21 @@ namespace Goose
             }
 
             ((Player)target).AddRegenEvent(world);
-            string packet = P.VitalsPercentage((Player)target) + "\x1" + P.UpdateCharacter((Player)target);
+            var packets = new List<(ICharacter? Subject, string Packet)>
+            {
+                (target, P.VitalsPercentage((Player)target)),
+                (target, P.UpdateCharacter((Player)target))
+            };
 
-            if (this.Animation != 0) packet += "\x1" + P.SpellPlayer(target.LoginID, this.Animation, this.AnimationFile);
-            if (this.DoCastAnimation) packet += "\x1" + P.Cast(caster);
+            if (this.Animation != 0) packets.Add((target, P.SpellPlayer(target.LoginID, this.Animation, this.AnimationFile)));
+            if (this.DoCastAnimation) packets.Add((caster, P.Cast(caster)));
             if (this.OnEffectText != "") world.Send((Player)target, P.Notice(NoticeType.Info, this.OnEffectText));
 
             world.Send((Player)target, P.StatusInfo((Player)target));
-            world.Send((Player)target, packet);
+            world.SendCharacterPackets((Player)target, packets.ToArray());
             foreach (var player in range)
             {
-                world.Send(player, packet);
+                world.SendCharacterPackets(player, packets.ToArray());
             }
 
             return true;
@@ -955,7 +959,7 @@ namespace Goose
 
             if (target is Player self) world.Send(self, packet);
             foreach (var player in target.Map.GetPlayersInRange(target))
-                world.Send(player, packet);
+                world.SendCharacterPacket(player, target, packet);
         }
 
         /**
@@ -983,7 +987,7 @@ namespace Goose
                 world.Send((Player)target, packet);
                 foreach (var player in range)
                 {
-                    world.Send(player, packet);
+                    world.SendCharacterPacket(player, target, packet);
                 }
             }
 
@@ -1308,14 +1312,14 @@ namespace Goose
                 int ox = target.MapX;
                 int oy = target.MapY;
                 ICharacter? hit;
-                string packet = "";
+                var packets = new List<(ICharacter? Subject, string Packet)>();
                 Map map = target.Map;
                 List<Player> range = map.GetPlayersInRange(target);
 
                 bool hitone = false;
 
-                if (this.DoAttackAnimation) packet += P.Attack(caster);
-                if (this.DoCastAnimation) packet += "\x1" + P.Cast(caster);
+                if (this.DoAttackAnimation) packets.Add((caster, P.Attack(caster)));
+                if (this.DoCastAnimation) packets.Add((caster, P.Cast(caster)));
 
                 var tiles = this.TargetType == TargetTypes.Random
                     ? this.RandomTiles(ox, oy, world.Random)
@@ -1331,19 +1335,20 @@ namespace Goose
                     }
                     if (this.Display == SpellDisplays.Tile && this.Animation != 0)
                     {
-                        packet += "\x1" + P.SpellTile(x, y, this.Animation, this.AnimationFile);
+                        packets.Add((null, P.SpellTile(x, y, this.Animation, this.AnimationFile)));
                     }
 
                     if (hitone) break;
                 }
 
-                packet.TrimStart('\x1');
+                // Legacy area packets keep a leading delimiter when there is no attack packet.
+                if (!this.DoAttackAnimation) packets.Insert(0, (null, ""));
 
-                if (target is Player) world.Send((Player)target, packet);
+                if (target is Player) world.SendCharacterPackets((Player)target, packets.ToArray());
 
                 foreach (var player in range)
                 {
-                    world.Send(player, packet);
+                    world.SendCharacterPackets(player, packets.ToArray());
                 }
             }
 
@@ -1371,7 +1376,7 @@ namespace Goose
                 string packet = P.Cast(caster);
                 if (caster is Player player) world.Send(player, packet);
                 foreach (var p in map.GetPlayersInRange(caster))
-                    world.Send(p, packet);
+                    world.SendCharacterPacket(p, caster, packet);
             }
 
             return true;

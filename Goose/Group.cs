@@ -33,7 +33,8 @@ namespace Goose
             {
                 if (p.State != Player.States.Ready) continue;
 
-                world.Send(p, packet);
+                if (Map.CanSeeCharacter(p, player) && Map.CanSeeCharacter(p, adder))
+                    world.Send(p, packet);
             }
             world.Send(player, P.Notice(NoticeType.Info, "You have joined a group."));
 
@@ -75,11 +76,18 @@ namespace Goose
             {
                 if (p.State != Player.States.Ready) continue;
 
-                world.Send(p, packet);
+                if (Map.CanSeeCharacter(p, player) && (!kicked || Map.CanSeeCharacter(p, kicker)))
+                    world.Send(p, packet);
                 this.SendPartyWindow(p, world);
             }
 
-            if (kicked) { world.Send(player, P.Notice(NoticeType.Info, kicker.Name + " kicked you from the group.")); }
+            if (kicked)
+            {
+                if (Map.CanSeeCharacter(player, kicker))
+                    world.Send(player, P.Notice(NoticeType.Info, kicker.Name + " kicked you from the group."));
+                else
+                    world.Send(player, P.Notice(NoticeType.Info, "You were kicked from your group."));
+            }
             else { world.Send(player, P.Notice(NoticeType.Info, "You have left the group.")); }
 
             if (this.Players.Count == 1)
@@ -105,6 +113,13 @@ namespace Goose
                     if (i > world.Settings.PartyWindowMax) return;
                     if (p == player) continue;
 
+                    if (!Map.CanSeeCharacter(player, p))
+                    {
+                        world.Send(player, P.GroupUpdate(null, i));
+                        i++;
+                        continue;
+                    }
+
                     world.Send(player, P.GroupUpdate(p, i));
 
                     i++;
@@ -124,13 +139,15 @@ namespace Goose
             if (viewer.State != Player.States.Ready || target.State != Player.States.Ready) return;
             if (viewer.Map is null || target.Map is null) return;
             if (!Map.InRange(viewer, target)) return;
-            if (target.IsGMInvisible) return;
+            if (!Map.CanSeeCharacter(viewer, target)) return;
 
             this.SendBuffSnapshot(viewer, target, world);
         }
 
         public void SendBuffSnapshot(Player viewer, Player target, GameWorld world)
         {
+            if (!Map.CanSeeCharacter(viewer, target)) return;
+
             world.Send(viewer, P.PartyBuffClear(target));
 
             foreach (var buff in target.Buffs)
@@ -151,7 +168,7 @@ namespace Goose
             {
                 if (p == target || p.State != Player.States.Ready) continue;
                 if (!Map.InRange(p, target)) continue;
-                if (target.IsGMInvisible) continue;
+                if (!Map.CanSeeCharacter(p, target)) continue;
 
                 yield return p;
             }
@@ -221,7 +238,7 @@ namespace Goose
             string packet = P.Notice(NoticeType.Info, player.Name + " picked up " + itemslot.Item.Name + " (" + itemslot.Stack + ").");
             foreach (var p in this.Players)
             {
-                world.Send(p, packet);
+                if (Map.CanSeeCharacter(p, player)) world.Send(p, packet);
             }
         }
 

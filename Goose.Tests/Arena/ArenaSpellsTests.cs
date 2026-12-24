@@ -115,6 +115,25 @@ public sealed class ArenaSpellsTests : IDisposable
     }
 
     [Fact]
+    public void Targeted_spell_hides_hidden_players_particle_but_keeps_npc_cast_animation()
+    {
+        kit.World.SpellHandler.GetSpellByName("Arcane Blast")!.SpellEffect.DoCastAnimation = true;
+        var magus = Mob(6007, 10, 10, "Arcane Blast");
+        var hidden = Player(70006, 10, 11);
+        var observer = Player(70007, 11, 10);
+        hidden.Access = global::Goose.Player.AccessStatus.GameMaster;
+        Assert.True(hidden.IsGMInvisible);
+        magus.AddAggro(hidden, 1, kit.World);
+        observer.Sent.Clear();
+
+        mobScript.Object.OnAttackEvent(magus, kit.World);
+
+        string observerPackets = string.Concat(observer.Sent);
+        Assert.Contains("CST" + magus.LoginID, observerPackets);
+        Assert.DoesNotContain("SPP" + hidden.LoginID + ",", observerPackets);
+    }
+
+    [Fact]
     public void Priest_heals_the_most_injured_ally_in_range_and_ignores_healthy_ones()
     {
         var priest = Mob(6004, 10, 10, "Restore Health");

@@ -168,6 +168,18 @@ namespace Goose
                 Math.Abs(a.MapY - b.MapY) < RANGE_Y);
         }
 
+        public static bool CanSeeCharacter(Player viewer, ICharacter character, bool requireRange = false)
+        {
+            if (viewer == character) return true;
+            if (character is Player player && player.IsGMInvisible) return false;
+            if (!requireRange) return true;
+            int viewerMapId = viewer.Map?.ID ?? viewer.MapID;
+            int characterMapId = character.Map?.ID ?? character.MapID;
+            return viewerMapId == characterMapId &&
+                Math.Abs(viewer.MapX - character.MapX) < RANGE_X &&
+                Math.Abs(viewer.MapY - character.MapY) < RANGE_Y;
+        }
+
         /**
          * GetPlayersInRange, returns all players that the character can see
          *
@@ -180,6 +192,14 @@ namespace Goose
                                         p != character
                                   select p).ToList<Player>();
             return range;
+        }
+
+        public IReadOnlyList<Player> GetPlayersWhoCanSee(ICharacter target, bool includeSelf = false)
+        {
+            var viewers = new List<Player>();
+            if (includeSelf && target is Player player && CanSeeCharacter(player, target)) viewers.Add(player);
+            viewers.AddRange(this.GetPlayersInRange(target).Where(p => CanSeeCharacter(p, target)));
+            return viewers;
         }
 
         /**

@@ -56,7 +56,7 @@ public class GrandGloopBoss : BaseNPCScript
 
         var packet = P.SpellPlayer(target.LoginID, StrikeAnimation, 0);
         foreach (var p in npc.Map.GetPlayersInRange(npc))
-            world.Send(p, packet);
+            world.SendCharacterPacket(p, target, packet);
 
         target.Attacked(npc, StrikeDamage, world);
     }
@@ -111,7 +111,7 @@ public class GrandGloopBoss : BaseNPCScript
                 var packet = P.SpellPlayer(victim.LoginID, frozen.Animation, frozen.AnimationFile);
                 world.Send(victim, packet);
                 foreach (var p in map.GetPlayersInRange(victim))
-                    world.Send(p, packet);
+                    world.SendCharacterPacket(p, victim, packet);
             }
         }, TimeSpan.FromSeconds(MarkDelay), world);
     }

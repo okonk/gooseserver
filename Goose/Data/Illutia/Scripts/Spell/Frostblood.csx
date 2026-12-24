@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Goose;
 using Goose.Scripting;
@@ -32,7 +33,7 @@ public class Frostblood : BaseSpellEffectScript
 
         long totalDamage = 0;
         int targetsHit = 0;
-        string packet = "";
+        var packets = new List<(ICharacter? Subject, string Packet)>();
 
         foreach (var (x, y) in tiles)
         {
@@ -46,7 +47,7 @@ public class Frostblood : BaseSpellEffectScript
             if (damage <= 0) continue;
 
             if (thisEffect.Animation != 0)
-                packet += P.SpellTile(x, y, thisEffect.Animation, thisEffect.AnimationFile) + "\x1";
+                packets.Add((null, P.SpellTile(x, y, thisEffect.Animation, thisEffect.AnimationFile)));
 
             long hpBefore = occupant.CurrentHP;
             occupant.Attacked(caster, damage, world);
@@ -61,15 +62,18 @@ public class Frostblood : BaseSpellEffectScript
         {
             long heal = (long)(totalDamage * lifesteal + player.MaxHP * maxHpPerHit * targetsHit);
             player.CurrentHP = Math.Min(player.MaxHP, player.CurrentHP + heal);
-            packet += P.BattleTextHeal(player, -heal);
-            world.Send(player, packet + "\x1" + P.VitalsPercentage(player));
+            packets.Add((player, P.BattleTextHeal(player, -heal)));
+            var broadcastPackets = packets.ToArray();
+            packets.Add((player, P.VitalsPercentage(player)));
+            world.SendCharacterPackets(player, packets.ToArray());
             foreach (var other in caster.Map.GetPlayersInRange(caster))
-                world.Send(other, packet);
+                world.SendCharacterPackets(other, broadcastPackets);
         }
-        else if (packet != "")
+        else if (packets.Count > 0)
         {
+            packets.Add((null, ""));
             foreach (var other in caster.Map.GetPlayersInRange(caster))
-                world.Send(other, packet);
+                world.SendCharacterPackets(other, packets.ToArray());
         }
 
         return true;

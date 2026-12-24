@@ -1765,7 +1765,7 @@ namespace Goose
                 packet = P.BattleTextMiss(character);
                 foreach (var player in range)
                 {
-                    world.Send(player, packet);
+                    world.SendCharacterPacket(player, character, packet);
                 }
             }
 

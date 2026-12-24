@@ -49,7 +49,7 @@ namespace Goose.Events
                     if (buff.Target is Player) world.Send((Player)buff.Target, packet);
                     foreach (var player in range)
                     {
-                        world.Send(player, packet);
+                        world.SendCharacterPacket(player, buff.Target, packet);
                     }
                 }
             }

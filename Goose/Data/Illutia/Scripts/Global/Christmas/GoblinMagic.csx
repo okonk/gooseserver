@@ -21,7 +21,7 @@ public static class GoblinMagic
         string packet = P.SpellPlayer(target.LoginID, anim, file);
         if (target is Player self) world.Send(self, packet);
         foreach (var player in target.Map.GetPlayersInRange(target))
-            world.Send(player, packet);
+            world.SendCharacterPacket(player, target, packet);
     }
 
     // A visual-only ground zone; the heal runs here so only the chosen NPCs are healed, never players or bosses.

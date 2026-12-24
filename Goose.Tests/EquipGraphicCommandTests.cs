@@ -102,6 +102,8 @@ public class EquipGraphicCommandTests
     public void Execute_BroadcastsCharacterUpdateToNearbyPlayers()
     {
         var s = Setup();
+        s.Player.ToggleSettings = Player.ToggleSetting.GMInvisible;
+        Assert.False(s.Player.IsGMInvisible);
         var nearby = s.World.CommandPlayerOn(s.Map, 6, 5, "Nearby");
         s.Map.AddPlayer(nearby, s.World.World);
 

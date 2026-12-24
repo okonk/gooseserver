@@ -868,6 +868,35 @@ namespace Goose
             }
         }
 
+        public void SendCharacterPacket(Player viewer, ICharacter subject, string data, bool requireRange = true)
+        {
+            if (Map.CanSeeCharacter(viewer, subject, requireRange)) Send(viewer, data);
+        }
+
+        public void SendCharacterPackets(Player viewer, params (ICharacter? Subject, string Packet)[] packets)
+        {
+            string[] visible = packets
+                .Where(p => p.Subject is null || Map.CanSeeCharacter(viewer, p.Subject, requireRange: true))
+                .Select(p => p.Packet)
+                .ToArray();
+            // Empty components preserve legacy delimiters; drop leading ones only after filtering.
+            if (visible.Length != packets.Length)
+                visible = visible.SkipWhile(string.IsNullOrEmpty).ToArray();
+            if (visible.Length == 0) return;
+            if (visible.All(string.IsNullOrEmpty) && packets.Any(p => !string.IsNullOrEmpty(p.Packet))) return;
+            Send(viewer, string.Join("\x1", visible));
+        }
+
+        public void SendCharacterPackets(ICharacter target, bool includeSelf, params (ICharacter? Subject, string Packet)[] packets)
+        {
+            if (includeSelf && target is Player player) SendCharacterPackets(player, packets);
+            if (target.Map is not { } map) return;
+            foreach (var viewer in map.GetPlayersInRange(target))
+            {
+                SendCharacterPackets(viewer, packets);
+            }
+        }
+
         public void SendCharacterIcon(Player viewer, ICharacter character, int sheet, int graphic)
         {
             Send(viewer, P.CharacterIcon(character, sheet, graphic));
@@ -930,6 +959,16 @@ namespace Goose
                 {
                     this.Send(player, data);
                 }
+            }
+        }
+
+        public void SendToMap(Map map, string data, params ICharacter?[] subjects)
+        {
+            foreach (var player in map.Players)
+            {
+                if (player.State != Player.States.Ready) continue;
+                if (subjects.Any(subject => subject is not null && !Map.CanSeeCharacter(player, subject))) continue;
+                this.Send(player, data);
             }
         }
 

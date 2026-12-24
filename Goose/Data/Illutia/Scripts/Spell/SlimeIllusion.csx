@@ -44,7 +44,7 @@ public class SlimeIllusion : BaseSpellEffectScript
         world.Send(player, packet);
         foreach (Player nearby in player.Map.GetPlayersInRange(player))
         {
-            world.Send(nearby, packet);
+            world.SendCharacterPacket(nearby, player, packet);
         }
     }
 }

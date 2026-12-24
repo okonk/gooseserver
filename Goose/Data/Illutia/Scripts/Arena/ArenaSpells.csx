@@ -78,18 +78,18 @@ public static class ArenaSpells
         }
 
         npc.BreakInvisibility(world);
-        var packets = new List<string>();
-        if (effect.DoAttackAnimation) packets.Add(P.Attack(npc));
-        if (effect.DoCastAnimation) packets.Add(P.Cast(npc));
+        var packets = new List<(ICharacter? Subject, string Packet)>();
+        if (effect.DoAttackAnimation) packets.Add((npc, P.Attack(npc)));
+        if (effect.DoCastAnimation) packets.Add((npc, P.Cast(npc)));
         var hits = new List<Player>();
         bool single = effect.TargetType == SpellEffect.TargetTypes.Target;
         foreach (var (x, y) in tiles)
         {
             if (map.GetCharacterAt(x, y) is Player hit) hits.Add(hit);
-            if (!single && effect.Animation != 0) packets.Add(P.SpellTile(x, y, effect.Animation, effect.AnimationFile));
+            if (!single && effect.Animation != 0) packets.Add((null, P.SpellTile(x, y, effect.Animation, effect.AnimationFile)));
         }
         if (single && effect.Animation != 0 && hits.Count > 0)
-            packets.Add(P.SpellPlayer(hits[0].LoginID, effect.Animation, effect.AnimationFile));
+            packets.Add((hits[0], P.SpellPlayer(hits[0].LoginID, effect.Animation, effect.AnimationFile)));
         SendToRange(npc, world, packets);
 
         int round = npc.Properties.GetProperty<int>("arena.round", 1);
@@ -152,6 +152,14 @@ public static class ArenaSpells
         if (packet.Length == 0) return;
         foreach (var player in origin.Map.GetPlayersInRange(origin))
             world.Send(player, packet);
+    }
+
+    private static void SendToRange(ICharacter origin, GameWorld world, List<(ICharacter? Subject, string Packet)> packets)
+    {
+        var visiblePackets = packets.Where(p => !string.IsNullOrEmpty(p.Packet)).ToArray();
+        if (visiblePackets.Length == 0) return;
+        foreach (var player in origin.Map.GetPlayersInRange(origin))
+            world.SendCharacterPackets(player, visiblePackets);
     }
 
     private static int Chebyshev(int x1, int y1, int x2, int y2)

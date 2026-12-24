@@ -28,7 +28,7 @@ namespace Goose
             string packet = P.Light(character);
             foreach (Player player in map.GetPlayersInRange(character))
             {
-                world.Send(player, packet);
+                world.SendCharacterPacket(player, character, packet);
             }
 
             if (character is Player self)
