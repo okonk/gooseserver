@@ -250,7 +250,9 @@ currency (a dimension item is never forced into spirit). `Item` serializes
   `ItemModifier`s whose `IItemModifierScript`s apply the dimension-scaled
   bonus. The dimension script rolls them itself at drop creation with abyss
   odds (45%, six equal bands) rather than the global 0.5% gate, storing
-  `ItemProperties[SurnameId]` as usual.
+  `ItemProperties[SurnameId]` as usual, via `SetModifierRef` (id and
+  resolved reference); the name itself is composed from the stored base
+  name plus the modifier parts, never written into the item's `Name`.
 - **`/resetitem <slot>`**: script-registered command; requires a dimension
   item, charges `3^dim` spirit, rerolls the suffix (guaranteed hit), rebuilds
   stats from the template + surname script.
@@ -312,10 +314,15 @@ per-level SP (`classes.sql player_sp`) — either would leak the wallet.
   capacity ceiling.
 - Goose's own 0.5% surname roll can stack a second suffix on dimension drops;
   either accept it or skip the dimension roll when `SurnameId` is set.
-- The item and vendor slot packets carry a trailing currency name, then the
-  extra-stats payload (`Packets.cs:553,614`), resolved per item (its own
-  `CurrencyId`, else the vendor's, else gold), so tooltips read "Value: 4,500
-  gold" for ordinary dimension gear; clients stopping at `GraphicA` ignore both.
+- The item slot packets carry, after `GraphicA`, the currency name and the
+  extra-stats payload, then the appended `MinExperience` and bound flag; the
+  item slot adds the name-parts tail (`titleColor`, `surnameColor`,
+  `enchantLevel`), while the vendor slot ends at `MinExperience`. Title and
+  surname text ride in the slot's existing name fields, empty when hidden
+  (`Packets.cs` `ItemSlot`/`MakeObject`). The vendor name is resolved per
+  item (its own `CurrencyId`, else the vendor's, else gold), so tooltips
+  read "Value: 4,500 gold" for ordinary dimension gear; clients stopping at
+  the pre-`GraphicA` fields ignore everything after.
 - Generated dimension registries are reconstructed only at full server
   startup. `/reloadscripts` and `/reloadsql` do not safely rebuild live
   generated variants — replacing registered template objects would strand
