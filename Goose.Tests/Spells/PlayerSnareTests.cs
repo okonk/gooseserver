@@ -2,7 +2,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Spells;
 
-[Collection("NLog")]
 public class PlayerSnareTests : IDisposable
 {
     private readonly TestWorldFixture fixture = new();

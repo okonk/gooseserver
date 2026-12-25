@@ -3,7 +3,6 @@ using Goose.Scripting;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class ChristmasShelterTests
 {
     private const int CookId = 95201;

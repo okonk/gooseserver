@@ -5,7 +5,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class WarpRewardTests : IDisposable
 {
     private readonly TestWorldFixture fixture = new();

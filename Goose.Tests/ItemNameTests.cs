@@ -6,6 +6,7 @@ using static Goose.Inventory;
 
 namespace Goose.Tests;
 
+[Collection("NLog")]
 public class ItemNameTests
 {
     private const int TemplateId = 77;

@@ -5,7 +5,6 @@ using Xunit;
 
 namespace Goose.Tests.Halloween;
 
-[Collection("NLog")]
 public sealed class HalloweenGuestScriptTests : IDisposable
 {
     private readonly HalloweenTestKit kit;

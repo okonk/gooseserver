@@ -3,7 +3,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class ChildChaseTests : IDisposable
 {
     private const int PipId = 95101;

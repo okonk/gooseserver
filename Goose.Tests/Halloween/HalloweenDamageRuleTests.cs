@@ -6,7 +6,6 @@ using Xunit;
 
 namespace Goose.Tests.Halloween;
 
-[Collection("NLog")]
 public class HalloweenDamageRuleTests
 {
     private const int CapEffect = 70001;

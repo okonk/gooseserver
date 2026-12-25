@@ -3,7 +3,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class ChristmasMobTests : IDisposable
 {
     private readonly TestWorldFixture fixture = new();

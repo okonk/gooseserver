@@ -3,7 +3,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class KrampusTests : IDisposable
 {
     private const int KrampusId = 98100, SpawnerId = 98101, MinionId = 98102, FrozenId = 98103;

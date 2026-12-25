@@ -3,7 +3,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class GreatWhiteTests : IDisposable
 {
     private const int GreatWhiteId = 98300;

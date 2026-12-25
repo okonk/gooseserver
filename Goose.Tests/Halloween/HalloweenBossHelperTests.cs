@@ -5,7 +5,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Halloween;
 
-[Collection("NLog")]
 public class HalloweenBossHelperTests
 {
     private static readonly long Now = 1_000_000;

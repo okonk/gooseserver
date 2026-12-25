@@ -8,7 +8,6 @@ using Xunit;
 
 namespace Goose.Tests.Halloween;
 
-[Collection("NLog")]
 public class HalloweenAmbushTests
 {
     private static readonly long Now = 1000;

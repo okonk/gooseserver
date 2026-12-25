@@ -3,7 +3,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class GoblinWarchiefTests : IDisposable
 {
     private const int WarriorId = 98001, FirethrowerId = 98002, HexerId = 98003, WarchiefId = 98010, RootId = 98011;

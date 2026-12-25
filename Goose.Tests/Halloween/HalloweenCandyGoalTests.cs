@@ -7,7 +7,6 @@ using Xunit;
 
 namespace Goose.Tests.Halloween;
 
-[Collection("NLog")]
 public class HalloweenCandyGoalTests
 {
     [Fact]
