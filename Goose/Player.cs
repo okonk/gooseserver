@@ -24,6 +24,9 @@ namespace Goose
 
         public Goose.Lighting.LightResolver Lights { get; } = new();
 
+        private CharacterParticles? particles;
+        public CharacterParticles Particles => this.particles ??= new(this);
+
         /**
          * Networking stuff
          *
@@ -2652,6 +2655,8 @@ namespace Goose
                 // Add/remove stats
                 this.AddStats(buff.SpellEffect.Stats, world, updateCharacter: false);
 
+                this.Particles.Refresh(world);
+
                 return;
             }
 
@@ -2780,6 +2785,8 @@ namespace Goose
             }
 
             if (refreshbar) this.SendBuffBar(world);
+
+            this.Particles.Refresh(world);
         }
 
         private void RenewBuff(Buff existingBuff, Buff newBuff, bool wasInvisible, bool wasCanSee, List<Player> range, bool updateCharacter, bool refreshbar, GameWorld world)
@@ -2844,6 +2851,8 @@ namespace Goose
                     world.Send(player, packet);
                 }
             }
+
+            this.Particles.Refresh(world);
         }
 
         // Returns true when the invisibility state flipped, so the caller folds a
@@ -3002,6 +3011,8 @@ namespace Goose
             }
 
             if (refreshbar) this.SendBuffBar(world);
+
+            this.Particles.Refresh(world);
         }
 
         /**

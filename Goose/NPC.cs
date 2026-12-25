@@ -17,6 +17,9 @@ namespace Goose
 
         public Goose.Lighting.LightResolver Lights { get; } = new();
 
+        private CharacterParticles? particles;
+        public CharacterParticles Particles => this.particles ??= new(this);
+
         public enum States
         {
             Alive = 0,
@@ -823,6 +826,8 @@ namespace Goose
             this.AwaitingActiveTime = false;
             world.NPCHandler.AssignNewId(world, this);
 
+            this.Particles.ClearScripted();
+
             try
             {
                 this.Script?.Object.OnSpawnEvent(this, world);
@@ -840,6 +845,7 @@ namespace Goose
             //ICharacter old = this.Map.GetCharacterAt(this.MapX, this.MapY);
 
             this.Map.PlaceCharacter(this);
+            this.Particles.Refresh(world);
             this.State = States.Alive;
             this.Hidden = false;
             // move to this square so this
@@ -1957,6 +1963,8 @@ namespace Goose
                     world.Send(player, packet);
                 }
             }
+
+            this.Particles.Refresh(world);
         }
 
         private void RenewBuff(Buff existingBuff, Buff newBuff, bool wasInvisible, List<Player> range, GameWorld world)
@@ -2004,6 +2012,8 @@ namespace Goose
                     world.Send(player, packet);
                 }
             }
+
+            this.Particles.Refresh(world);
         }
 
         public void BreakInvisibility(GameWorld world)
@@ -2070,6 +2080,8 @@ namespace Goose
                     }
                 }
             }
+
+            this.Particles.Refresh(world);
         }
 
         /**

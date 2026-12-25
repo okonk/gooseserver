@@ -49,6 +49,7 @@ namespace Goose
         SetMapTime,
         SetMapWeather,
         ChangeEquipModifier,
+        ManageParticles,
     }
 
     public static class AccessLevels

@@ -154,6 +154,8 @@ namespace Goose
 
         public SpellEffect? ZoneBuffEffect { get; set; }
 
+        public PropertiesDictionary Properties { get; set; } = new();
+
         /**
          * If spell is a buff, can it be removed from buff bar by clicking it
          *
@@ -307,6 +309,7 @@ namespace Goose
 
             // New instances, not shared references - see the class doc above.
             this.Stats = other.Stats is null ? new AttributeSet() : other.Stats.Clone();
+            this.Properties = other.Properties is null ? new PropertiesDictionary() : other.Properties.Clone();
             this.BuffStacksOver = other.BuffStacksOver is null
                 ? [] : [.. other.BuffStacksOver];
             this.BuffDoesntStackOver = other.BuffDoesntStackOver is null
