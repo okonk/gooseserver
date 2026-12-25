@@ -8,6 +8,7 @@ public sealed class CharacterParticles
 
     private readonly ICharacter owner;
     private readonly Dictionary<string, long> scripted = new(StringComparer.Ordinal);
+    private Dictionary<string, long> known = new(StringComparer.Ordinal);
 
     public CharacterParticles(ICharacter owner)
         => this.owner = owner;
@@ -58,6 +59,47 @@ public sealed class CharacterParticles
         }
 
         return merged;
+    }
+
+    // Replaces `known` on every call so hidden/loading changes are not lost; the diff is only
+    // sent when the character is visible, so a later reveal cannot re-announce stale effects.
+    public void Refresh(GameWorld? world)
+    {
+        long now = Stopwatch.GetTimestamp();
+        var active = (Dictionary<string, long>)this.Active(now);
+
+        var updates = new List<string>();
+        foreach ((string name, long expiresAt) in active)
+        {
+            if (expiresAt != this.known.GetValueOrDefault(name))
+                updates.Add(P.AddCharacterParticle(this.owner.LoginID, name, ToWireMs(expiresAt, now)));
+        }
+        foreach ((string name, long expiresAt) in this.known)
+        {
+            // A timed name whose known expiry has passed expired silently; no RPC is owed.
+            if (!active.ContainsKey(name) && (expiresAt == NoExpiry || expiresAt > now))
+                updates.Add(P.RemoveCharacterParticle(this.owner.LoginID, name));
+        }
+
+        this.known = active;
+
+        if (updates.Count == 0 || world is null) return;
+        string packet = string.Join("\x1", updates);
+
+        if (this.owner is Player player)
+        {
+            if (player.State != Player.States.Ready || player.Map is null) return;
+            world.Send(player, packet);
+            if (player.IsGMInvisible) return;
+            foreach (Player watcher in player.Map.GetPlayersInRange(player))
+                world.Send(watcher, packet);
+        }
+        else if (this.owner is NPC npc)
+        {
+            if (npc.State != NPC.States.Alive || npc.Hidden || npc.Map is null) return;
+            foreach (Player watcher in npc.Map.GetPlayersInRange(npc))
+                world.Send(watcher, packet);
+        }
     }
 
     // Wire convention: -1 means persistent; a timed effect clamps to 0 at expiry instead of going negative.
