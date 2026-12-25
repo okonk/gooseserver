@@ -18,6 +18,14 @@ namespace Goose.Commands
                 return;
             }
 
+            if (name.StartsWith('#') && int.TryParse(name.AsSpan(1), out int id) && world.CastWatch.Watched.Contains(id))
+            {
+                world.CastWatch.Toggle(id);
+                log.Info("{0} stopped cast watch on {1}", ctx.Player.Name, name);
+                ctx.Send("Stopped watching casts by " + name + ".");
+                return;
+            }
+
             Player? player = world.PlayerHandler.GetPlayerFromData(name);
             if (player is null)
             {

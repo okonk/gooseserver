@@ -9,7 +9,7 @@ namespace Goose
         private static readonly NLog.Logger castLog = NLog.LogManager.GetLogger("CastWatch");
 
         internal const int RetentionDays = 14;
-        internal const long MaxBytesPerDay = 40L * 1024 * 1024;
+        internal const long MaxBytesPerDay = 80L * 1024 * 1024;
 
         private readonly Func<string> directory;
         private readonly Action<string> sink;

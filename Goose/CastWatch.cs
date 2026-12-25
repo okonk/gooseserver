@@ -6,6 +6,7 @@ namespace Goose
     {
         private const string StateKey = "castwatch.players";
         private const int MaxCombos = 5;
+        internal const int MaxOffsets = 60;
 
         private readonly GameWorld world;
         private readonly CastLogFiles files;
@@ -15,11 +16,11 @@ namespace Goose
 
         private sealed class Bucket
         {
+            public required int PlayerId { get; init; }
             public required DateTime Second { get; init; }
             public required string Name { get; init; }
             public required int MapId { get; init; }
-            public required int FirstMs { get; init; }
-            public int LastMs { get; set; }
+            public List<int> Offsets { get; } = [];
             public int Accepted { get; set; }
             public int Rejected { get; set; }
             public int Other { get; set; }
@@ -36,11 +37,13 @@ namespace Goose
 
         public bool IsWatched(Player player) => this.Watched.Contains(player.PlayerID);
 
-        public bool Toggle(Player player)
+        public bool Toggle(Player player) => this.Toggle(player.PlayerID);
+
+        internal bool Toggle(int playerId)
         {
             var ids = this.Watched.ToList();
-            bool watching = !ids.Remove(player.PlayerID);
-            if (watching) ids.Add(player.PlayerID);
+            bool watching = !ids.Remove(playerId);
+            if (watching) ids.Add(playerId);
             this.world.WorldState.Set(StateKey, ids);
             return watching;
         }
@@ -59,11 +62,11 @@ namespace Goose
 
             if (bucket is null)
             {
-                bucket = new Bucket { Second = second, Name = player.Name, MapId = mapId, FirstMs = now.Millisecond };
+                bucket = new Bucket { PlayerId = player.PlayerID, Second = second, Name = player.Name, MapId = mapId };
                 this.buckets[player.PlayerID] = bucket;
             }
 
-            bucket.LastMs = now.Millisecond;
+            if (bucket.Offsets.Count < MaxOffsets) bucket.Offsets.Add(now.Millisecond);
             if (accepted) bucket.Accepted++;
             else bucket.Rejected++;
 
@@ -85,8 +88,8 @@ namespace Goose
             DateTime second = Truncate(now);
             foreach (var (id, bucket) in this.buckets.Where(b => b.Value.Second != second).ToList())
             {
-                this.Emit(bucket);
                 this.buckets.Remove(id);
+                this.Emit(bucket);
             }
         }
 
@@ -102,7 +105,7 @@ namespace Goose
             string other = b.Other > 0 ? $" other={b.Other}" : "";
             string time = b.Second.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
             this.files.Write(
-                $"{time} {b.Name.Trim()} map={b.MapId} ok={b.Accepted} no={b.Rejected} first={b.FirstMs} last={b.LastMs} casts={casts}{other}",
+                $"{time} {b.Name.Trim()} id={b.PlayerId} map={b.MapId} ok={b.Accepted} no={b.Rejected} at={string.Join(",", b.Offsets)} casts={casts}{other}",
                 this.UtcNow());
         }
 

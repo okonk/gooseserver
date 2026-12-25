@@ -40,6 +40,21 @@ public sealed class CastWatchTests : IDisposable
         this.fixture.RegisterDatabasePlayer(this.player);
     }
 
+    private void MakeDead(bool dead) =>
+        typeof(Player).GetProperty(nameof(Player.IsDead))!.SetValue(this.player, dead);
+
+    private void Mount()
+    {
+        var template = this.fixture.AddBaseItemTemplate(651, "Horse", ItemTemplate.UseTypes.Armor,
+            t => t.Slot = ItemTemplate.ItemSlots.Mount);
+        var mount = new Item();
+        mount.LoadFromTemplate(template);
+        this.fixture.World.ItemHandler.AddAndAssignId(mount, this.fixture.World);
+        Assert.True(this.player.Inventory.AddItem(mount, 1, this.fixture.World));
+        Assert.True(this.player.Inventory.Equip(mount, this.fixture.World));
+        Assert.True(this.player.IsMounted(this.fixture.World));
+    }
+
     private CastWatch Watch => this.fixture.World.CastWatch;
 
     private void UseFreshWatch() =>
@@ -69,7 +84,7 @@ public sealed class CastWatchTests : IDisposable
         this.now = this.now.AddSeconds(1);
         this.Watch.Update();
 
-        Assert.Equal("2026-12-26T18:21:38Z Wourldd map=56 ok=1 no=2 first=42 last=542 casts=412>self:2,412>missing:1",
+        Assert.Equal("2026-12-26T18:21:38Z Wourldd id=109 map=56 ok=1 no=2 at=42,542,542 casts=412>self:2,412>missing:1",
             Assert.Single(this.lines));
     }
 
@@ -80,6 +95,100 @@ public sealed class CastWatchTests : IDisposable
         this.Watch.Flush();
 
         Assert.Empty(this.lines);
+        Assert.NotEqual(0, this.player.Spellbook.GetSlotLastCast(1));
+    }
+
+    [Fact]
+    public void Casts_while_dead_or_mounted_are_logged_as_rejected()
+    {
+        this.Watch.Toggle(this.player);
+
+        this.MakeDead(true);
+        this.fixture.RunCommand(this.player, "CAST1,5");
+        this.MakeDead(false);
+        this.Mount();
+        this.fixture.RunCommand(this.player, "CAST1,5");
+        this.Watch.Flush();
+
+        Assert.Contains(" ok=0 no=2 ", Assert.Single(this.lines));
+    }
+
+    [Fact]
+    public void Changing_map_mid_second_starts_a_new_line()
+    {
+        this.Watch.Record(this.player, 56, 1, "self", true);
+        this.Watch.Record(this.player, 57, 1, "self", true);
+        this.Watch.Flush();
+
+        Assert.Collection(this.lines, l => Assert.Contains(" map=56 ok=1 ", l), l => Assert.Contains(" map=57 ok=1 ", l));
+    }
+
+    [Fact]
+    public void Successful_tile_casts_are_logged_as_accepted()
+    {
+        var effect = this.fixture.AddBaseSpellEffect(9, "Zone", e =>
+        {
+            e.EffectType = SpellEffect.EffectTypes.GroundZone;
+            e.TargetType = SpellEffect.TargetTypes.Area;
+            e.TargetSize = 1;
+            e.Duration = 10;
+            e.ZoneTickMs = 1000;
+            e.HPFormula = "0";
+        });
+        var spell = this.fixture.AddBaseSpell(500, "Fire Patch", effect.ID, s =>
+        {
+            s.Target = Spell.SpellTargets.Target;
+            s.GroundTargetable = true;
+        });
+        this.player.Spellbook.AddSpell(spell, this.fixture.World);
+        this.Watch.Toggle(this.player);
+
+        this.fixture.RunCommand(this.player, "CAST2,0,3,3");
+        this.Watch.Flush();
+
+        Assert.EndsWith(" ok=1 no=0 at=42 casts=500>tile:1", Assert.Single(this.lines));
+    }
+
+    [Fact]
+    public void Offsets_are_capped_but_every_cast_is_counted()
+    {
+        for (int i = 0; i < CastWatch.MaxOffsets + 40; i++) this.Watch.Record(this.player, 56, 1, "self", false);
+        this.Watch.Flush();
+
+        string line = Assert.Single(this.lines);
+        Assert.Contains($" no={CastWatch.MaxOffsets + 40} ", line);
+        Assert.Equal(CastWatch.MaxOffsets, line.Split(" at=")[1].Split(' ')[0].Split(',').Length);
+    }
+
+    [Fact]
+    public void A_failing_write_does_not_break_the_tick_or_repeat()
+    {
+        int writes = 0;
+        this.fixture.World.CastWatch = new CastWatch(this.fixture.World, new CastLogFiles(() => this.directory, _ =>
+        {
+            writes++;
+            throw new IOException();
+        }))
+        { UtcNow = () => this.now };
+        this.Watch.Record(this.player, 56, 1, "self", true);
+        this.now = this.now.AddSeconds(1);
+
+        this.fixture.World.Update();
+        this.fixture.World.Update();
+
+        Assert.Equal(1, writes);
+    }
+
+    [Fact]
+    public void Deleted_characters_can_be_removed_by_id()
+    {
+        this.Watch.Toggle(4242);
+
+        this.fixture.RunCommand(this.gm, "/castwatch");
+        Assert.Contains(this.gm.Sent, s => s.Contains("Watching casts: #4242"));
+
+        this.fixture.RunCommand(this.gm, "/castwatch #4242");
+        Assert.Empty(this.Watch.Watched);
     }
 
     [Theory]

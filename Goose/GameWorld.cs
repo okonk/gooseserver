@@ -575,7 +575,14 @@ namespace Goose
                 }
             }
 
-            this.CastWatch.Flush();
+            try
+            {
+                this.CastWatch.Flush();
+            }
+            catch (Exception e)
+            {
+                log.Error(e, "Failed to flush cast watch during shutdown.");
+            }
 
             // LogHandler buffers in memory and is otherwise only flushed every LogSavePeriod
             // seconds, so without this every shutdown discarded up to that much of the
@@ -805,7 +812,14 @@ namespace Goose
             try
             {
                 this.EventHandler.Update(this);
-                this.CastWatch.Update();
+                try
+                {
+                    this.CastWatch.Update();
+                }
+                catch (Exception e)
+                {
+                    log.Error(e, "Cast watch update failed.");
+                }
                 this.DrainCompletions();
                 try
                 {
