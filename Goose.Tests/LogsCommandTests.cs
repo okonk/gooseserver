@@ -27,7 +27,8 @@ public class LogsCommandTests
         Assert.Equal(33, (int)AccessPrivilege.Shutdown);
         Assert.Equal(34, (int)AccessPrivilege.Debug);
         Assert.Equal(35, (int)AccessPrivilege.ViewLogs);
-        Assert.Equal(40, Enum.GetValues<AccessPrivilege>().Length);
+        Assert.Equal(40, (int)AccessPrivilege.ManageParticles);
+        Assert.Equal(41, Enum.GetValues<AccessPrivilege>().Length);
 
         foreach (Player.AccessStatus access in Enum.GetValues<Player.AccessStatus>())
         {
