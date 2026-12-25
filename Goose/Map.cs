@@ -61,6 +61,7 @@ namespace Goose
         public object? ScriptStore { get; set; }
 
         public GroundZones GroundZones { get; }
+        public TileParticles TileParticles { get; }
 
         // Field block: when adding a field to Map, mirror it in CloneAs below or clones
         // will silently diverge from the maps they were copied from.
@@ -96,6 +97,7 @@ namespace Goose
             this.npcs = [];
             this.items = [];
             this.GroundZones = new GroundZones(this);
+            this.TileParticles = new TileParticles(this);
         }
 
         /// <summary>Item template ids a player must carry to enter. Read-only - use
@@ -205,6 +207,7 @@ namespace Goose
             this.players.Add(player);
             this.GroundZones.RecheckBuffs(player, world);
             this.GroundZones.SendAll(player, world);
+            this.TileParticles.SendAll(player, world);
 
             try
             {
