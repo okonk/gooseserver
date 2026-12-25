@@ -44,6 +44,7 @@ namespace Goose
         public CombinationHandler CombinationHandler { get; set; }
         public ChatFilter ChatFilter { get; set; }
         public LogHandler LogHandler { get; set; }
+        public CastWatch CastWatch { get; internal set; }
         public QuestHandler QuestHandler { get; set; }
         public ScriptHandler ScriptHandler { get; set; }
         public CurrencyHandler CurrencyHandler { get; set; }
@@ -237,6 +238,7 @@ namespace Goose
             this.CurrencyHandler.Register(new CreditsCurrency());
             this.Database = new Database();
             this.WorldState = new WorldState();
+            this.CastWatch = new CastWatch(this, new CastLogFiles());
             this.LogSearches = new LogSearchService(this);
 
             this.ExperienceModifier = this.Settings.ExperienceModifier;
@@ -573,6 +575,8 @@ namespace Goose
                 }
             }
 
+            this.CastWatch.Flush();
+
             // LogHandler buffers in memory and is otherwise only flushed every LogSavePeriod
             // seconds, so without this every shutdown discarded up to that much of the
             // audit trail - including the logs used to investigate dupes.
@@ -801,6 +805,7 @@ namespace Goose
             try
             {
                 this.EventHandler.Update(this);
+                this.CastWatch.Update();
                 this.DrainCompletions();
                 try
                 {

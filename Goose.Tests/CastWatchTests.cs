@@ -1,0 +1,191 @@
+using NLog;
+using Goose.Testing;
+
+namespace Goose.Tests;
+
+public sealed class CastWatchTests : IDisposable
+{
+    private readonly TestWorldFixture fixture = new(s => s.SpellbookSize = 10);
+    private readonly TestWorldFixture.CapturingPlayer gm;
+    private readonly TestWorldFixture.CapturingPlayer player;
+    private readonly List<string> lines = [];
+    private readonly string directory = Directory.CreateTempSubdirectory("castwatch").FullName;
+    private DateTime now = new(2026, 12, 26, 18, 21, 38, 42, DateTimeKind.Utc);
+
+    public CastWatchTests()
+    {
+        this.UseFreshWatch();
+        var map = this.fixture.AddBaseMap(56, "Test");
+        map.CanCast = true;
+
+        this.gm = this.fixture.CommandPlayerOn(map, 1, 1, "Gm");
+        this.gm.Access = Player.AccessStatus.GameMaster;
+
+        this.player = this.fixture.CommandPlayerOn(map, 2, 2, "Wourldd");
+        this.player.PlayerID = 109;
+        this.player.LoginID = 5;
+        this.player.Spellbook = new Spellbook(this.player, this.fixture.Settings);
+        this.player.BaseStats = new AttributeSet { HP = 100, MP = 100 };
+        this.player.MaxStats = this.player.BaseStats + new AttributeSet();
+        this.player.CurrentHP = 100;
+        this.player.CurrentMP = 100;
+        this.player.Spellbook.AddSpell(new Spell
+        {
+            ID = 412,
+            Name = "Heal",
+            Target = Spell.SpellTargets.Self,
+            Aether = 60000,
+            SpellEffect = new SpellEffect { ID = 7, Name = "Heal" },
+        }, this.fixture.World);
+        this.fixture.RegisterDatabasePlayer(this.player);
+    }
+
+    private CastWatch Watch => this.fixture.World.CastWatch;
+
+    private void UseFreshWatch() =>
+        this.fixture.World.CastWatch = new CastWatch(this.fixture.World, new CastLogFiles(() => this.directory, this.lines.Add))
+        {
+            UtcNow = () => this.now,
+        };
+
+    public void Dispose()
+    {
+        this.fixture.Dispose();
+        Directory.Delete(this.directory, true);
+    }
+
+    [Fact]
+    public void Casts_in_one_second_become_one_line_when_the_second_passes()
+    {
+        this.Watch.Toggle(this.player);
+
+        this.fixture.RunCommand(this.player, "CAST1,5");
+        this.now = this.now.AddMilliseconds(500);
+        this.fixture.RunCommand(this.player, "CAST1,5");
+        this.fixture.RunCommand(this.player, "CAST1,99");
+        this.Watch.Update();
+        Assert.Empty(this.lines);
+
+        this.now = this.now.AddSeconds(1);
+        this.Watch.Update();
+
+        Assert.Equal("2026-12-26T18:21:38Z Wourldd map=56 ok=1 no=2 first=42 last=542 casts=412>self:2,412>missing:1",
+            Assert.Single(this.lines));
+    }
+
+    [Fact]
+    public void Unwatched_casts_are_not_logged()
+    {
+        this.fixture.RunCommand(this.player, "CAST1,5");
+        this.Watch.Flush();
+
+        Assert.Empty(this.lines);
+    }
+
+    [Theory]
+    [InlineData("CAST")]
+    [InlineData("CASTx,y")]
+    [InlineData("CAST0,5")]
+    [InlineData("CAST11,5")]
+    [InlineData("CAST2,5")]
+    [InlineData("CAST1,0,3,3")]
+    public void Malformed_and_impossible_casts_are_logged_as_rejected(string packet)
+    {
+        this.Watch.Toggle(this.player);
+
+        this.fixture.RunCommand(this.player, packet);
+        this.Watch.Flush();
+
+        Assert.Contains(" ok=0 no=1 ", Assert.Single(this.lines));
+    }
+
+    [Fact]
+    public void Extra_combinations_are_counted_as_other()
+    {
+        for (int i = 1; i <= 7; i++) this.Watch.Record(this.player, 56, i, "self", true);
+        this.Watch.Flush();
+
+        Assert.EndsWith("casts=1>self:1,2>self:1,3>self:1,4>self:1,5>self:1 other=2", Assert.Single(this.lines));
+    }
+
+    [Fact]
+    public void Command_toggles_and_lists_offline_players()
+    {
+        this.fixture.RunCommand(this.gm, "/castwatch Wourldd");
+        Assert.True(this.Watch.IsWatched(this.player));
+
+        this.gm.Sent.Clear();
+        this.fixture.RunCommand(this.gm, "/castwatch");
+        Assert.Contains(this.gm.Sent, s => s.Contains("Watching casts: Wourldd"));
+
+        this.fixture.RunCommand(this.gm, "/castwatch Wourldd");
+        Assert.False(this.Watch.IsWatched(this.player));
+    }
+
+    [Fact]
+    public void Command_is_refused_without_the_privilege()
+    {
+        this.player.Sent.Clear();
+        this.fixture.RunCommand(this.player, "/castwatch Wourldd");
+
+        Assert.False(this.Watch.IsWatched(this.player));
+        Assert.Empty(this.player.Sent);
+    }
+
+    [Fact]
+    public void The_watch_list_survives_a_restart()
+    {
+        this.Watch.Toggle(this.player);
+        var saved = this.fixture.World.WorldState.PlanSave().Upserts
+            .Select(u => new KeyValuePair<string, string>(u.Key, u.Json)).ToList();
+
+        this.fixture.World.WorldState.LoadRows(saved);
+        this.UseFreshWatch();
+
+        Assert.True(this.Watch.IsWatched(this.player));
+    }
+
+    [Fact]
+    public void Writing_stops_for_the_day_at_the_size_cap()
+    {
+        using (var file = File.Create(Path.Combine(this.directory, CastLogFiles.FileName(this.now))))
+            file.SetLength(CastLogFiles.MaxBytesPerDay);
+
+        this.Watch.Record(this.player, 56, 1, "self", true);
+        this.Watch.Flush();
+        Assert.Empty(this.lines);
+
+        this.now = this.now.AddDays(1);
+        this.Watch.Record(this.player, 56, 1, "self", true);
+        this.Watch.Flush();
+        Assert.Single(this.lines);
+    }
+
+    [Fact]
+    public void Only_expired_cast_logs_are_deleted()
+    {
+        string[] keep = ["casts-2026-12-12.log", "2026-01-01.log", "casts-notes.log"];
+        foreach (string name in keep.Append("casts-2026-12-11.log"))
+            File.WriteAllText(Path.Combine(this.directory, name), "");
+
+        this.Watch.Update();
+
+        Assert.Equal(keep.Order(), Directory.GetFiles(this.directory).Select(f => Path.GetFileName(f)!).Order());
+    }
+
+    [Fact]
+    public void Shipped_config_sends_casts_only_to_their_own_file()
+    {
+        using var factory = new NLog.LogFactory();
+        factory.Setup().LoadConfigurationFromFile(Path.Combine(AppContext.BaseDirectory, "NLog.config"));
+        factory.Configuration!.Variables["datadir"] = this.directory;
+
+        factory.GetLogger("CastWatch").Info("a cast");
+        factory.Flush();
+        factory.Shutdown();
+
+        string path = Assert.Single(Directory.GetFiles(this.directory));
+        Assert.Matches(@"^casts-\d{4}-\d\d-\d\d\.log$", Path.GetFileName(path));
+        Assert.Equal("a cast", File.ReadAllText(path).Trim());
+    }
+}
