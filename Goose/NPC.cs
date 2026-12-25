@@ -17,6 +17,9 @@ namespace Goose
 
         public Goose.Lighting.LightResolver Lights { get; } = new();
 
+        private CharacterParticles? particles;
+        public CharacterParticles Particles => this.particles ??= new(this);
+
         public enum States
         {
             Alive = 0,

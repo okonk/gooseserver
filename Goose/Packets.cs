@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 
@@ -135,7 +136,7 @@ namespace Goose
 
             bool layered = BodyClassification.IsLayered(body);
 
-            return WithLight(player, "MKC" + player.LoginID + "," +
+            return WithAttachments(player, "MKC" + player.LoginID + "," +
                            "1," +
                           player.Name + "," +
                           player.Title + "," +
@@ -227,7 +228,7 @@ namespace Goose
         {
             bool layered = BodyClassification.IsLayered(npc.CurrentBodyID);
 
-            return WithLight(npc, "MKC" + npc.LoginID + "," +
+            return WithAttachments(npc, "MKC" + npc.LoginID + "," +
                         (int)npc.NPCType + "," +
                         npc.Name + "," +
                         npc.Title + "," +
@@ -265,14 +266,33 @@ namespace Goose
                 (int)Math.Round((light?.Flicker ?? 0) * 1000);
         };
 
-        static string WithLight(ICharacter c, string makeCharacter)
-            => c.Lights.Current is null ? makeCharacter : makeCharacter + "\x1" + Light(c);
+        // Wire convention: remainingMs -1 means persistent, 0..n ms otherwise
+        public static Func<int, string, long, string> AddCharacterParticle = (loginId, name, remainingMs) =>
+            "APC" + loginId + "," + name + "," + remainingMs;
+
+        public static Func<int, string, string> RemoveCharacterParticle = (loginId, name) =>
+            "RPC" + loginId + "," + name;
+
+        public static Func<int, int, string, long, string> AddTileParticle = (x, y, name, remainingMs) =>
+            "APM" + x + "," + y + "," + name + "," + remainingMs;
+
+        public static Func<int, int, string, string> RemoveTileParticle = (x, y, name) =>
+            "RPM" + x + "," + y + "," + name;
+
+        static string WithAttachments(ICharacter c, string makeCharacter)
+        {
+            long now = Stopwatch.GetTimestamp();
+            string packet = c.Lights.Current is null ? makeCharacter : makeCharacter + "\x1" + Light(c);
+            foreach ((string name, long expiresAt) in c.Particles.Active(now).OrderBy(e => e.Key, StringComparer.Ordinal))
+                packet += "\x1" + AddCharacterParticle(c.LoginID, name, CharacterParticles.ToWireMs(expiresAt, now));
+            return packet;
+        }
 
         public static Func<Pet, string> MakePetCharacter = (npc) =>
         {
             bool layered = BodyClassification.IsLayered(npc.CurrentBodyID);
 
-            return WithLight(npc, "MKC" + npc.LoginID + "," +
+            return WithAttachments(npc, "MKC" + npc.LoginID + "," +
                         "13" + "," +
                         npc.Name + "," +
                         npc.Title + "," +

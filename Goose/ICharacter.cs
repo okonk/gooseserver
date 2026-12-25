@@ -15,6 +15,8 @@ namespace Goose
 
         Goose.Lighting.LightResolver Lights { get; }
 
+        CharacterParticles Particles { get; }
+
         string Name { get; set; }
 
         /**
