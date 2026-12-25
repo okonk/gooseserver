@@ -6,7 +6,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class ChristmasTreeGoalTests : IDisposable
 {
     private const int TreeId = 94001;

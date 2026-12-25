@@ -5,7 +5,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class ChristmasItemSweepTests
 {
     private const int Wreath = 965;

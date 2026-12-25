@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Goose.Tests
 {
-    [Collection("NLog")]
     public class EquipGroupTests
     {
         private static Item GiveRing(TestWorldFixture world, Player player, int templateId, string? equipGroup)

@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class ChristmasRaidTests
 {
     private static NPC Snatcher(ChristmasRaidKit kit) => Assert.Single(kit.Npcs(ChristmasRaidKit.SnatcherId));

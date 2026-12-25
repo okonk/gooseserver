@@ -6,7 +6,6 @@ using Xunit;
 
 namespace Goose.Tests.Arena;
 
-[Collection("NLog")]
 public sealed class ArenaMathTests : IDisposable
 {
     private const int Normal = 0, Elite = 1, Boss = 2;

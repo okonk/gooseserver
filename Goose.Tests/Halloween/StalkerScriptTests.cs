@@ -7,7 +7,6 @@ using Xunit;
 
 namespace Goose.Tests.Halloween;
 
-[Collection("NLog")]
 public class StalkerScriptTests : IDisposable
 {
     private static readonly long Now = 100_000;

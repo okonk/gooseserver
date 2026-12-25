@@ -5,7 +5,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class BossDropsTests : IDisposable
 {
     private const int HornsId = 98968, GoldId = 98001;

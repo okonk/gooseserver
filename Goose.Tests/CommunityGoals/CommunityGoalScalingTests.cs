@@ -4,7 +4,6 @@ using Xunit;
 
 namespace Goose.Tests.CommunityGoals
 {
-    [Collection("NLog")]
     public class CommunityGoalScalingTests : IDisposable
     {
         private readonly TestWorldFixture fixture;

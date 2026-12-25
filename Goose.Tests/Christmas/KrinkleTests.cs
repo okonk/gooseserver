@@ -3,7 +3,6 @@ using Goose.Testing;
 
 namespace Goose.Tests.Christmas;
 
-[Collection("NLog")]
 public class KrinkleTests : IDisposable
 {
     private const int KrinkleId = 98200;

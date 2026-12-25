@@ -72,18 +72,30 @@ preserved). The settings-isolation rework then brought the fast project to
 | `Goose.IntegrationTests` | 219 |
 | total | 540 |
 
-Measured wall time of `dotnet test Goose.Tests/Goose.Tests.csproj --no-restore`
-(2026-08-25, Linux x86_64, 32 cores, .NET 10.0.400): 2.66 s / 2.61 s /
-2.63 s over three runs (median **2.63 s**, target < 5.0 s). Process wall
-time, not the xunit per-test duration; taken from `EPOCHREALTIME` because
-`/usr/bin/time` is not installed on the measurement machine.
+Those counts are historical. As of 2026-12-25 (Linux x86_64, 32 cores,
+`--no-build`), one run of each project:
+
+| project | tests | wall time |
+| --- | --- | --- |
+| `Goose.Tests` | 3441 | 22.5 s |
+| `Goose.IntegrationTests` | 592 | 10.7 s |
 
 ## Parallelism and settings isolation
 
 Every `GameWorld` owns its `GooseSettings` reference (the constructor
 requires non-null) and `GameServer` owns the one it passes in; there is no
 static or shared settings state between worlds. Because of that, test
-worlds may be tested in parallel: the serialized settings collections are
-gone and both test projects run with full xUnit parallelism. There are no
-remaining serialized collections, so there is no shared resource left that
-would require one.
+worlds may be tested in parallel, and both test projects run with xUnit
+parallelism.
+
+The exception is the `NLog` collection in `Goose.Tests`, which runs one test at
+a time after everything else. Only join it if the class uses `CapturingLog` or
+changes other process-wide state (`LogUtcTests` changes the time zone); every
+other class in it slows the whole run down.
+
+## Script compile cache
+
+`TestSupport/ScriptCompileCache.cs` compiles each distinct script, together with
+the files it `#load`s, once per test process. It reuses the compiled bytes but
+loads a new assembly for each script, so static state is never shared between
+worlds. The server does not use it.

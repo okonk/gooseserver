@@ -8,7 +8,6 @@ using Xunit;
 
 namespace Goose.Tests.Halloween;
 
-[Collection("NLog")]
 public class WeeperScriptTests : IDisposable
 {
     private static readonly long Now = 100_000;

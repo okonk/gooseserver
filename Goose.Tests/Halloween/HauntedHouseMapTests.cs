@@ -8,7 +8,6 @@ using Xunit;
 
 namespace Goose.Tests.Halloween;
 
-[Collection("NLog")]
 public class HauntedHouseMapTests
 {
     private const long Now = 1000;
