@@ -138,6 +138,13 @@ namespace Goose
                 effect.ZoneBuffEffectID = reader.GetInt32("zone_buff_effect_id");
                 effect.ZoneOverlaps = reader.GetString("zone_overlaps") != "0";
                 effect.ZoneStyle = reader.GetString("zone_style");
+                effect.Properties = ParseProperties(reader.GetString("properties"), effect.ID);
+                if (effect.Properties.GetValueOrDefault(ParticleName.PropertyKey) is not null &&
+                    ParticleName.From(effect.Properties) is null)
+                {
+                    log.Warn("spell effect {0} ({1}): invalid particle name {2}", effect.Name, effect.ID,
+                        effect.Properties[ParticleName.PropertyKey]);
+                }
 
                 string scriptPath = reader.GetString("script_path");
                 if (!string.IsNullOrEmpty(scriptPath))
@@ -312,6 +319,21 @@ namespace Goose
                                         SpellEffect.EffectTypes.Root))
                 return "zone buffs must be Buff, TickBuff, Snare, Stun or Root, not " + buff.EffectType;
             return null;
+        }
+
+        internal static PropertiesDictionary ParseProperties(string json, int effectId)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return new PropertiesDictionary();
+
+            try
+            {
+                return JsonHelper.Deserialize<PropertiesDictionary>(json) ?? new PropertiesDictionary();
+            }
+            catch (Exception e)
+            {
+                log.Error(e, "spell_effects: spell effect {0} has unreadable properties: {1}", effectId, json);
+                return new PropertiesDictionary();
+            }
         }
 
         internal static string? GroundZoneProblem(SpellEffect effect)

@@ -78,7 +78,7 @@ var Layout = (function () {
       { title: 'Teleport', columns: ['teleport_map', 'teleport_x', 'teleport_y'] },
       { title: 'Chained effects', columns: ['on_hit_spell_effect_id', 'on_hit_spell_chance',
           'on_attack_spell_effect_id', 'on_attack_spell_chance'] },
-      { title: 'Scripting', columns: ['script_path', 'script_params'] },
+      { title: 'Scripting', columns: ['properties', 'script_path', 'script_params'] },
     ],
   };
 

@@ -2704,6 +2704,14 @@ var GOOSE_SCHEMA = {
           "default": "\u0027\u0027",
           "required": false,
           "pk": false
+        },
+        {
+          "name": "properties",
+          "kind": "Text",
+          "sql": "TEXT",
+          "default": "\u0027\u0027",
+          "required": false,
+          "pk": false
         }
       ],
       "composites": [
@@ -3150,7 +3158,7 @@ var GOOSE_SCHEMA = {
           "name": "min_level",
           "kind": "Int",
           "sql": "INT",
-          "default": "1",
+          "default": "0",
           "required": false,
           "pk": false
         },
@@ -3303,7 +3311,7 @@ var GOOSE_SCHEMA = {
           "name": "min_level",
           "kind": "Int",
           "sql": "INT",
-          "default": "1",
+          "default": "0",
           "required": false,
           "pk": false
         },

@@ -125,6 +125,12 @@ namespace Goose
                     template.Credits = reader.GetInt32("credits_value");
                     template.CurrencyId = CurrencyHandler.ParseTemplateCurrencyId(reader.GetString("currency_id"));
                     template.Properties = ParseTemplateProperties(reader.GetString("properties"), template.ID);
+                    if (template.Properties.GetValueOrDefault(ParticleName.PropertyKey) is not null &&
+                        ParticleName.From(template.Properties) is null)
+                    {
+                        log.Warn("item template {0} ({1}): invalid particle name {2}", template.Name, template.ID,
+                            template.Properties[ParticleName.PropertyKey]);
+                    }
 
                     string scriptPath = reader.GetString("script_path");
                     if (!string.IsNullOrEmpty(scriptPath))

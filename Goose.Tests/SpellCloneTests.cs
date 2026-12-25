@@ -70,6 +70,24 @@ public class SpellCloneTests
         Assert.Equal(5, copy.Stats.MoveSpeed);
     }
 
+    /// <summary>Per-effect data (particle names) must not leak between a base effect and its
+    /// dimension-variant clones. A shared dictionary would let one clone's edit rewrite the
+    /// base effect's particle for every dimension at once.</summary>
+    [Fact]
+    public void SpellEffect_copy_detaches_the_properties()
+    {
+        var original = new SpellEffect { ID = 42 };
+        original.Properties["particle"] = "ember";
+
+        var copy = new SpellEffect(original) { ID = 400042 };
+        copy.Properties["particle"] = "frost";
+        copy.Properties["other"] = 1;
+
+        Assert.NotSame(original.Properties, copy.Properties);
+        Assert.Single(original.Properties);
+        Assert.Equal("ember", original.Properties["particle"]);
+    }
+
     /// <summary>Compiled scripts are cached per path and stateless, so sharing the reference
     /// is correct - and it is what lets Task 7 assign one script to all teleport effects.</summary>
     [Fact]
@@ -134,6 +152,8 @@ public class SpellCloneTests
             else if (type == typeof(AttributeSet)) value = new AttributeSet { HP = Marker };
             else if (type == typeof(List<SpellEffect>))
                 value = new List<SpellEffect> { new SpellEffect { ID = Marker } };
+            else if (type == typeof(PropertiesDictionary))
+                value = new PropertiesDictionary { ["particle"] = "x" };
             else if (type == typeof(Script<ISpellEffectScript>))
                 value = RuntimeHelpers.GetUninitializedObject(type);
             else throw new Xunit.Sdk.XunitException(
@@ -167,6 +187,12 @@ public class SpellCloneTests
                 case List<SpellEffect> list:
                     Assert.True(((List<SpellEffect>)want).Select(e => e.ID).SequenceEqual(list.Select(e => e.ID)),
                         $"{property.Name}: expected IDs [" + string.Join(",", ((List<SpellEffect>)want).Select(e => e.ID)) + "], got [" + string.Join(",", list.Select(e => e.ID)) + "]");
+                    break;
+                case PropertiesDictionary properties:
+                    var wantProperties = (PropertiesDictionary)want;
+                    Assert.True(wantProperties.Count == properties.Count &&
+                                wantProperties.All(kv => properties.TryGetValue(kv.Key, out var carried) && Equals(kv.Value, carried)),
+                        $"{property.Name}: properties do not match");
                     break;
                 default:
                     // Reference equality for SpellEffect and Script<T>; value equality for the rest.

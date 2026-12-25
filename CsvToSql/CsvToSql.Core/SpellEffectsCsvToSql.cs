@@ -109,6 +109,8 @@ namespace CsvToSql
             Col.Id("zone_buff_effect_id", SqlType.Int, def: 0).Ref("Spell Effects"),
             Col.Bool("zone_overlaps", def: false),
             Col.Text("zone_style", def: "''"),
+
+            Col.Text("properties", SqlType.Text, "''"),
         };
 
         public override Composite[] GetComposites() => new[]
