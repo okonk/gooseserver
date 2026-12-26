@@ -94,6 +94,10 @@ namespace Goose.Logs
             25 => Enchant(c),
             26 => Stylist(c),
             27 => Fallback(c),
+            28 => PetEvent(c, " spawned"),
+            29 => PetEvent(c, "'s"),
+            30 => PetEvent(c, " released"),
+            31 => PetEvent(c, " tamed"),
             10001 => GetItemSummary(c),
             10002 => ClassChange(c),
             10003 => GiveAmount(c, "experience"),
@@ -442,6 +446,9 @@ namespace Goose.Logs
             string label = LogEventRegistry.Get(c.Type).Label;
             return c.Text.Length == 0 ? label : $"{label}: {c.Text}";
         }
+
+        private static string PetEvent(LogFormatContext c, string suffix) =>
+            c.Text.Length == 0 ? Fallback(c) : $"{Player(c)}{suffix} {c.Text}";
 
         private static string UnknownSummary(LogFormatContext c)
         {

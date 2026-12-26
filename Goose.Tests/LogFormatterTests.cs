@@ -396,6 +396,24 @@ namespace Goose.Tests
         }
 
         [Theory]
+        [InlineData(28, "pet 31 (Rex): via=Command idle=0.100s", "Alice spawned pet 31 (Rex): via=Command idle=0.100s")]
+        [InlineData(29, "pet 31 (Rex): reason=Idle alive=300.000s", "Alice's pet 31 (Rex): reason=Idle alive=300.000s")]
+        [InlineData(30, "pet 31 (Rex): level=5 exp=10", "Alice released pet 31 (Rex): level=5 exp=10")]
+        [InlineData(31, "pet 31 (Rex)", "Alice tamed pet 31 (Rex)")]
+        [InlineData(28, "", "PetSpawn")]
+        public void Pet_summaries(long type, string text, string expected)
+        {
+            Assert.Equal(expected, LogFormatter.Project(Row(type, 1, 0, text, 0)).Summary);
+        }
+
+        [Fact]
+        public void Every_known_type_has_a_summary()
+        {
+            Assert.All(LogEventRegistry.Known, d =>
+                Assert.DoesNotContain("Unknown event", LogFormatter.Project(Row(d.Id, 1, 0, "text", 0)).Summary));
+        }
+
+        [Theory]
         [InlineData(10001, 7, 0, "Iron Sword 77 3", 0, "GM gave Iron Sword ×3")]
         [InlineData(10002, 7, 2, "2 3 2.5", 0, "GM changed Bob's class to 3 (rate 2.5)")]
         [InlineData(10003, 7, 2, "5000 to 2", 0, "GM gave Bob 5000 experience")]
