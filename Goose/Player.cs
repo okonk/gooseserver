@@ -2298,7 +2298,7 @@ namespace Goose
             this.Dismount(world);
 
             foreach (var pet in this.Pets.Where(p => p.IsAlive).ToList())
-                pet.Destroy(world);
+                pet.Destroy(world, PetDespawnReason.OwnerDied);
             foreach (var npc in this.Map.GetNPCsInRange(this))
                 npc.RemoveAggro(this);
             foreach (var window in this.Windows.ToList())

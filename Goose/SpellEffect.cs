@@ -1101,6 +1101,7 @@ namespace Goose
             {
                 Pet newpet = Pet.FromCharacter((NPC)target, world.Settings);
                 player.AddPet(newpet);
+                PetLog.Tamed(player, newpet, world);
                 world.Send(player, P.Notice(NoticeType.Info, "Successfully tamed " + target.Name + "."));
                 newpet.SaveToDatabase(world);
                 return true;
@@ -1139,7 +1140,7 @@ namespace Goose
             Pet pet = (Pet)target;
             if (pet.Owner != caster) return false;
 
-            return PetOperations.TryDespawn(pet, world).Ok;
+            return PetOperations.TryDespawn(pet, PetDespawnReason.Spell, world).Ok;
         }
 
         /// <summary>

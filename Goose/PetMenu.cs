@@ -88,8 +88,8 @@ namespace Goose
                     case 1:
                     {
                         var r = target.IsAlive
-                            ? PetOperations.TryDespawn(target, w)
-                            : PetOperations.TrySpawn(p, target, w);
+                            ? PetOperations.TryDespawn(target, PetDespawnReason.Menu, w)
+                            : PetOperations.TrySpawn(p, target, PetSpawnSource.Menu, w);
                         w.Send(p, P.Notice(NoticeType.Info, r.Message));
                         OpenPet(p, petId, w);
                         break;

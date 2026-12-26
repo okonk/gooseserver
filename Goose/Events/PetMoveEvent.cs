@@ -13,7 +13,7 @@ namespace Goose.Events
             {
                 if (pet.Owner.Map != pet.Map || pet.IsOwnerIdle(world))
                 {
-                    pet.Destroy(world);
+                    pet.Destroy(world, pet.Owner.Map != pet.Map ? PetDespawnReason.MapChange : PetDespawnReason.Idle);
                     return;
                 }
 

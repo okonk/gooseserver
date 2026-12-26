@@ -64,6 +64,9 @@ namespace Goose
         /// UTC Unix seconds of allowed next respawn
         /// </summary>
         public long NextRespawnTime { get; set; }
+        internal long SpawnedAt { get; private set; }
+        internal int RefusedSpawns { get; set; }
+        internal long FirstRefusedSpawn { get; set; }
 
         /// <summary>
         /// Total time between respawns in seconds
@@ -478,6 +481,7 @@ namespace Goose
             this.CurrentBodyID = this.BodyID;
 
             this.LastAttack = world.TimeNow;
+            this.SpawnedAt = world.TimeNow;
 
             // Fixes regen event
             this.State = States.Ready;
@@ -511,9 +515,11 @@ namespace Goose
         /// Kills this Pet
         /// </summary>
         /// <param name="world"></param>
-        public void Destroy(GameWorld world)
+        public void Destroy(GameWorld world, PetDespawnReason reason, ICharacter? killer = null)
         {
             if (!this.IsAlive) return;
+
+            PetLog.Despawned(this, reason, killer, world);
 
             List<Buff> removebuff = [];
             foreach (var b in this.Buffs)
@@ -549,13 +555,13 @@ namespace Goose
             this.Map = null!;
         }
 
-        public void DestroyWithCooldown(GameWorld world)
+        public void DestroyWithCooldown(GameWorld world, PetDespawnReason reason, ICharacter? killer = null)
         {
             if (!this.IsAlive) return;
 
             this.NextRespawnTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + CooldownSeconds;
             this.SaveToDatabase(world);
-            this.Destroy(world);
+            this.Destroy(world, reason, killer);
         }
 
         public void AddMoveEvent(GameWorld world)
@@ -863,7 +869,7 @@ namespace Goose
 
             if (this.CurrentHP <= 0)
             {
-                this.DestroyWithCooldown(world);
+                this.DestroyWithCooldown(world, PetDespawnReason.Killed, character);
             }
             else
             {
