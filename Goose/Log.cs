@@ -37,6 +37,10 @@ namespace Goose
             Enchant,
             Stylist = 26,
             PetRename = 27,
+            PetSpawn = 28,
+            PetDespawn = 29,
+            PetRelease = 30,
+            PetTame = 31,
 
             // GM-related logs
             GetItem = 10001,

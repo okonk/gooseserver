@@ -83,7 +83,7 @@ namespace Goose.Tests
                 map.CanSpawnPets = false;
                 var pet = MakePet(fixture, player, 1, "Rex");
 
-                var r = PetOperations.TrySpawn(player, pet, fixture.World);
+                var r = PetOperations.TrySpawn(player, pet, PetSpawnSource.Command, fixture.World);
 
                 Assert.False(r.Ok);
                 Assert.Equal("Pets are disabled in this map.", r.Message);
@@ -101,7 +101,7 @@ namespace Goose.Tests
                 var pet = MakePet(fixture, player, 1, "Rex");
                 pet.Spawn(fixture.World);
 
-                var r = PetOperations.TrySpawn(player, pet, fixture.World);
+                var r = PetOperations.TrySpawn(player, pet, PetSpawnSource.Command, fixture.World);
 
                 Assert.False(r.Ok);
                 Assert.Equal("That pet is already spawned.", r.Message);
@@ -119,7 +119,7 @@ namespace Goose.Tests
                 long expiry = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 120;
                 pet.NextRespawnTime = expiry;
 
-                var r = PetOperations.TrySpawn(player, pet, fixture.World);
+                var r = PetOperations.TrySpawn(player, pet, PetSpawnSource.Command, fixture.World);
 
                 Assert.False(r.Ok);
                 Assert.Contains("seconds to spawn this pet.", r.Message);
@@ -141,10 +141,10 @@ namespace Goose.Tests
                 var second = MakePet(fixture, player, 2, "Fido");
                 var third = MakePet(fixture, player, 3, "Buddy");
 
-                Assert.True(PetOperations.TrySpawn(player, first, fixture.World).Ok);
-                Assert.True(PetOperations.TrySpawn(player, second, fixture.World).Ok);
+                Assert.True(PetOperations.TrySpawn(player, first, PetSpawnSource.Command, fixture.World).Ok);
+                Assert.True(PetOperations.TrySpawn(player, second, PetSpawnSource.Command, fixture.World).Ok);
 
-                var r = PetOperations.TrySpawn(player, third, fixture.World);
+                var r = PetOperations.TrySpawn(player, third, PetSpawnSource.Command, fixture.World);
 
                 Assert.False(r.Ok);
                 Assert.Contains("2 pets", r.Message);
@@ -167,9 +167,9 @@ namespace Goose.Tests
                 for (int i = 2; i <= 5; i++)
                     MakePet(fixture, player, i, "Pet" + i);
 
-                Assert.True(PetOperations.TrySpawn(player, first, fixture.World).Ok);
+                Assert.True(PetOperations.TrySpawn(player, first, PetSpawnSource.Command, fixture.World).Ok);
 
-                var r = PetOperations.TrySpawn(player, player.Pets[1], fixture.World);
+                var r = PetOperations.TrySpawn(player, player.Pets[1], PetSpawnSource.Command, fixture.World);
 
                 Assert.True(r.Ok);
                 Assert.True(player.Pets[1].IsAlive);
@@ -186,7 +186,7 @@ namespace Goose.Tests
                 map.CanSpawnPets = true;
                 var pet = MakePet(fixture, player, 1, "Rex");
 
-                var r = PetOperations.TrySpawn(player, pet, fixture.World);
+                var r = PetOperations.TrySpawn(player, pet, PetSpawnSource.Command, fixture.World);
 
                 Assert.True(r.Ok);
                 Assert.Equal("Rex has been summoned.", r.Message);
@@ -210,7 +210,7 @@ namespace Goose.Tests
                 Assert.True(player.IsIdle(fixture.World));
                 Assert.True(pet.IsOwnerIdle(fixture.World));
 
-                var r = PetOperations.TrySpawn(player, pet, fixture.World);
+                var r = PetOperations.TrySpawn(player, pet, PetSpawnSource.Command, fixture.World);
 
                 Assert.True(r.Ok);
                 Assert.False(player.IsIdle(fixture.World));
@@ -237,7 +237,7 @@ namespace Goose.Tests
                 pet.Spawn(fixture.World);
                 long before = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-                var r = PetOperations.TryDespawn(pet, fixture.World);
+                var r = PetOperations.TryDespawn(pet, PetDespawnReason.Menu, fixture.World);
 
                 Assert.True(r.Ok);
                 Assert.Equal("Rex has been dismissed.", r.Message);
@@ -256,7 +256,7 @@ namespace Goose.Tests
                 var pet = MakePet(fixture, player, 1, "Rex");
                 pet.NextRespawnTime = 0;
 
-                var r = PetOperations.TryDespawn(pet, fixture.World);
+                var r = PetOperations.TryDespawn(pet, PetDespawnReason.Menu, fixture.World);
 
                 Assert.False(r.Ok);
                 Assert.Equal("Rex isn't out.", r.Message);

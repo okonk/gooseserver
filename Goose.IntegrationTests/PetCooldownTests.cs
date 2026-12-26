@@ -133,7 +133,7 @@ public class PetCooldownTests : IDisposable
     {
         var pet = CreatePersistedPet();
 
-        pet.Destroy(fixture.World);
+        pet.Destroy(fixture.World, PetDespawnReason.Menu);
 
         Assert.False(pet.IsAlive);
         Assert.Equal(0, pet.NextRespawnTime);
@@ -145,7 +145,7 @@ public class PetCooldownTests : IDisposable
         const long knownExpiry = 1_900_000_000;
         var pet = CreatePersistedPet(spawn: false, nextRespawnTime: knownExpiry);
 
-        pet.DestroyWithCooldown(fixture.World);
+        pet.DestroyWithCooldown(fixture.World, PetDespawnReason.Menu);
 
         Assert.False(pet.IsAlive);
         Assert.Equal(knownExpiry, pet.NextRespawnTime);

@@ -61,7 +61,7 @@ namespace Goose.Events
 
                 foreach (var pet in player.Pets)
                 {
-                    if (pet.IsAlive) pet.Destroy(world);
+                    if (pet.IsAlive) pet.Destroy(world, PetDespawnReason.Logout);
                 }
 
                 player.UpdatePlayTime(world);

@@ -72,7 +72,7 @@ namespace Goose.Tests
                 map.AddPlayer(bystander, fixture.World);
                 StartPetDatabase(fixture);
 
-                Assert.True(PetOperations.TrySpawn(owner, pet, fixture.World).Ok);
+                Assert.True(PetOperations.TrySpawn(owner, pet, PetSpawnSource.Command, fixture.World).Ok);
                 pet.CurrentHP = 1;
                 pet.Mode = Pet.Modes.Follow;
 

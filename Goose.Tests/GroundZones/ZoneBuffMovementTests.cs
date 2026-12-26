@@ -205,7 +205,7 @@ public class ZoneBuffMovementTests
         kit.Map.GroundZones.Create(zone, Caster(kit.Fixture, kit.Map), 10, 10, kit.World);
         Assert.True(HasZoneBuff(pet, ward));
 
-        pet.Destroy(kit.World);
+        pet.Destroy(kit.World, PetDespawnReason.Menu);
 
         Assert.False(HasZoneBuff(pet, ward));
     }

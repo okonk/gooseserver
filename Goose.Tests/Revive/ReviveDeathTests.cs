@@ -272,6 +272,7 @@ public class ReviveDeathTests
         kit.Kill(p);
 
         Assert.False(pet.IsAlive);
+        Assert.Contains("reason=OwnerDied", Assert.Single(kit.World.LogHandler.Pending, l => l.Type == Log.Types.PetDespawn).Text);
     }
 
     [Fact]

@@ -21,7 +21,7 @@ namespace Goose.Commands
                 return;
             }
 
-            var result = PetOperations.TrySpawn(ctx.Player, match, world);
+            var result = PetOperations.TrySpawn(ctx.Player, match, PetSpawnSource.Command, world);
             if (!result.Ok)
             {
                 world.Send(ctx.Player, P.ServerMessage(result.Message));

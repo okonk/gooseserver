@@ -147,7 +147,8 @@ public class PetDestroyInvisibilityTests : IDisposable
         Assert.True(pet.IsInvisible);
 
         bystander.SendBuffer.Clear();
-        pet.Destroy(world);
+        pet.Owner ??= new Player(0);
+        pet.Destroy(world, PetDespawnReason.Menu);
 
         string buf = Buffer(bystander);
         int ercIndex = buf.IndexOf("ERC", StringComparison.Ordinal);

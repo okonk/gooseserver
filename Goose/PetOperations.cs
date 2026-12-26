@@ -159,49 +159,63 @@ namespace Goose
             return owner.Pets.Count(p => p.IsAlive);
         }
 
-        public static PetResult TrySpawn(Player owner, Pet pet, GameWorld world)
+        public static PetResult TrySpawn(Player owner, Pet pet, PetSpawnSource source, GameWorld world)
+        {
+            string? refusal = SpawnRefusal(owner, pet, world);
+            if (refusal is not null)
+            {
+                PetLog.Refused(pet, world);
+                return new PetResult(false, refusal);
+            }
+
+            pet.Spawn(world);
+            PetLog.Spawned(owner, pet, source, world);
+            owner.UpdateIdleStatus(world);
+            return new PetResult(true, pet.Name + " has been summoned.");
+        }
+
+        private static string? SpawnRefusal(Player owner, Pet pet, GameWorld world)
         {
             if (!owner.Map.CanSpawnPets)
             {
-                return new PetResult(false, "Pets are disabled in this map.");
+                return "Pets are disabled in this map.";
             }
 
             if (pet.IsAlive)
             {
-                return new PetResult(false, "That pet is already spawned.");
+                return "That pet is already spawned.";
             }
 
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             if (pet.NextRespawnTime > now)
             {
                 long wait = pet.NextRespawnTime - now;
-                return new PetResult(false, "You must wait " + wait + " seconds to spawn this pet.");
+                return "You must wait " + wait + " seconds to spawn this pet.";
             }
 
             if (ActiveCount(owner) >= world.Settings.ActivePetLimit)
             {
-                return new PetResult(false, "You can only have " + world.Settings.ActivePetLimit + " pets out at once.");
+                return "You can only have " + world.Settings.ActivePetLimit + " pets out at once.";
             }
 
-            pet.Spawn(world);
-            owner.UpdateIdleStatus(world);
-            return new PetResult(true, pet.Name + " has been summoned.");
+            return null;
         }
 
-        public static PetResult TryDespawn(Pet pet, GameWorld world)
+        public static PetResult TryDespawn(Pet pet, PetDespawnReason reason, GameWorld world)
         {
             if (!pet.IsAlive)
             {
                 return new PetResult(false, pet.Name + " isn't out.");
             }
 
-            pet.DestroyWithCooldown(world);
+            pet.DestroyWithCooldown(world, reason);
             return new PetResult(true, pet.Name + " has been dismissed.");
         }
 
         public static PetResult Release(Player owner, Pet pet, GameWorld world)
         {
-            pet.Destroy(world);
+            pet.Destroy(world, PetDespawnReason.Released);
+            PetLog.Released(owner, pet, world);
             owner.Pets.Remove(pet);
             pet.Delete = true;
             pet.SaveToDatabase(world);
