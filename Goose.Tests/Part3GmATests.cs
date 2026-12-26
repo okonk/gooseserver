@@ -580,6 +580,26 @@ namespace Goose.Tests
             }
         }
 
+        [Theory]
+        [InlineData(Player.States.Ready, "Idle: 26h 3m ")]
+        [InlineData(Player.States.NotLoggedIn, "Idle: offline")]
+        public void PlayerInfo_shows_idle_time_within_the_clients_last_row(Player.States state, string expected)
+        {
+            var (fixture, gm, map) = WorldAndGm();
+            using (fixture)
+            {
+                var bob = MakeBob(fixture, map, state);
+                bob.LastActive = fixture.World.TimeNow - (long)(new TimeSpan(26, 3, 10).TotalSeconds * fixture.World.TimerFrequency);
+                fixture.RegisterDatabasePlayer(bob);
+
+                Assert.True(fixture.RunCommand(gm, "/playerinfo Bob"));
+
+                var window = gm.Windows.OfType<PlayerInfoWindow>().Single();
+                Assert.Contains(gm.Sent, s => s.StartsWith($"WNF{window.ID},20,{expected}"));
+                Assert.DoesNotContain(gm.Sent, s => s.StartsWith($"WNF{window.ID},21,"));
+            }
+        }
+
         [Fact]
         public void PlayerInfo_unknown_player_reports_not_found()
         {

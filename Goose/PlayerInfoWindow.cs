@@ -58,6 +58,7 @@ namespace Goose
                 world.Send(player, P.WindowTextLine(this.ID, lineno++, $"Damage Reduction: {playerForInfo.MaxStats.DamageReduction * 100:F0}%"));
                 world.Send(player, P.WindowTextLine(this.ID, lineno++, $"Move Speed: {playerForInfo.CalculateMoveSpeed()}"));
                 world.Send(player, P.WindowTextLine(this.ID, lineno++, $"Bank Pages: {playerForInfo.NumberOfBankPages}"));
+                world.Send(player, P.WindowTextLine(this.ID, lineno++, $"Idle: {IdleText(world)}"));
             }
             else if (pageNumber == 1)
             {
@@ -149,6 +150,14 @@ namespace Goose
                         world.Send(player, P.WindowTextLine(this.ID, lineno++, $"{i}. {slot.Item.Name} ({slot.Stack})"));
                 }
             }
+        }
+
+        private string IdleText(GameWorld world)
+        {
+            if (playerForInfo.State == Player.States.NotLoggedIn) return "offline";
+
+            var idle = TimeSpan.FromSeconds((world.TimeNow - playerForInfo.LastActive) / world.TimerFrequency);
+            return $"{(long)idle.TotalHours}h {idle.Minutes}m {idle.Seconds}s";
         }
 
         public override void Clicked(ButtonTypes buttonid, int npcid, int id2, int id3, Player player, GameWorld world)
