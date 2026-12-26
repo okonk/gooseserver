@@ -14,6 +14,41 @@ namespace Goose.Events
 
         public override void Ready(GameWorld world)
         {
+            if (this.Player.State != Player.States.Ready || !world.CastWatch.IsWatched(this.Player))
+            {
+                this.Cast(world);
+                return;
+            }
+
+            string[] t = ((string)this.Data).Substring(4).Split(',');
+            bool validSlot = int.TryParse(t[0], out int slot) && slot >= 1 && slot <= world.Settings.SpellbookSize;
+            int spellId = validSlot ? this.Player.Spellbook.GetSlot(slot)?.ID ?? 0 : 0;
+            long lastCast = validSlot ? this.Player.Spellbook.GetSlotLastCast(slot) : 0;
+            string target = this.DescribeTarget(t);
+            int mapId = this.Player.MapID;
+
+            this.Cast(world);
+
+            // Only a cast that got past every refusal stamps its slot's cooldown.
+            bool accepted = validSlot && this.Player.Spellbook.GetSlotLastCast(slot) != lastCast;
+            world.CastWatch.Record(this.Player, mapId, spellId, target, accepted);
+        }
+
+        private string DescribeTarget(string[] t)
+        {
+            if (t.Length == 4) return "tile";
+            if (t.Length != 2 || !int.TryParse(t[1], out int id)) return "invalid";
+            if (id == this.Player.LoginID) return "self";
+
+            var player = this.Player.Map.GetPlayersInRange(this.Player).FirstOrDefault(p => p.LoginID == id);
+            if (player is not null) return player.Name.Trim();
+
+            var npc = this.Player.Map.GetNPCsInRange(this.Player).FirstOrDefault(n => n.LoginID == id);
+            return npc is not null ? "npc" + npc.NPCTemplateID + "#" + id : "missing";
+        }
+
+        private void Cast(GameWorld world)
+        {
             if (this.Player.RefuseWhileDead(world)) return;
             if (this.Player.State == Player.States.Ready)
             {

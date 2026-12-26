@@ -97,7 +97,7 @@ Everything persistent lives in the `gooseserver_goose-data` volume:
 |---|---|
 | `/data/GooseSettings.json` | settings (seeded from the image on first start) |
 | `/data/<DatabaseName>.db` (+ `-wal`/`-shm`) | the game database |
-| `/data/Logs/` | server logs |
+| `/data/Logs/` | server logs; `casts-*.log` are `/castwatch` logs, deleted after 14 days |
 | `/data/GooseData.sql` | last `updatesql` export (when run) |
 | `/data/crashlog.txt` | last crash stack trace (when present) |
 

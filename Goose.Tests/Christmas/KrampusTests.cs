@@ -247,6 +247,23 @@ public class KrampusTests : IDisposable
     }
 
     [Fact]
+    public void A_player_standing_on_the_exit_does_not_stop_the_spawner()
+    {
+        Fighter(30, 30, "Far");
+        var boss = SpawnKrampus();
+        HitTo(boss, 0.5, map.Players.First());
+        var spawner = Spawner()!;
+        var blocker = Fighter(spawner.MapX, spawner.MapY + 1, "Blocker");
+
+        SpawnerTick(spawner);
+
+        var goblin = map.NPCs.Single(n => n.State == NPC.States.Alive && n.NPCTemplateID == MinionId);
+        Assert.Same(blocker, map.GetCharacterAt(spawner.MapX, spawner.MapY + 1));
+        Assert.Same(goblin, map.GetCharacterAt(goblin.MapX, goblin.MapY));
+        Assert.True(Math.Max(Math.Abs(goblin.MapX - blocker.MapX), Math.Abs(goblin.MapY - blocker.MapY)) <= 1);
+    }
+
+    [Fact]
     public void After_the_burst_spawns_on_an_interval_up_to_the_cap()
     {
         Fighter(21, 21, "One");
