@@ -64,7 +64,7 @@ public class GoblinSpawner : BaseNPCScript
         if (near > ChristmasBoss.Peak(npc)) ChristmasBoss.Rescale(npc, p, world, reset: false);
 
         if (!npc.Properties.TryGetProperty<int>(ExitXTag, out var ex) || !npc.Properties.TryGetProperty<int>(ExitYTag, out var ey)) return;
-        if (!RaidTiles.IsFree(npc.Map, ex, ey)) return;
+        if (npc.Map.GetCharacterAt(ex, ey) is NPC waiting && IsMinionOf(npc, waiting)) return;
 
         int burst = npc.Properties.TryGetProperty<int>(BurstTag, out var left) ? left : 0;
         long now = world.TimeNow;
@@ -93,12 +93,12 @@ public class GoblinSpawner : BaseNPCScript
 
     private static int Owner(NPC npc) => npc.Properties.TryGetProperty<int>(SpawnerTag, out var owner) ? owner : 0;
 
-    private static int Minions(NPC npc)
-    {
-        int owner = Owner(npc);
-        return npc.Map.NPCs.Count(n => n.State == NPC.States.Alive && n.Properties.TryGetProperty<int>(MinionTag, out var o) && o == owner);
-    }
+    private static bool IsMinionOf(NPC spawner, NPC n) =>
+        n.State == NPC.States.Alive && n.Properties.TryGetProperty<int>(MinionTag, out var o) && o == Owner(spawner);
 
+    private static int Minions(NPC npc) => npc.Map.NPCs.Count(n => IsMinionOf(npc, n));
+
+    // A blocked exit still spawns: NPC.Spawn runs Map.PlaceCharacter, which moves the goblin to the nearest free tile.
     private static bool SpawnMinion(NPC npc, SpawnerParams p, int x, int y, GameWorld world)
     {
         if (world.NPCHandler.GetNPCTemplate(p.Minion) is not { } template) return false;
