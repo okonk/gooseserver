@@ -112,7 +112,7 @@ namespace Goose.Commands
                     ctx.Player.SendBuffBar(world);
                     break;
                 default:
-                    world.Send(ctx.Player, P.ServerMessage("/toggle [experience|tell|curse|quest|itembuffs]"));
+                    world.Send(ctx.Player, P.ServerMessage("/toggle [experience/tell/curse/quest/itembuffs]"));
                     break;
             }
         }

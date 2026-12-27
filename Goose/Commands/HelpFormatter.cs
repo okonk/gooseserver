@@ -12,6 +12,7 @@ namespace Goose.Commands
 
         private static List<string> Wrap(string line, int firstBudget, int continuationBudget)
         {
+            line = line.Replace('|', '/');
             var lines = new List<string>();
             var current = "";
             var budget = firstBudget;

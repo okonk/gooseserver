@@ -712,7 +712,7 @@ namespace Goose.Tests
             {
                 fixture.RunCommand(player, "/toggle bogus");
 
-                Assert.Contains(player.Sent, s => s.Contains("/toggle [experience|tell|curse|quest|itembuffs]"));
+                Assert.Contains(player.Sent, s => s.Contains("/toggle [experience/tell/curse/quest/itembuffs]"));
             }
         }
     }

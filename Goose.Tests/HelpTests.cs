@@ -135,6 +135,38 @@ namespace Goose.Tests
         }
 
         [Fact]
+        public void Built_in_help_packets_contain_no_extra_text_fields()
+        {
+            var (world, player, _) = WorldAndPlayer(Player.AccessStatus.GameMaster);
+            var registry = new CommandRegistry();
+            registry.SeedBuiltins();
+
+            var pages = HelpFormatter.BuildPages(player, registry, null);
+
+            Assert.NotNull(pages);
+            Assert.All(pages!.SelectMany(page => page), line => Assert.DoesNotContain("|", line));
+
+            HelpWindow.Open(world.World, player, pages);
+            var window = player.Windows[^1];
+            var linePackets = player.Sent.Where(packet => packet.StartsWith($"WNF{window.ID},")).ToArray();
+            Assert.NotEmpty(linePackets);
+            Assert.All(linePackets, packet => Assert.Equal(6, packet.Split('|').Length));
+        }
+
+        [Fact]
+        public void BuildPages_replaces_packet_delimiters_in_custom_help()
+        {
+            var (_, player, _) = WorldAndPlayer();
+            var registry = new CommandRegistry();
+            Assert.True(registry.Register("/pipes ", "Test", "Use <one|two>.", NoArgs));
+
+            var pages = HelpFormatter.BuildPages(player, registry, "pipes");
+
+            Assert.NotNull(pages);
+            Assert.Equal(["Use <one/two>.", "/pipes"], pages![0]);
+        }
+
+        [Fact]
         public void BuildPages_hard_break_then_full_word_continuation_fits_53()
         {
             var (_, player, _) = WorldAndPlayer();

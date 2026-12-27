@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Goose.Commands
 {
-    [Command("/settime ", AccessPrivilege.SetMapTime, Section = "Admin", Help = "Set the time of day on your map.", Usage = "/settime <0-24|dawn|noon|dusk|night>")]
+    [Command("/settime ", AccessPrivilege.SetMapTime, Section = "Admin", Help = "Set the time of day on your map.", Usage = "/settime <0-24/dawn/noon/dusk/night>")]
     public sealed class SetTimeCommand : BaseCommand
     {
         public void Execute(CommandContext ctx, string time)

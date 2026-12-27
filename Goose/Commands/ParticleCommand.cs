@@ -4,7 +4,7 @@ namespace Goose.Commands
 {
     [Command("/particle", AccessPrivilege.ManageParticles, Section = "GM",
         Help = "Give yourself or a tile on your map a scripted particle effect.",
-        Usage = "<name> [seconds] | off <name> | tile <x> <y> <name> [seconds] | tile <x> <y> off <name>")]
+        Usage = "<name> [seconds] / off <name> / tile <x> <y> <name> [seconds] / tile <x> <y> off <name>")]
     public sealed class ParticleCommand : BaseCommand
     {
         public void Execute(CommandContext ctx, string[] args)

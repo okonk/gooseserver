@@ -1,6 +1,6 @@
 namespace Goose.Commands
 {
-    [Command("/setweather ", AccessPrivilege.SetMapWeather, Section = "Admin", Help = "Set the weather on your map.", Usage = "/setweather <Clear|Rain|Fog|Storm|Snow|Blizzard>")]
+    [Command("/setweather ", AccessPrivilege.SetMapWeather, Section = "Admin", Help = "Set the weather on your map.", Usage = "/setweather <Clear/Rain/Fog/Storm/Snow/Blizzard>")]
     public sealed class SetWeatherCommand : BaseCommand
     {
         public void Execute(CommandContext ctx, string weather)
