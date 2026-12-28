@@ -85,7 +85,7 @@ public class EnchantWindowConfirmTests
             Assert.Equal(1, Enchanting.Count(item, EnchantElement.Earth));
             Assert.Equal("Iron Sword +1", item.Name);
             var sis = Assert.Single(player.Sent, s => s.StartsWith("SIS1|"));
-            Assert.EndsWith("|1\x01", sis);
+            Assert.Equal("1", sis.TrimEnd('\x01').Split('|')[^2]);
             Assert.Contains(player.Sent, s => s.Contains("Your Iron Sword +1 glows (+1)."));
 
             var log = EnchantLog(fixture);

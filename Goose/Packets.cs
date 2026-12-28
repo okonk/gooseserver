@@ -385,7 +385,8 @@ namespace Goose
                    rgba + "," +
                    (item.Title?.Color ?? "") + "," +
                    (item.Surname?.Color ?? "") + "," +
-                   item.EnchantLevel;
+                   item.EnchantLevel + "," +
+                   item.GlowColor;
         };
 
         public static Func<ItemTile, string> EraseObject = (tile) =>
@@ -633,12 +634,14 @@ namespace Goose
                     // MinExperience gates on Experience + ExperienceSold >= MinExperience
                     // (Player.cs:1586); the bound flag feeds the client's tooltip and the
                     // confirm before enchanting an unbound item; then the title colour,
-                    // surname colour and enchant level for the client's name parts and glow.
+                    // surname colour and enchant level for the client's name parts, then the
+                    // glow colour.
                     item.MinExperience + "|" +
                     (item.IsBound ? 1 : 0) + "|" +
                     (item.Title?.Color ?? "") + "|" +
                     (item.Surname?.Color ?? "") + "|" +
-                    item.EnchantLevel;
+                    item.EnchantLevel + "|" +
+                    item.GlowColor;
         };
 
         /// <summary>The vendor is threaded in only to name the currency: a credit dealer's

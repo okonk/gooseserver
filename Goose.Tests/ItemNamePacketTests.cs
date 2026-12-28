@@ -69,7 +69,7 @@ public class ItemNamePacketTests
     {
         using var fixture = new TestWorldFixture();
 
-        Assert.Equal("DOB10,5,0,0,3,4,Ancient,Sword,of the Bear,2,0,0,0,*,FFA21A,3FD6C6,7",
+        Assert.Equal("DOB10,5,0,0,3,4,Ancient,Sword,of the Bear,2,0,0,0,*,FFA21A,3FD6C6,7,FFA21A",
             DoB(fixture, tint: false, withModifiers: true, custom: false, enchant: 7));
     }
 
@@ -78,16 +78,16 @@ public class ItemNamePacketTests
     {
         using var fixture = new TestWorldFixture();
 
-        Assert.Equal("DOB10,5,0,0,3,4,Ancient,Sword,of the Bear,2,0,0,0,10,20,30,40,FFA21A,3FD6C6,7",
+        Assert.Equal("DOB10,5,0,0,3,4,Ancient,Sword,of the Bear,2,0,0,0,10,20,30,40,FFA21A,3FD6C6,7,FFA21A",
             DoB(fixture, tint: true, withModifiers: true, custom: false, enchant: 7));
     }
 
     [Fact]
-    public void MakeObject_no_modifiers_tail_is_empty_empty_zero()
+    public void MakeObject_no_modifiers_tail_is_empty_empty_zero_empty()
     {
         using var fixture = new TestWorldFixture();
 
-        Assert.Equal("DOB10,5,0,0,3,4,,Sword,,2,0,0,0,*,,,0",
+        Assert.Equal("DOB10,5,0,0,3,4,,Sword,,2,0,0,0,*,,,0,",
             DoB(fixture, tint: false, withModifiers: false, custom: false, enchant: 0));
     }
 
@@ -96,7 +96,7 @@ public class ItemNamePacketTests
     {
         using var fixture = new TestWorldFixture();
 
-        Assert.Equal("DOB10,5,0,0,3,4,,My Sword,,2,0,0,0,*,FFA21A,3FD6C6,3",
+        Assert.Equal("DOB10,5,0,0,3,4,,My Sword,,2,0,0,0,*,FFA21A,3FD6C6,3,FFA21A",
             DoB(fixture, tint: false, withModifiers: true, custom: true, enchant: 3));
     }
 
@@ -114,14 +114,14 @@ public class ItemNamePacketTests
     }
 
     [Fact]
-    public void ItemSlot_first_47_fields_keep_positions_and_tail_follows_bound()
+    public void ItemSlot_first_47_fields_keep_positions_and_tail_follows_bound_ending_in_glow()
     {
         using var fixture = new TestWorldFixture();
         var (item, title, surname) = MakeSlotItem(fixture);
 
         var fields = P.ItemSlot(item, fixture.World, 1, 1).Split('|');
 
-        Assert.Equal(50, fields.Length);
+        Assert.Equal(51, fields.Length);
         Assert.Equal("1", fields[0]);
         Assert.Equal("10", fields[1]);
         Assert.Equal("5", fields[2]);
@@ -147,12 +147,13 @@ public class ItemNamePacketTests
         Assert.Equal("FFA21A", fields[47]);
         Assert.Equal("3FD6C6", fields[48]);
         Assert.Equal("7", fields[49]);
+        Assert.Equal("FFA21A", fields[50]);
     }
 
     private static string[] Tail(string packet, string prefix)
     {
         var fields = packet[prefix.Length..].Split('|');
-        return [fields[^3], fields[^2], fields[^1]];
+        return [fields[^4], fields[^3], fields[^2], fields[^1]];
     }
 
     [Fact]
@@ -161,7 +162,7 @@ public class ItemNamePacketTests
         using var fixture = new TestWorldFixture();
         var (item, _, _) = MakeSlotItem(fixture);
         var window = new Window { ID = 5 };
-        var expected = new[] { "FFA21A", "3FD6C6", "7" };
+        var expected = new[] { "FFA21A", "3FD6C6", "7", "FFA21A" };
 
         Assert.Equal(expected, Tail(P.InventorySlot(item, fixture.World, 1, 1), "SIS"));
         Assert.Equal(expected, Tail(P.BankSlot(window, item, fixture.World, 1, 1), "SBS"));

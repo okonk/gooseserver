@@ -301,6 +301,6 @@ public class ItemFamilyInventoryTests
         Give(player, world.World, T(world, BaseId), 1);
 
         var sis = Assert.Single(player.Sent, s => s.StartsWith("SIS"));
-        Assert.EndsWith("|0\x01", sis);
+        Assert.Equal("0", sis.TrimEnd('\x01').Split('|')[^5]);
     }
 }

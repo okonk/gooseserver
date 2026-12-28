@@ -49,6 +49,21 @@ namespace Goose
         [JsonIgnore]
         public int EnchantLevel => Enchanting.Level(this);
 
+        [JsonIgnore]
+        public string GlowColor
+        {
+            get
+            {
+                string titleColor = this.Title?.Color ?? "";
+                string surnameColor = this.Surname?.Color ?? "";
+                if (titleColor.Length == 0)
+                    return surnameColor;
+                if (surnameColor.Length == 0)
+                    return titleColor;
+                return this.Surname!.Chance < this.Title!.Chance ? surnameColor : titleColor;
+            }
+        }
+
         // When BaseName is null (an old-format slot the loaders did not convert, e.g. a
         // discarded slot) the loaded text is all that is left to show.
         [JsonIgnore]

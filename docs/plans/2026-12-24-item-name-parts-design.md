@@ -15,7 +15,7 @@ server sends them empty, so the client cannot colour the parts or show that a dr
 |---|---|
 | Old items | Convert on load, once. Text that does not match is left alone |
 | Custom items | Keep the player's name, hide the modifier text, still glow |
-| Glow colour | Title colour, else surname colour, else none |
+| Glow colour | Colour of the rarer part (lower `chance`); title on a tie; uncoloured parts skipped |
 | Enchant level on the wire | Its own field |
 | Storage | New `BaseName`; `Name` becomes the computed full name |
 | Clients | Godot client only |
@@ -76,10 +76,11 @@ button, and a preview of the modifier's name.
 carry title, base name and surname in their existing fields. Title and surname are empty when
 hidden. Three fields are appended:
 
-`titleColor`, `surnameColor`, `enchantLevel`
+`titleColor`, `surnameColor`, `enchantLevel`, `glowColor`
 
-Colours are `RRGGBB` without `#`, or empty. They are sent even when the text is hidden. The level is
-last because it is never empty. Vendor payloads are unchanged. Aspereta overrides its own packets
+Colours are `RRGGBB` without `#`, or empty. They are sent even when the text is hidden. `glowColor`
+was added later: the server picks it, so the client draws it and falls back to title then surname
+colour when the field is missing (older servers). Vendor payloads are unchanged. Aspereta overrides its own packets
 and keeps using the full `Name`.
 
 ## Client
