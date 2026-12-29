@@ -151,7 +151,7 @@ public class Groundskeeper : BaseNPCScript
         state.BigHitPending = false;
         if (npc.State != NPC.States.Alive || npc.Hidden) return;
         var targets = npc.Map.Players.OfType<Player>()
-            .Where(p => p.State == Player.States.Ready && !p.IsGM &&
+            .Where(p => p.IsScriptTargetable &&
                 Math.Max(Math.Abs(p.MapX - npc.MapX), Math.Abs(p.MapY - npc.MapY)) <= npc.AttackRange)
             .ToList();
         foreach (var p in targets)
@@ -177,7 +177,7 @@ public class Groundskeeper : BaseNPCScript
         if (npc.State != NPC.States.Alive) return;
         var cfg = HalloweenConfig.Get(world);
         var state = State(npc);
-        bool present = npc.Map.Players.OfType<Player>().Any(p => p.State == Player.States.Ready && !p.IsGM);
+        bool present = npc.Map.Players.OfType<Player>().Any(p => p.IsScriptTargetable);
         if (present)
         {
             state.LastPlayerSeenAt = now;
@@ -311,7 +311,7 @@ public class Groundskeeper : BaseNPCScript
     private static Player? RandomPlayer(NPC npc, GameWorld world)
     {
         var players = npc.Map.Players.OfType<Player>()
-            .Where(p => p.State == Player.States.Ready && !p.IsGM).ToList();
+            .Where(p => p.IsScriptTargetable).ToList();
         return players.Count == 0 ? null : players[world.Random.Next(players.Count)];
     }
 

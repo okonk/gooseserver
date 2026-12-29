@@ -311,7 +311,7 @@ public class Krampus : BaseNPCScript
     }
 
     private static List<Player> FreezeTargets(NPC npc) =>
-        npc.Map.Players.Where(pl => !pl.IsDead && pl.State == Player.States.Ready && !pl.IsGM).ToList();
+        npc.Map.Players.Where(pl => pl.IsScriptTargetable).ToList();
 
     private static IEnumerable<(int X, int Y)> SquareTiles(int x, int y) => [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)];
 
@@ -465,7 +465,7 @@ public class Krampus : BaseNPCScript
             return;
         }
         var p = Params(npc);
-        foreach (var player in npc.Map.Players.Where(pl => !pl.IsDead && pl.State == Player.States.Ready && !pl.IsGM).ToList())
+        foreach (var player in npc.Map.Players.Where(pl => pl.IsScriptTargetable).ToList())
             player.Attacked(npc, Math.Max(1, (long)Math.Round(player.MaxHP * p.BlizzardPercent)), world);
         if (world.TimeNow >= npc.Properties.GetProperty(BlizzardUntilTag, 0L))
         {

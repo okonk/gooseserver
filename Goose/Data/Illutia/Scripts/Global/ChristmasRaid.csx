@@ -341,7 +341,7 @@ public class ChristmasRaidController : BaseGlobalScript
     private static int HoursIntoNight(GameWorld world, Map map) => HoursIntoNight(map.Ambience.WholeHour(world.TimeNow) ?? 0);
 
     private static List<Player> PlayersInTown(Map map) =>
-        map.Players.Where(p => p.State == Player.States.Ready && !p.IsDead && !p.IsGMInvisible).ToList();
+        map.Players.Where(p => p.IsScriptTargetable).ToList();
 
     private List<int> Unlooted(ChristmasRaidConfig cfg) =>
         Enumerable.Range(0, cfg.Houses.Length).Where(i => !looted.Contains(i)).ToList();

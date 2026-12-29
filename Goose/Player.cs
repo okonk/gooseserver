@@ -435,6 +435,7 @@ namespace Goose
         public bool IsGMInvisible { get => (this.HasPrivilege(AccessPrivilege.GMInvisible) && ((this.ToggleSettings & Player.ToggleSetting.GMInvisible) == 0)); }
         public bool IsWhoInvisible { get => (this.HasPrivilege(AccessPrivilege.WhoInvisible) && ((this.ToggleSettings & Player.ToggleSetting.WhoInvisible) == 0)); }
         public bool IsGM { get => (this.Access == AccessStatus.GameMaster && ((this.ToggleSettings & Player.ToggleSetting.GM) == 0)); }
+        public bool IsScriptTargetable => !this.IsDead && this.State == States.Ready && !this.IsGM && !this.IsGMInvisible;
         public bool ShowItemBuffs { get => ((this.ToggleSettings & Player.ToggleSetting.ItemBuffs) == 0); }
 
         public double AetherThreshold { get; set; }

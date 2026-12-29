@@ -43,9 +43,8 @@ public class FickleAggro : BaseNPCScript
     private static void SwitchTarget(NPC npc, GameWorld world)
     {
         var current = npc.AggroTarget;
-        var candidates = npc.Map.GetPlayersInRange(npc)
-            .Where(p => p is not Pet && p != current && !p.IsDead && p.State == Player.States.Ready)
-            .Where(p => !p.IsInvisible || npc.CanSeeInvisible)
+        var candidates = npc.GetScriptTargetsInRange()
+            .Where(p => p is not Pet && p != current)
             .ToList();
         if (candidates.Count == 0) return;
 

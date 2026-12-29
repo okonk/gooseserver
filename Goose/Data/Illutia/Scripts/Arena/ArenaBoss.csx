@@ -156,7 +156,7 @@ public static class ArenaBoss
     private static string Name(NPC npc) => npc.Name.StartsWith("Arena ") ? npc.Name.Substring("Arena ".Length) : npc.Name;
 
     public static List<Player> Targets(NPC npc)
-        => npc.Map.Players.Where(p => !p.IsGM && p.CurrentHP > 0).ToList();
+        => npc.Map.Players.Where(p => p.IsScriptTargetable && p.CurrentHP > 0).ToList();
 
     public static void Hit(NPC npc, GameWorld world, ArenaConfig cfg, IEnumerable<Player> players, double mult)
     {

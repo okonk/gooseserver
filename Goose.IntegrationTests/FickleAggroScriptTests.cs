@@ -64,6 +64,21 @@ public class FickleAggroScriptTests
         Assert.True(kit.Npc.AggroTargetToValue[kit.Tank].Damage >= 5_000_000);
     }
 
+    [Fact]
+    public void A_GM_nearby_is_never_switched_to()
+    {
+        using var kit = new Kit(new ScriptedRandom(nextDouble: 0));
+        kit.Other!.Access = Player.AccessStatus.GameMaster;
+        kit.Npc.AddAggro(kit.Tank, 5_000_000, kit.World);
+        kit.Attack();
+        kit.MakeRollDue();
+
+        kit.Attack();
+
+        Assert.Same(kit.Tank, kit.Npc.AggroTarget);
+        Assert.Same(kit.Tank, Assert.Single(kit.Npc.AggroTargetToValue).Key);
+    }
+
     private sealed class Kit : IDisposable
     {
         private readonly TestWorldFixture fixture;

@@ -102,7 +102,7 @@ public static class HalloweenBoss
         List<Player> result = [];
         foreach (var player in map.Players)
         {
-            if (player.State != Player.States.Ready || player.IsGM) continue;
+            if (!player.IsScriptTargetable) continue;
             if (player.PlayerID == excludePlayerId) continue;
             if (Math.Max(Math.Abs(player.MapX - x), Math.Abs(player.MapY - y)) <= radius)
                 result.Add(player);

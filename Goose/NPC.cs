@@ -1235,6 +1235,12 @@ namespace Goose
             }
         }
 
+        public bool CanScriptTarget(Player player) =>
+            player.IsScriptTargetable && (!player.IsInvisible || this.CanSeeInvisible);
+
+        public List<Player> GetScriptTargetsInRange() =>
+            this.Map.GetPlayersInRange(this).Where(this.CanScriptTarget).ToList();
+
         /**
          * AggroIfInRange, sets aggro to player if needed
          *

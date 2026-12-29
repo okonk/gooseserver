@@ -74,7 +74,7 @@ public class HalloweenController : BaseGlobalScript
             if (!Halloween.Active(world)) return;
             if (!world.MapHandler.Maps.TryGetValue(delayCfg.Maps.House, out var m) || m is null) return;
             var candidates = m.Players
-                .Where(p => p.State == Player.States.Ready && !p.IsGM &&
+                .Where(p => p.IsScriptTargetable &&
                             Halloween.IsInCostume(p, delayCfg) && Halloween.Weight(delayCfg, p.MapX, p.MapY) > 0)
                 .ToList();
             if (candidates.Count == 0) return;

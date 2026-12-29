@@ -37,7 +37,7 @@ public static class ArenaHype
 
         if (!world.MapHandler.Maps.TryGetValue(cfg.ArenaMap, out var map)) return;
         var targets = map.Players
-            .Where(p => !p.IsGM && run.Participants.TryGetValue(p.PlayerID, out var part) && part.Alive)
+            .Where(p => p.IsScriptTargetable && run.Participants.TryGetValue(p.PlayerID, out var part) && part.Alive)
             .ToList();
         if (targets.Count == 0) return;
         var target = targets[world.Random.Next(targets.Count)];

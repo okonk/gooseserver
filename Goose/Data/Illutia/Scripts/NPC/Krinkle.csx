@@ -193,11 +193,11 @@ public class Krinkle : BaseNPCScript
     }
 
     private static bool IsStraggler(Player target, double radius) =>
-        !target.Map.Players.Any(pl => pl != target && !pl.IsDead && pl.State == Player.States.Ready && !pl.IsGM &&
+        !target.Map.Players.Any(pl => pl != target && pl.IsScriptTargetable &&
             Math.Max(Math.Abs(pl.MapX - target.MapX), Math.Abs(pl.MapY - target.MapY)) <= radius);
 
     private static List<Player> PlayersNear(NPC npc, int radius) =>
-        npc.Map.Players.Where(pl => !pl.IsDead && pl.State == Player.States.Ready && !pl.IsGM &&
+        npc.Map.Players.Where(pl => pl.IsScriptTargetable &&
             Math.Max(Math.Abs(pl.MapX - npc.MapX), Math.Abs(pl.MapY - npc.MapY)) <= radius).ToList();
 
     private static (int X, int Y)? TileBehind(NPC npc, Player target)

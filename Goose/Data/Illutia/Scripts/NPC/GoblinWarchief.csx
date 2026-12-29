@@ -91,7 +91,7 @@ public class GoblinWarchief : BaseNPCScript
     public static bool JumpAndQuake(NPC npc, WarchiefParams p, GameWorld world)
     {
         var map = npc.Map;
-        var players = map.Players.Where(pl => !pl.IsDead && pl.State == Player.States.Ready && !pl.IsGM &&
+        var players = map.Players.Where(pl => pl.IsScriptTargetable &&
             RaidTiles.Chebyshev(pl, npc) <= p.Range).ToList();
         if (players.Count == 0) return false;
         var target = players[world.Random.Next(players.Count)];
@@ -126,7 +126,7 @@ public class GoblinWarchief : BaseNPCScript
         if (npc.State != NPC.States.Alive || npc.Properties.GetProperty(QuakeLoopTag, 0) != loop) return;
         if (world.TimeNow > zone.ExpiresAt || !zone.Map.GroundZones.All.Contains(zone)) return;
         foreach (var (x, y) in zone.Tiles)
-            if (zone.Map.GetCharacterAt(x, y) is Player player && !player.IsDead && player.State == Player.States.Ready && !player.IsGM)
+            if (zone.Map.GetCharacterAt(x, y) is Player player && player.IsScriptTargetable)
                 player.Attacked(npc, Math.Max(1, (long)Math.Round(player.MaxHP * percent)), world);
         ScriptTimerEvent.Create(() => QuakeTick(npc, zone, percent, world, loop), TimeSpan.FromSeconds(1), world);
     }

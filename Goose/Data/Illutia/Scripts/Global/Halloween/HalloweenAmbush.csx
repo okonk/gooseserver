@@ -10,8 +10,7 @@ public static class HalloweenAmbush
         var cfg = HalloweenConfig.Get(world);
         if (!Halloween.Active(world)) return false;
         if (!Halloween.IsEventMap(map, cfg)) return false;
-        if (player.State != Player.States.Ready) return false;
-        if (player.IsGMInvisible) return false;
+        if (!player.IsScriptTargetable) return false;
 
         bool basement = Halloween.IsBasement(map, cfg);
         double weight = basement

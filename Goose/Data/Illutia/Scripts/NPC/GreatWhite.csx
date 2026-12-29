@@ -134,7 +134,7 @@ public class GreatWhite : BaseNPCScript
     {
         if (!Current(npc, loop)) return;
         var struck = tiles.ToHashSet();
-        foreach (var player in npc.Map.Players.Where(pl => !pl.IsDead && pl.State == Player.States.Ready && !pl.IsGM &&
+        foreach (var player in npc.Map.Players.Where(pl => pl.IsScriptTargetable &&
                      struck.Contains((pl.MapX, pl.MapY))).ToList())
             player.Attacked(npc, Math.Max(1, (long)Math.Round(player.MaxHP * percent)), world);
     }
