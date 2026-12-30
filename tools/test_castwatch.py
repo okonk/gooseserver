@@ -87,6 +87,34 @@ class CastWatchTests(unittest.TestCase):
         self.assertEqual({1: "New"}, names)
         self.assertEqual(2, len(data[1]))
 
+    def test_casts_that_hit_nothing_are_reported_per_spell(self):
+        lines = ["2026-12-26T18:00:05Z A id=1 map=56 ok=3 no=1 at=1,2,3,4 hits=1:2,2:0,1:0,1:- casts=9>self:3,8>B:1",
+                 "2026-12-26T18:00:06Z A id=1 map=56 ok=1 no=0 at=1 hits=1:0 casts=9>self:1"]
+        data, names = cw.parse(lines)
+        text = "\n".join(cw.report(data, names, {9: "Slam"}, 5, 5))
+        self.assertIn("Slam: 2 of 3 casts hit nothing (67%)", text)
+        self.assertIn("spell 8: 1 of 1 casts hit nothing (100%)", text)
+
+    def test_target_names_can_contain_spaces(self):
+        line = "2026-12-26T18:00:05Z A id=1 map=33 ok=3 no=0 at=1,2,3 casts=7>Frenzied Goblin:2,8>self:1 other=1"
+        data, _ = cw.parse([line])
+        self.assertEqual({"7>Frenzied Goblin": 2, "8>self": 1}, next(iter(data[1].values())).casts)
+
+    def test_activity_reports_parking_and_empty_screens(self):
+        def line(minute, pos, cast=True):
+            tail = "at=1 hits=1:0 near=0 casts=9>self:1" if cast else "at= hits= near= casts="
+            return f"2026-12-26T18:{minute:02}:00Z A id=1 map=56 ok=1 no=0 pos={pos} steps=1 swings=2 {tail}"
+
+        lines = [line(0, "1,1"), line(1, "2,2"), line(2, "2,2"), line(3, "2,2", cast=False), line(20, "2,2")]
+        text = "\n".join(cw.activity_report(*cw.activity(lines)))
+        self.assertIn("A: 5 steps, 10 swings, active in 5s", text)
+        self.assertIn("longest on one tile: 2 min at map 56 2,2 from 2026-12-26 18:01:00Z", text)
+        self.assertIn("no monster in range: 4 of 4 (100%)", text)
+
+    def test_seconds_without_casts_stay_out_of_the_cast_comparison(self):
+        moving = "2026-12-26T18:00:05Z A id=1 map=56 ok=0 no=0 pos=1,1 steps=3 swings=0 at= hits= near= casts="
+        self.assertEqual({}, dict(cw.parse([moving])[0]))
+
     def test_unrelated_lines_are_ignored(self):
         self.assertEqual({}, dict(cw.parse(["hello", ""])[0]))
 

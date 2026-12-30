@@ -8,6 +8,8 @@ namespace Goose
         public long HPPercentCostPaid { get; set; }
         public long MPPercentCostPaid { get; set; }
 
+        public int Hits { get; set; }
+
         public long UsefulDamage { get; set; }
         public long TotalDamage { get; set; }
 

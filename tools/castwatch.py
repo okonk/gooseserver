@@ -12,7 +12,8 @@ from typing import NamedTuple
 
 LINE = re.compile(
     r"^(?P<time>\S+Z) (?P<name>\S+) id=(?P<id>\d+) map=(?P<map>\d+) ok=(?P<ok>\d+) no=(?P<no>\d+) "
-    r"at=(?P<at>[\d,]+) casts=(?P<casts>\S*)"
+    r"(?:pos=(?P<pos>\d+,\d+) steps=(?P<steps>\d+) swings=(?P<swings>\d+) )?"
+    r"at=(?P<at>[\d,]*) (?:hits=(?P<hits>\S*) )?(?:near=(?P<near>\S*) )?casts=(?P<casts>.*?)(?: other=\d+)?$"
 )
 SECOND_SHIFTS = [s * k for k in range(7, 61, 14) for s in (1, -1)]
 # Not whole seconds: a held key repeating at 10/s would line up with itself again.
@@ -20,12 +21,24 @@ CAST_SHIFTS_MS = [s * (3000 + 2137 * k) for k in range(8) for s in (1, -1)]
 LAGS_MS = range(-40, 41, 4)
 SAMPLE = 4000
 SYNCED = 0.8
+PARKED_GAP = 60
 
 
 class Second(NamedTuple):
     count: int
     at: tuple
     casts: Counter
+    landed: Counter = Counter()
+    empty: Counter = Counter()
+
+
+class Activity(NamedTuple):
+    second: int
+    map: int
+    pos: str
+    steps: int
+    swings: int
+    near: tuple
 
 
 class Match(NamedTuple):
@@ -41,22 +54,65 @@ def parse(lines):
     data, names = defaultdict(dict), {}
     for line in lines:
         m = LINE.match(line)
-        if not m:
+        if not m or not m["at"]:
             continue
         player = int(m["id"])
         second = int(dt.datetime.fromisoformat(m["time"].replace("Z", "+00:00")).timestamp())
-        casts = Counter()
+        casts, landed, empty = Counter(), Counter(), Counter()
+        keys = [None]
         for combo in filter(None, m["casts"].split(",")):
             key, count = combo.rsplit(":", 1)
             casts[key] += int(count)
+            keys.append(key.split(">", 1)[0])
+        for entry in filter(None, (m["hits"] or "").split(",")):
+            index, hits = entry.split(":")
+            if index != "0" and hits != "-":
+                (landed if int(hits) else empty)[keys[int(index)]] += 1
         count = int(m["ok"]) + int(m["no"])
         at = tuple(int(x) for x in m["at"].split(","))
         previous = data[player].get(second)
         if previous:
             count, at, casts = count + previous.count, tuple(sorted(previous.at + at)), previous.casts + casts
-        data[player][second] = Second(count, at, casts)
+            landed, empty = previous.landed + landed, previous.empty + empty
+        data[player][second] = Second(count, at, casts, landed, empty)
         names[player] = m["name"]
     return data, names
+
+
+def activity(lines):
+    seen, names = defaultdict(list), {}
+    for line in lines:
+        m = LINE.match(line)
+        if not m or not m["pos"]:
+            continue
+        second = int(dt.datetime.fromisoformat(m["time"].replace("Z", "+00:00")).timestamp())
+        near = tuple(int(x) for x in m["near"].split(",") if x)
+        seen[int(m["id"])].append(Activity(second, int(m["map"]), m["pos"], int(m["steps"]), int(m["swings"]), near))
+        names[int(m["id"])] = m["name"]
+    return seen, names
+
+
+def parked(entries, gap=PARKED_GAP):
+    longest = start = previous = None
+    for e in sorted(entries, key=lambda e: e.second):
+        if previous is None or (e.map, e.pos) != (previous.map, previous.pos) or e.second - previous.second > gap:
+            start = e
+        if longest is None or e.second - start.second > longest[1].second - longest[0].second:
+            longest = (start, e)
+        previous = e
+    return longest
+
+
+def activity_report(seen, names):
+    for player, entries in sorted(seen.items()):
+        near = [n for e in entries for n in e.near]
+        yield (f"{names[player]}: {sum(e.steps for e in entries)} steps, {sum(e.swings for e in entries)} swings, "
+               f"active in {len({e.second for e in entries})}s")
+        start, end = parked(entries)
+        yield (f"  longest on one tile: {(end.second - start.second) / 60:.0f} min "
+               f"at map {start.map} {start.pos} from {stamp(start.second)}")
+        if near:
+            yield f"  casts with no monster in range: {near.count(0)} of {len(near)} ({near.count(0) / len(near):.0%})"
 
 
 def switches(a, b):
@@ -151,6 +207,11 @@ def report(data, names, spells, rate, run):
         fast = sum(e.count >= rate for e in entries.values())
         yield (f"{names[player]}: {sum(e.count for e in entries.values())} casts, "
                f"{len(entries)}s casting, {fast}s spamming")
+        landed = sum((e.landed for e in entries.values()), Counter())
+        empty = sum((e.empty for e in entries.values()), Counter())
+        for spell, count in (landed + empty).most_common():
+            yield (f"  {spells.get(int(spell), 'spell ' + spell)}: {empty[spell]} of {count} "
+                   f"casts hit nothing ({empty[spell] / count:.0%})")
 
     for a, b in itertools.combinations(sorted(data), 2):
         both = together(data[a], data[b], rate)
@@ -195,6 +256,10 @@ def main():
         spells = dict(db.execute("SELECT spell_id, spell_name FROM spells"))
 
     print("\n".join(report(data, names, spells, args.rate, args.run)))
+    seen, seen_names = activity(lines)
+    if seen:
+        print("\nMovement and position")
+        print("\n".join(activity_report(seen, seen_names)))
 
 
 if __name__ == "__main__":

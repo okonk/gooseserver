@@ -25,13 +25,16 @@ namespace Goose.Events
             int spellId = validSlot ? this.Player.Spellbook.GetSlot(slot)?.ID ?? 0 : 0;
             long lastCast = validSlot ? this.Player.Spellbook.GetSlotLastCast(slot) : 0;
             string target = this.DescribeTarget(t);
-            int mapId = this.Player.MapID;
+            CastOrigin origin = CastOrigin.Of(this.Player);
 
             this.Cast(world);
 
             // Only a cast that got past every refusal stamps its slot's cooldown.
             bool accepted = validSlot && this.Player.Spellbook.GetSlotLastCast(slot) != lastCast;
-            world.CastWatch.Record(this.Player, mapId, spellId, target, accepted);
+            // A ground zone hits on its later ticks, so its hits aren't known yet.
+            int? hits = accepted && this.Player.LastSpellCast is { } cast &&
+                cast.Spell.SpellEffect.EffectType != SpellEffect.EffectTypes.GroundZone ? cast.Hits : null;
+            world.CastWatch.Record(this.Player, origin, spellId, target, accepted, hits);
         }
 
         private string DescribeTarget(string[] t)

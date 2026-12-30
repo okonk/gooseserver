@@ -355,6 +355,8 @@ namespace Goose
          */
         public Spellbook Spellbook { get; set; } = null!;
 
+        internal SpellCast? LastSpellCast { get; private set; }
+
         /**
          * Buffs, holds players buffs
          *
@@ -2550,6 +2552,7 @@ namespace Goose
                     //this.CurrentSP >= spell.SPStaticCost) // for testing sp spells don't check the cost..
                 {
                     var cast = new SpellCast(spell, this);
+                    this.LastSpellCast = cast;
 
                     if (tile is { } at)
                     {

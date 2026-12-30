@@ -14,6 +14,9 @@ namespace Goose.Events
 
         public override void Ready(GameWorld world)
         {
+            if (this.Player.State == Player.States.Ready && world.CastWatch.IsWatched(this.Player))
+                world.CastWatch.RecordSwing(this.Player);
+
             if (this.Player.State == Player.States.Ready && !this.Player.IsDead)
             {
                 this.Player.UpdateIdleStatus(world);

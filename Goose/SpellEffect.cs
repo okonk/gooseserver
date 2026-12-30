@@ -1210,6 +1210,13 @@ namespace Goose
          */
         public bool CastSpell(ICharacter caster, ICharacter target, GameWorld world, SpellCast? cast = null)
         {
+            bool landed = this.CastOnTarget(caster, target, world, cast);
+            if (landed && cast is not null) cast.Hits++;
+            return landed;
+        }
+
+        private bool CastOnTarget(ICharacter caster, ICharacter target, GameWorld world, SpellCast? cast)
+        {
             if (target is Player { IsDead: true } corpse)
                 return this.EffectType == EffectTypes.Revive && this.CastReviveSpell(caster, corpse, world);
 

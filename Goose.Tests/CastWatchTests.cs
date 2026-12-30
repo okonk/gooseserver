@@ -84,7 +84,7 @@ public sealed class CastWatchTests : IDisposable
         this.now = this.now.AddSeconds(1);
         this.Watch.Update();
 
-        Assert.Equal("2026-12-26T18:21:38Z Wourldd id=109 map=56 ok=1 no=2 at=42,542,542 casts=412>self:2,412>missing:1",
+        Assert.Equal("2026-12-26T18:21:38Z Wourldd id=109 map=56 ok=1 no=2 pos=2,2 steps=0 swings=0 at=42,542,542 hits=1:0,1:-,2:- near=0,0,0 casts=412>self:2,412>missing:1",
             Assert.Single(this.lines));
     }
 
@@ -116,8 +116,8 @@ public sealed class CastWatchTests : IDisposable
     [Fact]
     public void Changing_map_mid_second_starts_a_new_line()
     {
-        this.Watch.Record(this.player, 56, 1, "self", true);
-        this.Watch.Record(this.player, 57, 1, "self", true);
+        this.Watch.Record(this.player, new CastOrigin(56, 2, 2, 0), 1, "self", true);
+        this.Watch.Record(this.player, new CastOrigin(57, 2, 2, 0), 1, "self", true);
         this.Watch.Flush();
 
         Assert.Collection(this.lines, l => Assert.Contains(" map=56 ok=1 ", l), l => Assert.Contains(" map=57 ok=1 ", l));
@@ -146,13 +146,88 @@ public sealed class CastWatchTests : IDisposable
         this.fixture.RunCommand(this.player, "CAST2,0,3,3");
         this.Watch.Flush();
 
-        Assert.EndsWith(" ok=1 no=0 at=42 casts=500>tile:1", Assert.Single(this.lines));
+        Assert.EndsWith(" ok=1 no=0 pos=2,2 steps=0 swings=0 at=42 hits=1:- near=0 casts=500>tile:1", Assert.Single(this.lines));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void Area_casts_log_how_many_targets_they_hit(int monsters)
+    {
+        var effect = this.fixture.AddBaseSpellEffect(9, "Slam", e =>
+        {
+            e.EffectType = SpellEffect.EffectTypes.Formula;
+            e.TargetType = SpellEffect.TargetTypes.Area;
+            e.TargetSize = 2;
+            e.Effected = SpellEffect.SpellEffected.NPCPlayer;
+            e.MinimumLevelEffected = 0;
+            e.MaximumLevelEffected = 50;
+            e.HPFormula = "0";
+            e.MPFormula = "0";
+        });
+        this.player.Spellbook.AddSpell(this.fixture.AddBaseSpell(500, "Slam", effect.ID,
+            s => s.Target = Spell.SpellTargets.Self), this.fixture.World);
+        var template = this.fixture.AddNpcTemplate(9001, "Goblin", t => t.CanBeKilled = true);
+        for (int i = 0; i < monsters; i++) this.fixture.SpawnNpc(this.player.Map, 3 + i, 3, template);
+        this.Watch.Toggle(this.player);
+
+        this.fixture.RunCommand(this.player, "CAST2,5");
+        this.Watch.Flush();
+
+        Assert.Contains($" at=42 hits=1:{monsters} near={monsters} casts=500>self:1", Assert.Single(this.lines));
+    }
+
+    [Fact]
+    public void Steps_and_swings_are_logged_without_any_casts()
+    {
+        this.Watch.Toggle(this.player);
+
+        this.fixture.RunCommand(this.player, "M2");
+        this.fixture.RunCommand(this.player, "M3");
+        this.fixture.RunCommand(this.player, "ATT");
+        this.Watch.Flush();
+
+        Assert.Equal("2026-12-26T18:21:38Z Wourldd id=109 map=56 ok=0 no=0 pos=3,3 steps=2 swings=1 at= hits= near= casts=",
+            Assert.Single(this.lines));
+    }
+
+    [Fact]
+    public void Unwatched_steps_and_swings_are_not_logged()
+    {
+        this.fixture.RunCommand(this.player, "M2");
+        this.fixture.RunCommand(this.player, "ATT");
+        this.Watch.Flush();
+
+        Assert.Empty(this.lines);
+    }
+
+    [Fact]
+    public void Only_living_killable_monsters_in_range_count_as_near()
+    {
+        var goblin = this.fixture.AddNpcTemplate(9001, "Goblin");
+        var vendor = this.fixture.AddNpcTemplate(9002, "Vendor", t => t.CanBeKilled = false);
+        this.fixture.SpawnNpc(this.player.Map, 4, 4, goblin);
+        this.fixture.SpawnNpc(this.player.Map, 5, 5, goblin).State = NPC.States.Dead;
+        this.fixture.SpawnNpc(this.player.Map, 6, 6, vendor);
+
+        Assert.Equal(1, CastOrigin.Of(this.player).Monsters);
+    }
+
+    [Fact]
+    public void Hits_point_at_their_spell_when_casts_interleave()
+    {
+        this.Watch.Record(this.player, new CastOrigin(56, 2, 2, 0), 1, "self", true, 3);
+        this.Watch.Record(this.player, new CastOrigin(56, 2, 2, 0), 2, "self", true, 0);
+        this.Watch.Record(this.player, new CastOrigin(56, 2, 2, 0), 1, "self", false);
+        this.Watch.Flush();
+
+        Assert.Contains(" hits=1:3,2:0,1:- near=0,0,0 casts=1>self:2,2>self:1", Assert.Single(this.lines));
     }
 
     [Fact]
     public void Offsets_are_capped_but_every_cast_is_counted()
     {
-        for (int i = 0; i < CastWatch.MaxOffsets + 40; i++) this.Watch.Record(this.player, 56, 1, "self", false);
+        for (int i = 0; i < CastWatch.MaxOffsets + 40; i++) this.Watch.Record(this.player, new CastOrigin(56, 2, 2, 0), 1, "self", false);
         this.Watch.Flush();
 
         string line = Assert.Single(this.lines);
@@ -170,7 +245,7 @@ public sealed class CastWatchTests : IDisposable
             throw new IOException();
         }))
         { UtcNow = () => this.now };
-        this.Watch.Record(this.player, 56, 1, "self", true);
+        this.Watch.Record(this.player, new CastOrigin(56, 2, 2, 0), 1, "self", true);
         this.now = this.now.AddSeconds(1);
 
         this.fixture.World.Update();
@@ -211,7 +286,7 @@ public sealed class CastWatchTests : IDisposable
     [Fact]
     public void Extra_combinations_are_counted_as_other()
     {
-        for (int i = 1; i <= 7; i++) this.Watch.Record(this.player, 56, i, "self", true);
+        for (int i = 1; i <= 7; i++) this.Watch.Record(this.player, new CastOrigin(56, 2, 2, 0), i, "self", true);
         this.Watch.Flush();
 
         Assert.EndsWith("casts=1>self:1,2>self:1,3>self:1,4>self:1,5>self:1 other=2", Assert.Single(this.lines));
@@ -260,12 +335,12 @@ public sealed class CastWatchTests : IDisposable
         using (var file = File.Create(Path.Combine(this.directory, CastLogFiles.FileName(this.now))))
             file.SetLength(CastLogFiles.MaxBytesPerDay);
 
-        this.Watch.Record(this.player, 56, 1, "self", true);
+        this.Watch.Record(this.player, new CastOrigin(56, 2, 2, 0), 1, "self", true);
         this.Watch.Flush();
         Assert.Empty(this.lines);
 
         this.now = this.now.AddDays(1);
-        this.Watch.Record(this.player, 56, 1, "self", true);
+        this.Watch.Record(this.player, new CastOrigin(56, 2, 2, 0), 1, "self", true);
         this.Watch.Flush();
         Assert.Single(this.lines);
     }

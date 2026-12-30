@@ -17,6 +17,13 @@ namespace Goose.Events
     {
         public override void Ready(GameWorld world)
         {
+            bool watched = this.Player.State == Player.States.Ready && world.CastWatch.IsWatched(this.Player);
+            this.Move(world);
+            if (watched) world.CastWatch.RecordStep(this.Player);
+        }
+
+        private void Move(GameWorld world)
+        {
             if (this.Player.State == Player.States.Ready && !this.Player.IsDead)
             {
                 this.Player.UpdateIdleStatus(world);
