@@ -60,8 +60,12 @@
           Link="SpellScripts/ShardOfInvincibility.csx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Goose/Data/Illutia/Scripts/Spell/TickSnare.csx"
           Link="SpellScripts/TickSnare.csx" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Goose/Data/Illutia/Scripts/Spell/PercentMaxHPDamage.csx"
+          Link="SpellScripts/PercentMaxHPDamage.csx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Goose/Data/Illutia/Scripts/NPC/FickleAggro.csx"
           Link="NpcScripts/FickleAggro.csx" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Goose/Data/Illutia/Scripts/NPC/PermanentBuffNPC.csx"
+          Link="NpcScripts/PermanentBuffNPC.csx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Goose/Data/Illutia/Scripts/Spell/TameWithBait.csx"
           Link="SpellScripts/TameWithBait.csx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Goose/Data/Illutia/Scripts/Item/CustomTicket.csx"
