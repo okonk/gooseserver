@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Goose.Events;
 using Goose.Scripting;
 using Goose.Testing;
 
@@ -12,13 +13,15 @@ public sealed class DungeonTrapsScriptTests
     {
         private long clock = Stopwatch.GetTimestamp();
         private readonly NPCTemplate boss;
+        private readonly int[] leftRows;
 
         public TestWorldFixture Fixture { get; } = new();
         public Map Map { get; }
         public TestWorldFixture.CapturingPlayer Player { get; }
 
-        public Kit(string scriptParams = "left=700 right=701")
+        public Kit(string scriptParams = "left=700 right=701", params int[] leftRows)
         {
+            this.leftRows = leftRows.Length > 0 ? leftRows : [14, 16];
             Map = Fixture.AddBaseMap(4, "Dungeon", 30, 30);
             Map.ScriptParams = scriptParams;
             Map.Script = Fixture.CompileMapScript(Shipped(), "DungeonTraps.csx");
@@ -44,7 +47,7 @@ public sealed class DungeonTrapsScriptTests
                     }
         }
 
-        private static (int, int) TileAt(int x, int y, int layer)
+        private (int, int) TileAt(int x, int y, int layer)
         {
             if (layer == 0) return (11, 30055);
             if (layer == 2)
@@ -55,7 +58,7 @@ public sealed class DungeonTrapsScriptTests
             if (layer != 1) return (0, 0);
             if ((x, y) == Start) return (25, 30056);
             if (y == 22 && x is >= 12 and <= 18) return (3, 30058);
-            if (y is 14 or 16 && x is >= 2 and <= 6) return (4, 30058);
+            if (leftRows.Contains(y) && x is >= 2 and <= 6) return (4, 30058);
             if ((x is 3 or 7) && (y is 24 or 26)) return (11, 30058);
             if (y == 8 && (x is >= 2 and <= 6 or >= 22 and <= 26)) return (15, 30058);
             if (x is >= 20 and <= 26 && y is >= 12 and <= 18) return ((x, y) == (23, 18) ? 28 : 22, 30058);
@@ -190,21 +193,27 @@ public sealed class DungeonTrapsScriptTests
     }
 
     [Fact]
-    public void Left_spikes_go_up_and_down_and_can_be_timed_without_the_puzzle()
+    public void Left_spikes_rise_row_by_row_and_can_be_timed_without_the_puzzle()
     {
         using var kit = new Kit();
-        kit.Step(kit.Player, 4, 16);
         kit.Step(kit.Player, 4, 15);
-        Assert.Equal(1, kit.Graphic(4, 14));
+        (int, int) Rows() => (kit.Graphic(4, 16), kit.Graphic(4, 14));
+        Assert.Equal((1, 1), Rows());
 
         kit.Wait(2.1);
-        Assert.Equal(2, kit.Graphic(4, 14));
-        kit.Wait(0.8);
-        Assert.Equal(4, kit.Graphic(4, 14));
+        Assert.Equal((2, 1), Rows());
+        kit.Wait(0.6);
+        Assert.Equal((2, 2), Rows());
+        kit.Wait(0.2);
+        Assert.Equal((4, 2), Rows());
+        kit.Wait(0.6);
+        Assert.Equal((4, 4), Rows());
         kit.Wait(1);
         Kit.AssertSafe(kit.Player, 4, 15);
-        kit.Wait(1.5);
-        Assert.Equal(1, kit.Graphic(4, 14));
+        kit.Wait(0.9);
+        Assert.Equal((1, 4), Rows());
+        kit.Wait(0.6);
+        Assert.Equal((1, 1), Rows());
         kit.Step(kit.Player, 4, 14);
         Kit.AssertSafe(kit.Player, 4, 14);
 
@@ -212,6 +221,34 @@ public sealed class DungeonTrapsScriptTests
         kit.Wait(2.9);
         kit.Step(kit.Player, 4, 14);
         kit.AssertCaught(kit.Player);
+    }
+
+    [Fact]
+    public void The_last_left_rows_are_up_for_someone_running_with_the_first_ones()
+    {
+        int[] rows = [20, 18, 16, 14, 12];
+        using var kit = new Kit(leftRows: rows);
+        kit.Wait(5.3 * 2);
+
+        var up = new List<bool>();
+        foreach (int y in rows)
+        {
+            up.Add(kit.Graphic(4, y) == 4);
+            kit.Wait(0.64);
+        }
+
+        Assert.Equal([false, false, false, true], up.Take(4));
+
+        int guard = 0;
+        foreach (int y in rows)
+        {
+            while (kit.Graphic(4, y) != 1 && guard++ < 200) kit.Wait(0.1);
+            kit.Step(kit.Player, 4, y);
+            kit.Wait(0.3);
+            kit.Step(kit.Player, 4, y - 1);
+            kit.Wait(0.3);
+        }
+        Kit.AssertSafe(kit.Player, 4, 11);
     }
 
     private static List<(int X, int Y)> WatchRunes(Kit kit)
@@ -246,8 +283,8 @@ public sealed class DungeonTrapsScriptTests
         kit.Wait(597);
         Assert.Equal(1, kit.Graphic(4, 14));
         kit.Wait(2.1);
-        Assert.Equal(2, kit.Graphic(4, 14));
-        kit.Wait(0.8);
+        Assert.Equal((2, 1), (kit.Graphic(4, 16), kit.Graphic(4, 14)));
+        kit.Wait(1.4);
         Assert.Equal(4, kit.Graphic(4, 14));
         kit.Step(kit.Player, 4, 14);
         kit.AssertCaught(kit.Player);
@@ -267,6 +304,9 @@ public sealed class DungeonTrapsScriptTests
         kit.Wait(2.1);
         Assert.Equal(11, kit.Graphic(wrong.X, wrong.Y));
     }
+
+    private static readonly List<(int X, int Y)> Floor =
+        [.. Enumerable.Range(20, 7).SelectMany(x => Enumerable.Range(12, 7).Select(y => (x, y)))];
 
     private static HashSet<(int X, int Y)> SafePath(Kit kit)
     {
@@ -311,44 +351,82 @@ public sealed class DungeonTrapsScriptTests
     }
 
     [Fact]
-    public void Falling_shifts_the_path_but_gives_others_a_lit_way_back_to_it()
+    public void Falling_puts_you_back_in_front_of_the_floor_and_the_path_stays()
     {
         using var kit = new Kit();
-        var friend = kit.Join(16, 28, "Friend", 2);
         var path = SafePath(kit);
-        var spot = Walk(path, (23, 18), 12).First(c => c.Y == 15);
-        kit.Step(friend, spot.X, spot.Y);
-        var hole = Enumerable.Range(20, 7).Select(x => (X: x, Y: 17)).First(c => !path.Contains(c));
+        var hole = Floor.First(c => !path.Contains(c));
+        var lit = Walk(path, (23, 18), 12)[1];
+        kit.Step(kit.Player, lit.X, lit.Y);
 
         kit.Step(kit.Player, hole.X, hole.Y);
-        kit.AssertCaught(kit.Player);
-        Assert.Equal(30, kit.Graphic(hole.X, hole.Y));
-        Assert.Contains(friend.Sent, p => p.Contains("about to change"));
-        kit.Wait(2.1);
 
-        Assert.Equal(22, Math.Min(22, kit.Graphic(hole.X, hole.Y)));
-        foreach (var (x, y) in Walk(SafePath(kit), spot, 12))
-        {
-            kit.Step(friend, x, y);
-            Kit.AssertSafe(friend, x, y);
-        }
+        Assert.Equal(800, kit.Player.CurrentHP);
+        Assert.InRange(kit.Player.MapX, 22, 24);
+        Assert.InRange(kit.Player.MapY, 20, 22);
+        var stun = Assert.Single(kit.Player.Buffs, b => b.SpellEffect.EffectType == SpellEffect.EffectTypes.Stun);
+        Assert.Equal(5, stun.SpellEffect.Duration);
+        var landed = (kit.Player.MapX, kit.Player.MapY);
+        new MoveEvent { Player = kit.Player, Data = "M1" }.Ready(kit.Fixture.World);
+        Assert.Equal(landed, (kit.Player.MapX, kit.Player.MapY));
+        kit.Wait(10);
+        Assert.Equal(30, kit.Graphic(hole.X, hole.Y));
+        Assert.Equal(28, kit.Graphic(lit.X, lit.Y));
+        Assert.True(path.SetEquals(SafePath(kit)));
+        foreach (var (x, y) in Walk(path, (23, 18), 12)) kit.Step(kit.Player, x, y);
+        Assert.Equal(12, kit.Player.MapY);
     }
 
     [Fact]
-    public void Floor_lever_makes_the_whole_floor_safe_for_ten_minutes()
+    public void The_path_resets_once_everyone_has_left_the_floor_alone()
     {
         using var kit = new Kit();
-        var hole = Enumerable.Range(20, 7).Select(x => (X: x, Y: 17)).First(c => !SafePath(kit).Contains(c));
+        var path = SafePath(kit);
+        var hole = Floor.First(c => !path.Contains(c));
+        var lit = Walk(path, (23, 18), 12)[1];
+        kit.Step(kit.Player, lit.X, lit.Y);
+        kit.Step(kit.Player, hole.X, hole.Y);
+
+        kit.Wait(61);
+
+        Assert.NotEqual(30, kit.Graphic(hole.X, hole.Y));
+    }
+
+    [Fact]
+    public void Falling_over_and_over_never_kills()
+    {
+        using var kit = new Kit();
+        var path = SafePath(kit);
+        var hole = Floor.First(c => !path.Contains(c));
+        for (int i = 0; i < 7; i++) kit.Step(kit.Player, hole.X, hole.Y);
+        Assert.Single(kit.Player.Buffs);
+        Assert.Equal(1, kit.Player.CurrentHP);
+    }
+
+    [Fact]
+    public void Floor_lever_drops_the_false_floor_and_lights_the_path_for_ten_minutes()
+    {
+        using var kit = new Kit();
+        var path = SafePath(kit);
+        var hole = Floor.First(c => !path.Contains(c));
         kit.Face(kit.Player, 21, 2, Direction.Left);
         kit.Player.Facing = Direction.Up;
-        Assert.Equal(0, kit.Graphic(hole.X, hole.Y));
 
+        Assert.All(Floor, c => Assert.Equal(path.Contains(c) ? 28 : 30, kit.Graphic(c.X, c.Y)));
+        foreach (var (x, y) in Walk(path, (23, 18), 12))
+        {
+            kit.Step(kit.Player, x, y);
+            Kit.AssertSafe(kit.Player, x, y);
+        }
         kit.Step(kit.Player, hole.X, hole.Y);
-        Kit.AssertSafe(kit.Player, hole.X, hole.Y);
-        kit.Step(kit.Player, 23, 20);
-        kit.Wait(600);
+        Assert.Equal(800, kit.Player.CurrentHP);
+        Assert.InRange(kit.Player.MapY, 20, 22);
 
-        Assert.NotEqual(0, kit.Graphic(hole.X, hole.Y));
+        kit.Wait(599);
+        Assert.True(path.SetEquals(SafePath(kit)));
+        kit.Wait(1.1);
+        Assert.DoesNotContain(Floor, c => kit.Graphic(c.X, c.Y) == 30);
+        Assert.Equal((23, 18), Assert.Single(Floor, c => kit.Graphic(c.X, c.Y) == 28));
     }
 
     [Fact]
@@ -473,7 +551,7 @@ public sealed class DungeonTrapsScriptTests
         kit.Wait(0.1);
 
         Assert.True(kit.Burning(4, 8));
-        kit.Wait(2.9);
+        kit.Wait(3.5);
         Assert.Equal(4, kit.Graphic(4, 14));
         kit.Step(kit.Player, 4, 14);
         kit.AssertCaught(kit.Player);

@@ -10,20 +10,38 @@ public class DungeonTraps : BaseMapScript
     private const int TrapSheet = 30058, DetailSheet = 30056, PropSheet = 20409;
     private const int SpikesDown = 1, SpikesRising = 2, SpikesUp = 3, SpikesUpBloody = 4, SpikesJammed = 5;
     private const int RuneDark = 11, RuneFlash = 12, RuneWrong = 13, RuneLit = 14;
-    private const int Vent = 15, BrickFirst = 22, BrickLast = 27, BrickSafe = 28, BrickHole = 30, SolidFloor = 0;
+    private const int Vent = 15, BrickFirst = 22, BrickLast = 27, BrickSafe = 28, BrickHole = 30;
     private const int StartMat = 25, SpikeLever = 821262, RuneAltar = 821257, FloorLever = 821263;
     private const int DimensionOffset = 100000;
 
     private const double TickSeconds = 0.2;
     private const double SolvedSeconds = 600;
     private const double SpikeDownSeconds = 2, SpikeWarnSeconds = 0.8, SpikeUpSeconds = 2.5;
+    // The first rows rise as a wave that can be run; the last two are out of step so runners have to stop.
+    private static readonly double[] SpikeRowDelays = [0, 0.6, 1.2, 4.3, 1.4];
     private const double FireClearSeconds = 3, FireSmokeSeconds = 1.5, FireBurnSeconds = 4;
     private const double StandingGraceSeconds = 0.3;
     private const double RuneStepSeconds = 0.9, RuneGapSeconds = 0.25, RuneAnswerSeconds = 20, RuneWrongSeconds = 2;
-    private const double FloorShiftSeconds = 2, FloorIdleSeconds = 30;
-    private const double RuneDamage = 0.05;
+    private const double FloorIdleSeconds = 60;
+    private const double RuneDamage = 0.05, FallDamage = 0.2;
+    private const int FallTiles = 3, FallStunSeconds = 5;
 
     private const string Flames = "firewall", Smoke = "firewarning";
+
+    private static readonly SpellEffect FallStun = new()
+    {
+        Name = "Stunned by the fall",
+        EffectType = SpellEffect.EffectTypes.Stun,
+        Duration = FallStunSeconds,
+        BuffGraphic = 810011,
+        BuffGraphicFile = 20107,
+        BuffCanBeRemoved = false,
+        Stats = new AttributeSet(),
+        BuffStacksOver = [],
+        BuffDoesntStackOver = [],
+        OnEffectText = "",
+        OffEffectText = "",
+    };
 
     private readonly Dictionary<int, Session> sessions = [];
 
@@ -36,7 +54,8 @@ public class DungeonTraps : BaseMapScript
     private sealed class SpikeTrap
     {
         public required HashSet<(int X, int Y)> Cells;
-        public long CycleStart, JammedUntil, UpSince;
+        public double Delay;
+        public long CycleStart, UpSince;
         public bool Up;
     }
 
@@ -55,7 +74,8 @@ public class DungeonTraps : BaseMapScript
         public (int X, int Y) Start;
         public (int X, int Y)? SpikeLever, FloorLever, Altar;
         public HashSet<(int X, int Y)> Floor = [];
-        public required SpikeTrap FirstSpikes, LeftSpikes;
+        public required SpikeTrap FirstSpikes;
+        public SpikeTrap[] LeftSpikes = [];
         public (int X, int Y)[] Runes = [];
         public FireWall[] Fires = [];
         public (int X, int Y) FloorEntry;
@@ -64,7 +84,7 @@ public class DungeonTraps : BaseMapScript
         public HashSet<int> Caught = [];
         public bool Ticking;
 
-        public long FloorOffUntil;
+        public long FirstOffUntil, LeftOffUntil, FloorCollapsedUntil;
 
         public RunePhase RunePhase;
         public long RunePhaseStart;
@@ -73,8 +93,8 @@ public class DungeonTraps : BaseMapScript
         public int WrongRune;
 
         public HashSet<(int X, int Y)> Path = [], Revealed = [], Holes = [];
-        public long FloorShiftAt, FloorLastUsed;
-        public bool FloorWasOff;
+        public long FloorLastUsed;
+        public bool FloorWasCollapsed;
     }
 
     public override void OnLoad(Map map, GameWorld world)
@@ -118,7 +138,7 @@ public class DungeonTraps : BaseMapScript
         long now = Clock(world);
         var cell = (player.MapX, player.MapY);
 
-        if (new[] { s.FirstSpikes, s.LeftSpikes }.Any(t => t.Up && t.Cells.Contains(cell)))
+        if (s.LeftSpikes.Prepend(s.FirstSpikes).Any(t => t.Up && t.Cells.Contains(cell)))
             Catch(map, s, player, "The spikes run you through!", world);
         else if (s.Fires.Any(f => f.Mode is FireMode.Blocking or FireMode.Burning && f.Cells.Contains(cell)))
             Catch(map, s, player, "The flames engulf you!", world);
@@ -164,8 +184,8 @@ public class DungeonTraps : BaseMapScript
     {
         long now = Clock(world);
         UseLevers(map, s, now, world);
-        UpdateSpikes(map, s, s.FirstSpikes, now, world);
-        UpdateSpikes(map, s, s.LeftSpikes, now, world);
+        UpdateSpikes(map, s, s.FirstSpikes, s.FirstOffUntil, now, world);
+        foreach (var row in s.LeftSpikes) UpdateSpikes(map, s, row, s.LeftOffUntil, now, world);
         UpdateRunes(map, s, now, world);
         UpdateFloor(map, s, now, world);
         foreach (var fire in s.Fires) UpdateFire(map, s, fire, now, world);
@@ -176,17 +196,17 @@ public class DungeonTraps : BaseMapScript
         foreach (var player in People(map).Where(p => !p.IsDead).ToList())
         {
             var facing = Facing(player);
-            if (facing == s.SpikeLever && now >= s.FirstSpikes.JammedUntil)
+            if (facing == s.SpikeLever && now >= s.FirstOffUntil)
             {
-                s.FirstSpikes.JammedUntil = now + Ticks(SolvedSeconds, world);
+                s.FirstOffUntil = now + Ticks(SolvedSeconds, world);
                 Say(map, $"{player.Name} pulls the lever. The entrance spikes jam shut.", world);
             }
-            else if (facing == s.FloorLever && now >= s.FloorOffUntil)
+            else if (facing == s.FloorLever && now >= s.FloorCollapsedUntil)
             {
-                s.FloorOffUntil = now + Ticks(SolvedSeconds, world);
-                Say(map, $"{player.Name} pulls the lever. The crumbling floor locks solid.", world);
+                s.FloorCollapsedUntil = now + Ticks(SolvedSeconds, world);
+                Say(map, $"{player.Name} pulls the lever. The false floor falls away, leaving only the safe path.", world);
             }
-            else if (facing == s.Altar && s.RunePhase == RunePhase.Idle && now >= s.LeftSpikes.JammedUntil && s.Runes.Length > 0)
+            else if (facing == s.Altar && s.RunePhase == RunePhase.Idle && now >= s.LeftOffUntil && s.Runes.Length > 0)
             {
                 s.RuneOrder = Enumerable.Range(0, s.Runes.Length).OrderBy(_ => world.Random.Next()).ToArray();
                 s.RunesRight = 0;
@@ -196,12 +216,12 @@ public class DungeonTraps : BaseMapScript
         }
     }
 
-    private void UpdateSpikes(Map map, Session s, SpikeTrap trap, long now, GameWorld world)
+    private void UpdateSpikes(Map map, Session s, SpikeTrap trap, long jammedUntil, long now, GameWorld world)
     {
-        if (now < trap.JammedUntil)
+        if (now < jammedUntil)
         {
             trap.Up = false;
-            trap.CycleStart = trap.JammedUntil;
+            trap.CycleStart = jammedUntil + Ticks(trap.Delay, world);
             foreach (var cell in trap.Cells) Show(map, s, cell, SpikesJammed, false, world);
             return;
         }
@@ -217,7 +237,7 @@ public class DungeonTraps : BaseMapScript
 
     private void UpdateRunes(Map map, Session s, long now, GameWorld world)
     {
-        if (now < s.LeftSpikes.JammedUntil)
+        if (now < s.LeftOffUntil)
         {
             foreach (var cell in s.Runes) Show(map, s, cell, RuneLit, false, world);
             return;
@@ -260,9 +280,9 @@ public class DungeonTraps : BaseMapScript
             if (s.RunesRight == s.Runes.Length)
             {
                 SetRunePhase(s, RunePhase.Idle, now);
-                s.LeftSpikes.JammedUntil = now + Ticks(SolvedSeconds, world);
+                s.LeftOffUntil = now + Ticks(SolvedSeconds, world);
                 Say(map, $"{player.Name} lights the last rune. The spikes to the north jam shut.", world);
-                UpdateSpikes(map, s, s.LeftSpikes, now, world);
+                foreach (var row in s.LeftSpikes) UpdateSpikes(map, s, row, s.LeftOffUntil, now, world);
             }
         }
         else
@@ -286,11 +306,11 @@ public class DungeonTraps : BaseMapScript
     {
         if (s.Floor.Count == 0) return;
 
-        if (now < s.FloorOffUntil)
+        if (now < s.FloorCollapsedUntil)
         {
-            s.FloorWasOff = true;
-            s.FloorShiftAt = 0;
-            foreach (var cell in s.Floor) Show(map, s, cell, SolidFloor, false, world);
+            if (s.Path.Count == 0) NewPath(map, s, world);
+            s.FloorWasCollapsed = true;
+            foreach (var cell in s.Floor) Show(map, s, cell, s.Path.Contains(cell) ? BrickSafe : BrickHole, false, world);
             return;
         }
 
@@ -298,7 +318,7 @@ public class DungeonTraps : BaseMapScript
         bool explored = s.Revealed.Count > 1;
         bool idle = explored && Seconds(now - s.FloorLastUsed, world) >= FloorIdleSeconds;
 
-        if (s.Path.Count == 0 || s.FloorWasOff || idle || (s.FloorShiftAt != 0 && now >= s.FloorShiftAt))
+        if (s.Path.Count == 0 || s.FloorWasCollapsed || idle)
             NewPath(map, s, world);
 
         foreach (var cell in s.Floor)
@@ -307,8 +327,7 @@ public class DungeonTraps : BaseMapScript
 
     private void StepOnFloor(Map map, Session s, Player player, (int X, int Y) cell, long now, GameWorld world)
     {
-        if (now < s.FloorOffUntil) return;
-        if (s.Path.Count == 0 || s.FloorWasOff) UpdateFloor(map, s, now, world);
+        if (s.Path.Count == 0 || s.FloorWasCollapsed) UpdateFloor(map, s, now, world);
 
         s.FloorLastUsed = now;
         if (s.Path.Contains(cell))
@@ -316,13 +335,8 @@ public class DungeonTraps : BaseMapScript
         else if (player.IsScriptTargetable)
         {
             s.Holes.Add(cell);
-            Catch(map, s, player, "The floor gives way beneath you!", world);
-            if (s.FloorShiftAt == 0)
-            {
-                s.FloorShiftAt = now + Ticks(FloorShiftSeconds, world);
-                foreach (var other in People(map).Where(p => p != player && s.Floor.Contains((p.MapX, p.MapY))))
-                    world.Send(other, P.ServerMessage("The floor groans. The safe path is about to change!"));
-            }
+            SendBack(map, s, player, "You fall through the floor and climb out further back, dazed.",
+                (s.FloorEntry.X, s.FloorEntry.Y + FallTiles), Math.Max(1, player.CurrentHP - (long)(player.MaxHP * FallDamage)), world, FallStun);
         }
         UpdateFloor(map, s, now, world);
     }
@@ -332,8 +346,7 @@ public class DungeonTraps : BaseMapScript
         s.Path.Clear();
         s.Revealed.Clear();
         s.Holes.Clear();
-        s.FloorShiftAt = 0;
-        s.FloorWasOff = false;
+        s.FloorWasCollapsed = false;
 
         int x = s.FloorEntry.X;
         int top = s.Floor.Min(c => c.Y);
@@ -442,7 +455,10 @@ public class DungeonTraps : BaseMapScript
             Catch(map, s, player, message, world);
     }
 
-    private void Catch(Map map, Session s, Player player, string message, GameWorld world)
+    private void Catch(Map map, Session s, Player player, string message, GameWorld world) =>
+        SendBack(map, s, player, message + " You wake at the entrance, barely alive.", s.Start, 1, world);
+
+    private void SendBack(Map map, Session s, Player player, string message, (int X, int Y) to, long hp, GameWorld world, SpellEffect? stun = null)
     {
         if (!player.IsScriptTargetable || !s.Caught.Add(player.LoginID)) return;
 
@@ -451,10 +467,20 @@ public class DungeonTraps : BaseMapScript
         {
             s.Caught.Remove(player.LoginID);
             if (player.Map != map || !player.IsScriptTargetable) return;
-            world.Send(player, P.ServerMessage(message + " You wake at the entrance, barely alive."));
-            player.WarpTo(world, map, s.Start.X, s.Start.Y);
-            SetHealth(player, 1, world);
+            world.Send(player, P.ServerMessage(message));
+            player.WarpTo(world, map, to.X, to.Y);
+            SetHealth(player, hp, world);
+            if (stun is not null) Stun(player, stun, world);
         }, TimeSpan.Zero, world);
+    }
+
+    private static void Stun(Player player, SpellEffect stun, GameWorld world)
+    {
+        player.AddBuff(new Buff { Caster = player, Target = player, SpellEffect = stun, TimeCast = world.TimeNow }, world);
+        string text = P.BattleTextStunned(player);
+        world.Send(player, text);
+        foreach (var other in player.Map.GetPlayersInRange(player))
+            world.SendCharacterPacket(other, player, text);
     }
 
     private static void SetHealth(Player player, long hp, GameWorld world)
@@ -498,7 +524,12 @@ public class DungeonTraps : BaseMapScript
             FloorLever = Prop(FloorLever),
             Altar = Prop(RuneAltar),
             FirstSpikes = new SpikeTrap { CycleStart = now, Cells = spikes.Where(c => c.Y == firstRow).ToHashSet() },
-            LeftSpikes = new SpikeTrap { CycleStart = now, Cells = spikes.Where(c => c.Y != firstRow).ToHashSet() },
+            LeftSpikes = spikes.Where(c => c.Y != firstRow).GroupBy(c => c.Y).OrderByDescending(row => row.Key).Select((row, i) => new SpikeTrap
+            {
+                Delay = SpikeRowDelays[i % SpikeRowDelays.Length],
+                CycleStart = now + Ticks(SpikeRowDelays[i % SpikeRowDelays.Length], world),
+                Cells = row.ToHashSet(),
+            }).ToArray(),
             Floor = Cells(g => g is >= BrickFirst and <= BrickSafe),
             FloorEntry = Cells(g => g == BrickSafe).FirstOrDefault(),
             Runes = Cells(g => g == RuneDark).OrderBy(c => c.Y).ThenBy(c => c.X).ToArray(),
@@ -537,8 +568,7 @@ public class DungeonTraps : BaseMapScript
     private static string Packet(Map map, Session s, (int X, int Y) cell, int graphic, bool blocked)
     {
         var layers = s.Tiles.GetDynamicTile(cell.X, cell.Y, map.Width)!.LayerInfo.ToList();
-        layers[2] = graphic;
-        layers[3] = graphic == 0 ? 0 : TrapSheet;
+        (layers[2], layers[3]) = (graphic, TrapSheet);
         return new DynamicTile(cell.X, cell.Y, blocked ? 2 : 0) { LayerInfo = layers }.GetTUPPacket();
     }
 
