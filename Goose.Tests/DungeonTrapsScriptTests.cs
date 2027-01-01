@@ -189,6 +189,31 @@ public sealed class DungeonTrapsScriptTests
         Assert.NotEqual(5, kit.Graphic(14, 22));
     }
 
+    [Fact]
+    public void Left_spikes_go_up_and_down_and_can_be_timed_without_the_puzzle()
+    {
+        using var kit = new Kit();
+        kit.Step(kit.Player, 4, 16);
+        kit.Step(kit.Player, 4, 15);
+        Assert.Equal(1, kit.Graphic(4, 14));
+
+        kit.Wait(2.1);
+        Assert.Equal(2, kit.Graphic(4, 14));
+        kit.Wait(0.8);
+        Assert.Equal(4, kit.Graphic(4, 14));
+        kit.Wait(1);
+        Kit.AssertSafe(kit.Player, 4, 15);
+        kit.Wait(1.5);
+        Assert.Equal(1, kit.Graphic(4, 14));
+        kit.Step(kit.Player, 4, 14);
+        Kit.AssertSafe(kit.Player, 4, 14);
+
+        kit.Step(kit.Player, 4, 13);
+        kit.Wait(2.9);
+        kit.Step(kit.Player, 4, 14);
+        kit.AssertCaught(kit.Player);
+    }
+
     private static List<(int X, int Y)> WatchRunes(Kit kit)
     {
         (int X, int Y)[] runes = [(3, 24), (7, 24), (3, 26), (7, 26)];
@@ -209,18 +234,20 @@ public sealed class DungeonTrapsScriptTests
     public void Walking_the_runes_in_the_shown_order_jams_the_left_spikes()
     {
         using var kit = new Kit();
-        kit.Wait(0);
-        Assert.Equal(4, kit.Graphic(4, 14));
         foreach (var (x, y) in WatchRunes(kit)) kit.Step(kit.Player, x, y);
 
+        Assert.Equal(5, kit.Graphic(4, 14));
+        kit.Wait(3);
         Assert.Equal(5, kit.Graphic(4, 14));
         kit.Step(kit.Player, 4, 14);
         Kit.AssertSafe(kit.Player, 4, 14);
         kit.Step(kit.Player, 4, 13);
 
-        kit.Wait(600);
+        kit.Wait(597);
+        Assert.Equal(1, kit.Graphic(4, 14));
+        kit.Wait(2.1);
         Assert.Equal(2, kit.Graphic(4, 14));
-        kit.Wait(2);
+        kit.Wait(0.8);
         Assert.Equal(4, kit.Graphic(4, 14));
         kit.Step(kit.Player, 4, 14);
         kit.AssertCaught(kit.Player);
@@ -236,7 +263,7 @@ public sealed class DungeonTrapsScriptTests
         Assert.Equal(950, kit.Player.CurrentHP);
         Assert.Equal(wrong, (kit.Player.MapX, kit.Player.MapY));
         Assert.Equal(13, kit.Graphic(wrong.X, wrong.Y));
-        Assert.Equal(4, kit.Graphic(4, 14));
+        Assert.NotEqual(5, kit.Graphic(4, 14));
         kit.Wait(2.1);
         Assert.Equal(11, kit.Graphic(wrong.X, wrong.Y));
     }
@@ -446,6 +473,7 @@ public sealed class DungeonTrapsScriptTests
         kit.Wait(0.1);
 
         Assert.True(kit.Burning(4, 8));
+        kit.Wait(2.9);
         Assert.Equal(4, kit.Graphic(4, 14));
         kit.Step(kit.Player, 4, 14);
         kit.AssertCaught(kit.Player);
