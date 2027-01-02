@@ -1,5 +1,6 @@
 using Goose.Testing;
 using System.Data.SQLite;
+using System.Globalization;
 
 namespace Goose.IntegrationTests;
 
@@ -106,6 +107,53 @@ public class PlayerPropertiesPersistenceTests : IDisposable
         Assert.Equal((0.01, 0.02, 0.03), ReloadCombatStats(conn, 1));
     }
 
+    [Theory]
+    [InlineData("en-NZ")]
+    [InlineData("en-US")]
+    [InlineData("")]
+    public void Unban_dates_are_saved_as_iso_and_reload_in_any_culture(string culture)
+    {
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo(culture);
+        try
+        {
+            using var conn = OpenWithPlayersTable();
+            var player = MakeMinimalPlayer(playerId: 1);
+            player.UnbanDate = new DateTime(2026, 11, 4, 6, 32, 20, DateTimeKind.Local);
+            RunInsert(player, conn);
+
+            Assert.Equal(player.UnbanDate, ReloadUnbanDate(conn));
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT CAST(unban_date AS TEXT) FROM players";
+            Assert.StartsWith("2026-11-04T06:32:20", (string)cmd.ExecuteScalar()!);
+
+            player.UnbanDate = new DateTime(2026, 12, 26, 2, 24, 12, DateTimeKind.Local);
+            RunUpdate(player, conn);
+            Assert.Equal(player.UnbanDate, ReloadUnbanDate(conn));
+
+            player.UnbanDate = null;
+            RunUpdate(player, conn);
+            Assert.Null(ReloadUnbanDate(conn));
+
+            cmd.CommandText = "UPDATE players SET unban_date='12/26/2026 02:24:12'";
+            cmd.ExecuteNonQuery();
+            Assert.Equal(new DateTime(2026, 12, 26, 2, 24, 12), ReloadUnbanDate(conn));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    private static DateTime? ReloadUnbanDate(SQLiteConnection conn)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT * FROM players WHERE player_id=1";
+        using var reader = cmd.ExecuteReader();
+        Assert.True(reader.Read());
+        return Player.ReadUnbanDate(reader);
+    }
+
     private static (double, double, double) ReloadCombatStats(SQLiteConnection conn, int playerId)
     {
         using var cmd = conn.CreateCommand();
@@ -153,7 +201,7 @@ public class PlayerPropertiesPersistenceTests : IDisposable
             player.Name,
             player.Title,
             player.Surname,
-            player.UnbanDate.HasValue ? (object)player.UnbanDate.Value : DBNull.Value,
+            Player.FormatUnbanDate(player.UnbanDate),
             JsonHelper.Serialize(player.Properties.Clone()));
         command.ExecuteNonQuery();
     }
@@ -169,7 +217,7 @@ public class PlayerPropertiesPersistenceTests : IDisposable
             player.Name,
             player.Title,
             player.Surname,
-            player.UnbanDate.HasValue ? (object)player.UnbanDate.Value : DBNull.Value,
+            Player.FormatUnbanDate(player.UnbanDate),
             JsonHelper.Serialize(player.Properties.Clone()));
         command.ExecuteNonQuery();
     }

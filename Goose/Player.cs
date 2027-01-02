@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Net.Sockets;
 using System.Data;
 using System.Data.Common;
+using System.Globalization;
 using System.Security.Cryptography;
 
 using Goose.Events;
@@ -926,8 +927,7 @@ namespace Goose
             this.TotalPlayTime = reader.GetInt64("total_playtime");
             this.TotalAfkTime = reader.GetInt64("total_afktime");
 
-            var unbanDate = reader["unban_date"];
-            this.UnbanDate = (unbanDate == DBNull.Value ? null : Convert.ToDateTime(unbanDate));
+            this.UnbanDate = ReadUnbanDate(reader);
 
             this.MacroCheckFailures = reader.GetInt32("macrocheck_failures");
 
@@ -1042,7 +1042,7 @@ namespace Goose
             string playerName = this.Name;
             string playerTitle = this.Title;
             string playerSurname = this.Surname;
-            object unbanDate = this.UnbanDate.HasValue ? (object)this.UnbanDate.Value : DBNull.Value;
+            object unbanDate = FormatUnbanDate(this.UnbanDate);
             // Snapshot on the game thread: the save runs off it, and serializing the live
             // dictionary there would race a concurrent key add from a script.
             string playerProperties = JsonHelper.Serialize(this.Properties.Clone());
@@ -1215,6 +1215,18 @@ namespace Goose
         /// every parameter. Split out of SaveToDatabase so the persistence tests can execute
         /// the shipped query text and parameter binding without a live GameWorld.
         /// </summary>
+        internal static object FormatUnbanDate(DateTime? unbanDate) =>
+            unbanDate.HasValue ? unbanDate.Value.ToString("O", CultureInfo.InvariantCulture) : DBNull.Value;
+
+        // Rows saved before the ISO 8601 format hold invariant-culture text (MM/dd/yyyy HH:mm:ss).
+        internal static DateTime? ReadUnbanDate(DbDataReader reader)
+        {
+            int ordinal = reader.GetOrdinal("unban_date");
+            return reader.IsDBNull(ordinal)
+                ? null
+                : DateTime.Parse(reader.GetString(ordinal), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+        }
+
         internal SQLiteCommand BuildInsertCommand(SQLiteConnection conn, string query, int guildId, string playerName, string playerTitle, string playerSurname, object unbanDate, string playerProperties)
         {
             var command = conn.CreateCommand();
@@ -1223,7 +1235,7 @@ namespace Goose
             command.Parameters.Add(new SQLiteParameter("@playerName", DbType.String) { Value = playerName });
             command.Parameters.Add(new SQLiteParameter("@playerTitle", DbType.String) { Value = playerTitle });
             command.Parameters.Add(new SQLiteParameter("@playerSurname", DbType.String) { Value = playerSurname });
-            command.Parameters.Add(new SQLiteParameter("@unbanDate", DbType.DateTime2) { Value = unbanDate, IsNullable = true });
+            command.Parameters.Add(new SQLiteParameter("@unbanDate", DbType.String) { Value = unbanDate, IsNullable = true });
             command.Parameters.Add(new SQLiteParameter("@playerProperties", DbType.String) { Value = playerProperties });
             return command;
         }
@@ -1309,7 +1321,7 @@ namespace Goose
             command.Parameters.Add(new SQLiteParameter("@playerName", DbType.String) { Value = playerName });
             command.Parameters.Add(new SQLiteParameter("@playerTitle", DbType.String) { Value = playerTitle });
             command.Parameters.Add(new SQLiteParameter("@playerSurname", DbType.String) { Value = playerSurname });
-            command.Parameters.Add(new SQLiteParameter("@unbanDate", DbType.DateTime2) { Value = unbanDate, IsNullable = true });
+            command.Parameters.Add(new SQLiteParameter("@unbanDate", DbType.String) { Value = unbanDate, IsNullable = true });
             command.Parameters.Add(new SQLiteParameter("@playerProperties", DbType.String) { Value = playerProperties });
             return command;
         }
