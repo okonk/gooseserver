@@ -137,6 +137,7 @@ namespace Goose
                 ("PONG", Open(typeof(PlayerPongEvent))),
                 ("MNT", Open(typeof(ToggleMountEvent))),
                 ("RPU", Open(typeof(RefreshPositionEvent))),
+                ("SUP", Open(typeof(PositionConfirmedEvent))),
                 ("CAST", Open(typeof(PlayerCastSpellEvent))),
                 ("EMOT", Open(typeof(EmoteEvent))),
                 ("DITM", Open(typeof(DestroyItemEvent))),

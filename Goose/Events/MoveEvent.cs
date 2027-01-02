@@ -22,6 +22,15 @@ namespace Goose.Events
             if (watched) world.CastWatch.RecordStep(this.Player);
         }
 
+        // Sent before the client saw our correction, which undoes the step on its screen but keeps the facing.
+        private void IgnoreStep(GameWorld world, Direction direction)
+        {
+            if (this.Player.Buffs.Any(b => b.SpellEffect.EffectType == SpellEffect.EffectTypes.Stun))
+                world.Send(this.Player, P.ChangeHeading(this.Player));
+            else
+                this.Player.Facing = direction;
+        }
+
         private void Move(GameWorld world)
         {
             if (this.Player.State == Player.States.Ready && !this.Player.IsDead)
@@ -36,6 +45,12 @@ namespace Goose.Events
 
                 Direction direction = (Direction)rawDirection;
 
+                if (this.Player.UnconfirmedPositions > 0)
+                {
+                    this.IgnoreStep(world, direction);
+                    return;
+                }
+
                 foreach (var b in this.Player.Buffs)
                 {
                     // can't move when stunned or rooted
@@ -44,7 +59,7 @@ namespace Goose.Events
                         // stunned battletext
                         world.Send(this.Player, P.BattleTextStunned(this.Player));
                         // Fix the clients position and its predicted facing
-                        world.Send(this.Player, P.SetYourPosition(this.Player));
+                        this.Player.SendPosition(world);
                         world.Send(this.Player, P.ChangeHeading(this.Player));
                         return;
                     }
@@ -54,7 +69,7 @@ namespace Goose.Events
                         world.Send(this.Player, P.BattleTextRooted(this.Player));
                         this.Player.Turn(world, direction);
                         // Fix the clients position
-                        world.Send(this.Player, P.SetYourPosition(this.Player));
+                        this.Player.SendPosition(world);
                         return;
                     }
                 }
@@ -65,7 +80,7 @@ namespace Goose.Events
                     {
                         world.Send(this.Player, P.Notice(NoticeType.Info, "You can't move while with a vendor."));
                         this.Player.Turn(world, direction);
-                        world.Send(this.Player, P.SetYourPosition(this.Player));
+                        this.Player.SendPosition(world);
                         return;
                     }
                 }
@@ -131,14 +146,14 @@ namespace Goose.Events
                             // Have to move player back
                             this.Player.MoveTo(world, ox, oy);
                             // Fix the clients position
-                            world.Send(this.Player, P.SetYourPosition(this.Player));
+                            this.Player.SendPosition(world);
                         }
                     }
                 }
                 else
                 {
                     // Fix the clients position
-                    world.Send(this.Player, P.SetYourPosition(this.Player));
+                    this.Player.SendPosition(world);
                 }
             }
         }

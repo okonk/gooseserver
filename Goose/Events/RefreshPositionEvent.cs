@@ -11,7 +11,7 @@ namespace Goose.Events
         public static void Refresh(Player player, GameWorld world)
         {
             // Fix the clients position
-            world.Send(player, P.SetYourPosition(player));
+            player.SendPosition(world);
         }
 
         public override void Ready(GameWorld world)

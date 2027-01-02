@@ -406,6 +406,8 @@ namespace Goose
         public long MovementRecordingStarted { get; set; }
         public long MovementRecordingSteps { get; set; }
 
+        internal int UnconfirmedPositions { get; set; }
+
         public int NumberOfBankPages { get; set; }
 
         public double AdditionalExperienceModifier { get; set; }
@@ -1336,6 +1338,12 @@ namespace Goose
             this.UpdatePossibleQuestProgress(RequirementType.Kill, npc.NPCTemplate.NPCTemplateID, world);
         }
 
+        internal void SendPosition(GameWorld world)
+        {
+            this.UnconfirmedPositions++;
+            world.Send(this, P.SetYourPosition(this));
+        }
+
         internal void Turn(GameWorld world, Direction facing)
         {
             if (this.Facing == facing) return;
@@ -1584,7 +1592,7 @@ namespace Goose
                 }
                 this.Map.GroundZones.RecheckBuffs(this, world);
 
-                world.Send(this, P.SetYourPosition(this));
+                this.SendPosition(world);
 
                 string gmstring = P.AdminMode(this.LoginID);
 

@@ -42,6 +42,7 @@ namespace Goose.Events
                 }
 
                 this.Player.State = Player.States.Ready;
+                this.Player.UnconfirmedPositions = 0;
                 world.Send(this.Player, P.DoneSendingMap());
                 foreach (var warp in map.GetWarpTiles())
                     world.Send(this.Player, P.MapWarp(warp.X, warp.Y));
