@@ -34,6 +34,12 @@ public sealed class DungeonTrapsScriptTests
         public void UseTestClock() =>
             Map.Script!.Object.GetType().GetField("Clock")!.SetValue(Map.Script.Object, (Func<GameWorld, long>)(_ => clock));
 
+        public void Reload()
+        {
+            Load();
+            Wait(0);
+        }
+
         private void Load()
         {
             var script = Map.Script!.Object;
@@ -348,6 +354,25 @@ public sealed class DungeonTrapsScriptTests
             Kit.AssertSafe(kit.Player, x, y);
             Assert.Equal(28, kit.Graphic(x, y));
         }
+    }
+
+    [Fact]
+    public void The_path_never_ends_under_something_that_blocks_the_way_out()
+    {
+        using var kit = new Kit();
+        int[] open = [22, 25];
+        foreach (int x in Enumerable.Range(20, 7).Except(open)) kit.Map.SetTile(x, 11, new BlockedTile());
+        var ends = new HashSet<int>();
+
+        for (int i = 0; i < 200; i++)
+        {
+            kit.Reload();
+            var path = SafePath(kit);
+            Walk(path, (23, 18), 12);
+            ends.Add(Assert.Single(path, c => c.Y == 12).X);
+        }
+
+        Assert.Equal(open, ends.Order());
     }
 
     [Fact]

@@ -350,11 +350,15 @@ public class DungeonTraps : BaseMapScript
 
         int x = s.FloorEntry.X;
         int top = s.Floor.Min(c => c.Y);
+        var columns = s.Floor.Select(c => c.X).Distinct().ToArray();
+        var exits = columns.Where(c => s.Floor.Contains((c, top)) && !map.IsTileStaticBlocked(c, top - 1)).ToArray();
         s.Path.Add(s.FloorEntry);
         s.Revealed.Add(s.FloorEntry);
         for (int y = s.FloorEntry.Y; y > top; y--)
         {
-            int target = world.Random.Next(s.Floor.Min(c => c.X), s.Floor.Max(c => c.X) + 1);
+            // The path climbs straight off its last row, so that column must not end under a torch.
+            var choices = y == top + 1 && exits.Length > 0 ? exits : columns;
+            int target = choices[world.Random.Next(choices.Length)];
             while (x != target && s.Floor.Contains((x + Math.Sign(target - x), y)))
             {
                 x += Math.Sign(target - x);
