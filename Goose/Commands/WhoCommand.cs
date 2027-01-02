@@ -16,7 +16,7 @@ namespace Goose.Commands
             }
             else if (query[0].Equals("all"))
             {
-                players = world.PlayerHandler.Players.OrderBy(p => p.Map?.Name, StringComparer.OrdinalIgnoreCase).ToList();
+                players = world.PlayerHandler.Players;
                 if (query.Length > 1)
                     search = string.Join(" ", query[1..]);
             }
@@ -32,7 +32,7 @@ namespace Goose.Commands
                 search = string.Join(" ", query);
             }
 
-            foreach (var player in players)
+            foreach (var player in players.OrderBy(p => p.Map?.Name, StringComparer.OrdinalIgnoreCase))
             {
                 if (player is Pet) continue;
                 if (player.IsGMInvisible) continue;

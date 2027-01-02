@@ -108,6 +108,42 @@ namespace Goose.Tests
         }
 
         [Fact]
+        public void WhoGuild_OrdersByMapName()
+        {
+            var (world, mapA, mapB) = NewWorld();
+            var requester = NewPlayer(world, mapB, "Alfred");
+            var bob = NewPlayer(world, mapA, "Bob");
+            var guild = new Guild();
+            requester.Guild = guild;
+            bob.Guild = guild;
+            guild.OnlineMembers.Add(requester);
+            guild.OnlineMembers.Add(bob);
+
+            var sent = RunWho(requester, world, "/who guild");
+
+            Assert.Equal(Expected(
+                "#[MapA] Bob (Level 10 Fighter)",
+                "#[MapB] Alfred (Level 10 Fighter)",
+                "#[Matched 2 players]"), sent);
+        }
+
+        [Fact]
+        public void WhoName_OrdersByMapName()
+        {
+            var (world, mapA, mapB) = NewWorld();
+            var requester = NewPlayer(world, mapB, "Alfred");
+            NewPlayer(world, mapB, "Nambro");
+            NewPlayer(world, mapA, "Namor");
+
+            var sent = RunWho(requester, world, "/who nam");
+
+            Assert.Equal(Expected(
+                "#[MapA] Namor (Level 10 Fighter)",
+                "#[MapB] Nambro (Level 10 Fighter)",
+                "#[Matched 2 players]"), sent);
+        }
+
+        [Fact]
         public void WhoName_ExactMatch_FindsPlayerOnOtherMap()
         {
             var (world, mapA, mapB) = NewWorld();
