@@ -89,6 +89,25 @@ namespace Goose.Tests
         }
 
         [Fact]
+        public void WhoAll_OrdersByMapName()
+        {
+            var (world, mapA, mapB) = NewWorld();
+            var requester = NewPlayer(world, mapB, "Alfred");
+            NewPlayer(world, mapA, "Bob");
+            NewPlayer(world, mapB, "Carol");
+            NewPlayer(world, mapA, "Dave");
+
+            var sent = RunWho(requester, world, "/who all");
+
+            Assert.Equal(Expected(
+                "#[MapA] Bob (Level 10 Fighter)",
+                "#[MapA] Dave (Level 10 Fighter)",
+                "#[MapB] Alfred (Level 10 Fighter)",
+                "#[MapB] Carol (Level 10 Fighter)",
+                "#[Matched 4 players]"), sent);
+        }
+
+        [Fact]
         public void WhoName_ExactMatch_FindsPlayerOnOtherMap()
         {
             var (world, mapA, mapB) = NewWorld();

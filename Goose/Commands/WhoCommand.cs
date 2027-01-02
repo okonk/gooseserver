@@ -16,7 +16,7 @@ namespace Goose.Commands
             }
             else if (query[0].Equals("all"))
             {
-                players = world.PlayerHandler.Players;
+                players = world.PlayerHandler.Players.OrderBy(p => p.Map?.Name, StringComparer.OrdinalIgnoreCase).ToList();
                 if (query.Length > 1)
                     search = string.Join(" ", query[1..]);
             }
